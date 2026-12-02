@@ -2,39 +2,34 @@
 #include "IExecCommand.h"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 
-class WtDistExecuter : public IExecCommand
-{
-public:
-	WtDistExecuter(const char* name);
-	virtual ~WtDistExecuter();
+class WtDistExecuter : public IExecCommand {
+   public:
+    WtDistExecuter(const char* name);
+    virtual ~WtDistExecuter();
 
-public:
-	/*
-	 *	初始化执行器
-	 *	传入初始化参数
-	 */
-	bool init(WTSVariant* params);
+   public:
+    /*
+     *	初始化执行器
+     *	传入初始化参数
+     */
+    bool init(QTVariant* params);
 
+   public:
+    //////////////////////////////////////////////////////////////////////////
+    // IExecCommand
+    virtual void set_position(const wt_hashmap<std::string, double>& targets) override;
 
-public:
-	//////////////////////////////////////////////////////////////////////////
-	//IExecCommand
-	virtual void set_position(const wt_hashmap<std::string, double>& targets) override;
+    virtual void on_position_changed(const char* stdCode, double targetPos) override;
 
+    virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
 
-	virtual void on_position_changed(const char* stdCode, double targetPos) override;
+   private:
+    QTVariant* _config;
 
+    uint32_t _scale;
 
-	virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
-
-private:
-	WTSVariant*			_config;
-
-	uint32_t			_scale;
-
-	wt_hashmap<std::string, double> _target_pos;
+    wt_hashmap<std::string, double> _target_pos;
 };
 NS_WTP_END
-

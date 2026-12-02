@@ -34,7 +34,7 @@
 #include "PorterDefs.h"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 class WtDataStorage;
 NS_WTP_END
 
@@ -186,9 +186,9 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     bool addSelFactories(const char* folder);
 
    private:
-    bool initTraders(WTSVariant* cfgTrader);
-    bool initParsers(WTSVariant* cfgParser);
-    bool initExecuters(WTSVariant* cfgExecuter);
+    bool initTraders(QTVariant* cfgTrader);
+    bool initParsers(QTVariant* cfgParser);
+    bool initExecuters(QTVariant* cfgExecuter);
     bool initDataMgr();
     bool initEvtNotifier();
     bool initCtaStrategies();
@@ -234,7 +234,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     FuncExecCmdCallback _cb_exec_cmd;
     FuncExecInitCallback _cb_exec_init;
 
-    WTSVariant* _config;
+    QTVariant* _config;
     TraderAdapterMgr _traders;
     ParserAdapterMgr _parsers;
     WtExecuterFactory _exe_factory;

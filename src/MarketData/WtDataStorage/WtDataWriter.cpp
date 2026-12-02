@@ -52,8 +52,7 @@ static const uint32_t HFT_SIZE_STEP = 2500;
 const char CMD_CLEAR_CACHE[] = "CMD_CLEAR_CACHE";
 const char MARKER_FILE[] = "marker.ini";
 
-WtDataWriter::_TaskInfo::_TaskInfo(WTSObject* data, uint64_t dtype, uint32_t flag /* = 0*/)
-    : _type(dtype), _flag(flag) {
+WtDataWriter::_TaskInfo::_TaskInfo(QTObject* data, uint64_t dtype, uint32_t flag /* = 0*/) : _type(dtype), _flag(flag) {
     _obj = data;
     _obj->retain();
 }
@@ -89,7 +88,7 @@ bool WtDataWriter::isSessionProceeded(const char* sid) {
     return (it->second >= TimeUtils::getCurDate());
 }
 
-bool WtDataWriter::init(WTSVariant* params, IDataWriterSink* sink) {
+bool WtDataWriter::init(QTVariant* params, IDataWriterSink* sink) {
     IDataWriter::init(params, sink);
 
     _bd_mgr = sink->getBDMgr();

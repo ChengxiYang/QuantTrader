@@ -82,7 +82,7 @@ TraderAdapter::~TraderAdapter() {
     if (_stat_map) _stat_map->release();
 }
 
-bool TraderAdapter::init(const char* id, WTSVariant* params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr) {
+bool TraderAdapter::init(const char* id, QTVariant* params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr) {
     if (params == NULL) return false;
 
     _policy_mgr = policyMgr;
@@ -101,16 +101,16 @@ bool TraderAdapter::init(const char* id, WTSVariant* params, IBaseDataMgr* bdMgr
     if (_save_data) initSaveData();
 
     // 这里解析流量风控参数
-    WTSVariant* cfgRisk = params->get("riskmon");
+    QTVariant* cfgRisk = params->get("riskmon");
     if (cfgRisk) {
         if (cfgRisk->getBoolean("active")) {
             _risk_mon_enabled = true;
 
-            WTSVariant* cfgPolicy = cfgRisk->get("policy");
+            QTVariant* cfgPolicy = cfgRisk->get("policy");
             auto keys = cfgPolicy->memberNames();
             for (auto it = keys.begin(); it != keys.end(); it++) {
                 const char* product = (*it).c_str();
-                WTSVariant* vProdItem = cfgPolicy->get(product);
+                QTVariant* vProdItem = cfgPolicy->get(product);
                 RiskParams& rParam = _risk_params_map[product];
                 rParam._cancel_total_limits = vProdItem->getUInt32("cancel_total_limits");
                 rParam._cancel_times_boundary = vProdItem->getUInt32("cancel_times_boundary");

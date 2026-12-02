@@ -9,7 +9,7 @@
 
 void HisDataMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
 
-bool HisDataMgr::init(WTSVariant* cfg) {
+bool HisDataMgr::init(QTVariant* cfg) {
     std::string module = cfg->getCString("module");
     if (module.empty())
         module = WtHelper::getInstDir() + DLLHelper::wrap_module("WtDataStorage");

@@ -17,7 +17,7 @@
 #include "Includes/IParserApi.h"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 NS_WTP_END
 
 USING_NS_WTP;
@@ -32,7 +32,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
     ~ParserAdapter();
 
    public:
-    bool init(const char* id, WTSVariant* cfg);
+    bool init(const char* id, QTVariant* cfg);
 
     bool initExt(const char* id, IParserApi* api);
 
@@ -69,7 +69,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
     typedef wt_hashset<std::string> ExchgFilter;
     ExchgFilter _exchg_filter;
     ExchgFilter _code_filter;
-    WTSVariant* _cfg;
+    QTVariant* _cfg;
     std::string _id;
 };
 

@@ -112,7 +112,7 @@ WtDataReader::WtDataReader() : _last_time(0), _base_data_mgr(NULL), _hot_mgr(NUL
 
 WtDataReader::~WtDataReader() {}
 
-void WtDataReader::init(WTSVariant* cfg, IDataReaderSink* sink, IHisDataLoader* loader /* = NULL */) {
+void WtDataReader::init(QTVariant* cfg, IDataReaderSink* sink, IHisDataLoader* loader /* = NULL */) {
     IDataReader::init(cfg, sink, loader);
 
     _base_data_mgr = sink->get_basedata_mgr();
@@ -187,7 +187,7 @@ bool WtDataReader::loadStkAdjFactorsFromFile(const char* adjfile) {
         return false;
     }
 
-    WTSVariant* doc = WTSCfgLoader::load_from_file(adjfile);
+    QTVariant* doc = WTSCfgLoader::load_from_file(adjfile);
     if (doc == NULL) {
         pipe_reader_log(_sink, LL_ERROR, "Loading adjusting factors file {} failed", adjfile);
         return false;
@@ -196,9 +196,9 @@ bool WtDataReader::loadStkAdjFactorsFromFile(const char* adjfile) {
     uint32_t stk_cnt = 0;
     uint32_t fct_cnt = 0;
     for (const std::string& exchg : doc->memberNames()) {
-        WTSVariant* itemExchg = doc->get(exchg);
+        QTVariant* itemExchg = doc->get(exchg);
         for (const std::string& code : itemExchg->memberNames()) {
-            WTSVariant* ayFacts = itemExchg->get(code);
+            QTVariant* ayFacts = itemExchg->get(code);
             if (!ayFacts->isArray()) continue;
 
             /*
@@ -218,7 +218,7 @@ bool WtDataReader::loadStkAdjFactorsFromFile(const char* adjfile) {
 
             AdjFactorList& fctrLst = _adj_factors[key];
             for (uint32_t i = 0; i < ayFacts->size(); i++) {
-                WTSVariant* fItem = ayFacts->get(i);
+                QTVariant* fItem = ayFacts->get(i);
                 AdjFactor adjFact;
                 adjFact._date = fItem->getUInt32("date");
                 adjFact._factor = fItem->getDouble("factor");

@@ -39,7 +39,7 @@ WtDtMgr::~WtDtMgr() {
     if (_rt_tick_map) _rt_tick_map->release();
 }
 
-bool WtDtMgr::initStore(WTSVariant* cfg) {
+bool WtDtMgr::initStore(QTVariant* cfg) {
     if (cfg == NULL) return false;
 
     std::string module = cfg->getCString("module");
@@ -74,7 +74,7 @@ bool WtDtMgr::initStore(WTSVariant* cfg) {
     return true;
 }
 
-bool WtDtMgr::init(WTSVariant* cfg, WtEngine* engine, bool bForceCache /* = false */) {
+bool WtDtMgr::init(QTVariant* cfg, WtEngine* engine, bool bForceCache /* = false */) {
     _engine = engine;
 
     _align_by_section = cfg->getBoolean("align_by_section");

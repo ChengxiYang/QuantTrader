@@ -105,14 +105,14 @@ void WTSLogger::print_message(const char* buffer) {
     fmt::print("\r\n");
 }
 
-void WTSLogger::initLogger(const char* catName, WTSVariant* cfgLogger) {
+void WTSLogger::initLogger(const char* catName, QTVariant* cfgLogger) {
     bool bAsync = cfgLogger->getBoolean("async");
     const char* level = cfgLogger->getCString("level");
 
-    WTSVariant* cfgSinks = cfgLogger->get("sinks");
+    QTVariant* cfgSinks = cfgLogger->get("sinks");
     std::vector<spdlog::sink_ptr> sinks;
     for (uint32_t idx = 0; idx < cfgSinks->size(); idx++) {
-        WTSVariant* cfgSink = cfgSinks->get(idx);
+        QTVariant* cfgSink = cfgSinks->get(idx);
         const char* type = cfgSink->getCString("type");
         if (strcmp(type, "daily_file_sink") == 0) {
             std::string filename = cfgSink->getString("filename");
@@ -166,17 +166,16 @@ void WTSLogger::init(const char* propFile /* = "logcfg.json" */, bool isFile /* 
 
     if (isFile && !StdFile::exists(propFile)) return;
 
-    WTSVariant* cfg =
-        isFile ? WTSCfgLoader::load_from_file(propFile) : WTSCfgLoader::load_from_content(propFile, false);
+    QTVariant* cfg = isFile ? WTSCfgLoader::load_from_file(propFile) : WTSCfgLoader::load_from_content(propFile, false);
     if (cfg == NULL) return;
 
     auto keys = cfg->memberNames();
     for (std::string& key : keys) {
-        WTSVariant* cfgItem = cfg->get(key.c_str());
+        QTVariant* cfgItem = cfg->get(key.c_str());
         if (key == DYN_PATTERN) {
             auto pkeys = cfgItem->memberNames();
             for (std::string& pkey : pkeys) {
-                WTSVariant* cfgPattern = cfgItem->get(pkey.c_str());
+                QTVariant* cfgPattern = cfgItem->get(pkey.c_str());
                 if (m_mapPatterns == NULL) m_mapPatterns = LogPatterns::create();
 
                 m_mapPatterns->add(pkey.c_str(), cfgPattern, true);
@@ -356,7 +355,7 @@ SpdLoggerPtr WTSLogger::getLogger(const char* logger, const char* pattern /* = "
         // 当成动态的日志来处理
         if (m_mapPatterns == NULL) return SpdLoggerPtr();
 
-        WTSVariant* cfg = (WTSVariant*)m_mapPatterns->get(pattern);
+        QTVariant* cfg = (QTVariant*)m_mapPatterns->get(pattern);
         if (cfg == NULL) return SpdLoggerPtr();
 
         initLogger(logger, cfg);

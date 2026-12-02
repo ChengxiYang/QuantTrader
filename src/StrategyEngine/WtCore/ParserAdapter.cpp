@@ -59,7 +59,7 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
     return true;
 }
 
-bool ParserAdapter::init(const char* id, WTSVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr,
+bool ParserAdapter::init(const char* id, QTVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr,
                          IHotMgr* hotMgr /* = NULL*/) {
     if (cfg == NULL) return false;
 

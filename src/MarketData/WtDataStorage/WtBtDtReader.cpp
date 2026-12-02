@@ -40,7 +40,7 @@ WtBtDtReader::WtBtDtReader() {}
 
 WtBtDtReader::~WtBtDtReader() {}
 
-void WtBtDtReader::init(WTSVariant* cfg, IBtDtReaderSink* sink) {
+void WtBtDtReader::init(QTVariant* cfg, IBtDtReaderSink* sink) {
     _sink = sink;
 
     if (cfg == NULL) return;

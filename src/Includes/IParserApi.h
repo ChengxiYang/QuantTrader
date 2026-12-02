@@ -19,7 +19,7 @@ class WTSTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
-class WTSVariant;
+class QTVariant;
 class WTSArray;
 class IBaseDataMgr;
 
@@ -90,7 +90,7 @@ class IParserApi {
      *	@config	模块配置
      *	返回值	是否初始化成功
      */
-    virtual bool init(WTSVariant* config) { return false; }
+    virtual bool init(QTVariant* config) { return false; }
 
     /*
      *	释放解析模块

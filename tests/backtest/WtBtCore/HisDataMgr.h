@@ -6,7 +6,7 @@
 typedef std::function<void(std::string&)> FuncLoadDataCallback;
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 NS_WTP_END
 
 USING_NS_WTP;
@@ -20,7 +20,7 @@ class HisDataMgr : public IBtDtReaderSink {
     virtual void reader_log(QTLogLevel ll, const char* message) override;
 
    public:
-    bool init(WTSVariant* cfg);
+    bool init(QTVariant* cfg);
 
     bool load_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period, FuncLoadDataCallback cb);
 

@@ -18,7 +18,7 @@ class WTSTickData;
 class WTSOrdQueData;
 class WTSOrdDtlData;
 class WTSTransData;
-class WTSVariant;
+class QTVariant;
 class IDataCaster;
 NS_WTP_END
 
@@ -34,7 +34,7 @@ class DataManager : public IDataWriterSink {
     ~DataManager();
 
    public:
-    bool init(WTSVariant* params, WTSBaseDataMgr* bdMgr, StateMonitor* stMonitor);
+    bool init(QTVariant* params, WTSBaseDataMgr* bdMgr, StateMonitor* stMonitor);
 
     void add_ext_dumper(const char* id, IHisDataDumper* dumper);
 

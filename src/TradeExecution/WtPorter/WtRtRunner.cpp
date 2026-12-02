@@ -440,17 +440,17 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
     _config = isFile ? WTSCfgLoader::load_from_file(cfgFile) : WTSCfgLoader::load_from_content(cfgFile, false);
 
     // 基础数据文件
-    WTSVariant* cfgBF = _config->get("basefiles");
+    QTVariant* cfgBF = _config->get("basefiles");
     if (cfgBF->get("session")) {
         _bd_mgr.loadSessions(cfgBF->getCString("session"));
         WTSLogger::info("Trading sessions loaded");
     }
 
-    WTSVariant* cfgItem = cfgBF->get("commodity");
+    QTVariant* cfgItem = cfgBF->get("commodity");
     if (cfgItem) {
-        if (cfgItem->type() == WTSVariant::VT_String) {
+        if (cfgItem->type() == QTVariant::VT_String) {
             _bd_mgr.loadCommodities(cfgItem->asCString());
-        } else if (cfgItem->type() == WTSVariant::VT_Array) {
+        } else if (cfgItem->type() == QTVariant::VT_Array) {
             for (uint32_t i = 0; i < cfgItem->size(); i++) {
                 _bd_mgr.loadCommodities(cfgItem->get(i)->asCString());
             }
@@ -459,9 +459,9 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
 
     cfgItem = cfgBF->get("contract");
     if (cfgItem) {
-        if (cfgItem->type() == WTSVariant::VT_String) {
+        if (cfgItem->type() == QTVariant::VT_String) {
             _bd_mgr.loadContracts(cfgItem->asCString());
-        } else if (cfgItem->type() == WTSVariant::VT_Array) {
+        } else if (cfgItem->type() == QTVariant::VT_Array) {
             for (uint32_t i = 0; i < cfgItem->size(); i++) {
                 _bd_mgr.loadContracts(cfgItem->get(i)->asCString());
             }
@@ -520,13 +520,13 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
     if (!initActionPolicy()) return false;
 
     // 初始化行情通道
-    WTSVariant* cfgParser = _config->get("parsers");
+    QTVariant* cfgParser = _config->get("parsers");
     if (cfgParser) {
-        if (cfgParser->type() == WTSVariant::VT_String) {
+        if (cfgParser->type() == QTVariant::VT_String) {
             const char* filename = cfgParser->asCString();
             if (StdFile::exists(filename)) {
                 WTSLogger::info("Reading parser config from {}...", filename);
-                WTSVariant* var = WTSCfgLoader::load_from_file(filename);
+                QTVariant* var = WTSCfgLoader::load_from_file(filename);
                 if (var) {
                     if (!initParsers(var->get("parsers"))) WTSLogger::error("Loading parsers failed");
                     var->release();
@@ -536,19 +536,19 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
             } else {
                 WTSLogger::error("Parser configuration {} not exists", filename);
             }
-        } else if (cfgParser->type() == WTSVariant::VT_Array) {
+        } else if (cfgParser->type() == QTVariant::VT_Array) {
             initParsers(cfgParser);
         }
     }
 
     // 初始化交易通道
-    WTSVariant* cfgTraders = _config->get("traders");
+    QTVariant* cfgTraders = _config->get("traders");
     if (cfgTraders) {
-        if (cfgTraders->type() == WTSVariant::VT_String) {
+        if (cfgTraders->type() == QTVariant::VT_String) {
             const char* filename = cfgTraders->asCString();
             if (StdFile::exists(filename)) {
                 WTSLogger::info("Reading trader config from {}...", filename);
-                WTSVariant* var = WTSCfgLoader::load_from_file(filename);
+                QTVariant* var = WTSCfgLoader::load_from_file(filename);
                 if (var) {
                     if (!initTraders(var->get("traders"))) WTSLogger::error("Loading traders failed");
                     var->release();
@@ -558,7 +558,7 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
             } else {
                 WTSLogger::error("Trader configuration {} not exists", filename);
             }
-        } else if (cfgTraders->type() == WTSVariant::VT_Array) {
+        } else if (cfgTraders->type() == QTVariant::VT_Array) {
             initTraders(cfgTraders);
         }
     }
@@ -568,17 +568,17 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
 
     // 如果不是高频引擎,则需要配置执行模块
     if (!_is_hft) {
-        WTSVariant* cfgExec = _config->get("executers");
+        QTVariant* cfgExec = _config->get("executers");
         if (cfgExec != NULL) {
-            if (cfgExec->type() == WTSVariant::VT_String) {
+            if (cfgExec->type() == QTVariant::VT_String) {
                 const char* filename = cfgExec->asCString();
                 if (StdFile::exists(filename)) {
                     WTSLogger::info("Reading executer config from {}...", filename);
-                    WTSVariant* var = WTSCfgLoader::load_from_file(filename);
+                    QTVariant* var = WTSCfgLoader::load_from_file(filename);
                     if (var) {
                         if (!initExecuters(var->get("executers"))) WTSLogger::error("Loading executers failed");
 
-                        WTSVariant* c = var->get("routers");
+                        QTVariant* c = var->get("routers");
                         if (c != NULL) _cta_engine.loadRouterRules(c);
 
                         var->release();
@@ -588,12 +588,12 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
                 } else {
                     WTSLogger::error("Trader configuration {} not exists", filename);
                 }
-            } else if (cfgExec->type() == WTSVariant::VT_Array) {
+            } else if (cfgExec->type() == QTVariant::VT_Array) {
                 initExecuters(cfgExec);
             }
         }
 
-        WTSVariant* cfgRouter = _config->get("routers");
+        QTVariant* cfgRouter = _config->get("routers");
         if (cfgRouter != NULL) _cta_engine.loadRouterRules(cfgRouter);
     }
 
@@ -606,14 +606,14 @@ bool WtRtRunner::config(const char* cfgFile, bool isFile /* = true */) {
 }
 
 bool WtRtRunner::initCtaStrategies() {
-    WTSVariant* cfg = _config->get("strategies");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Object) return false;
+    QTVariant* cfg = _config->get("strategies");
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
 
     cfg = cfg->get("cta");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Array) return false;
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
 
     for (uint32_t idx = 0; idx < cfg->size(); idx++) {
-        WTSVariant* cfgItem = cfg->get(idx);
+        QTVariant* cfgItem = cfg->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
@@ -630,14 +630,14 @@ bool WtRtRunner::initCtaStrategies() {
 }
 
 bool WtRtRunner::initSelStrategies() {
-    WTSVariant* cfg = _config->get("strategies");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Object) return false;
+    QTVariant* cfg = _config->get("strategies");
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
 
     cfg = cfg->get("cta");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Array) return false;
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
 
     for (uint32_t idx = 0; idx < cfg->size(); idx++) {
-        WTSVariant* cfgItem = cfg->get(idx);
+        QTVariant* cfgItem = cfg->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
@@ -671,14 +671,14 @@ bool WtRtRunner::initSelStrategies() {
 }
 
 bool WtRtRunner::initHftStrategies() {
-    WTSVariant* cfg = _config->get("strategies");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Object) return false;
+    QTVariant* cfg = _config->get("strategies");
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
 
     cfg = cfg->get("hft");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Array) return false;
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
 
     for (uint32_t idx = 0; idx < cfg->size(); idx++) {
-        WTSVariant* cfgItem = cfg->get(idx);
+        QTVariant* cfgItem = cfg->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
@@ -709,7 +709,7 @@ bool WtRtRunner::initHftStrategies() {
 }
 
 bool WtRtRunner::initEngine() {
-    WTSVariant* cfg = _config->get("env");
+    QTVariant* cfg = _config->get("env");
     if (cfg == NULL) return false;
 
     const char* name = cfg->getCString("name");
@@ -744,7 +744,7 @@ bool WtRtRunner::initEngine() {
 }
 
 bool WtRtRunner::initDataMgr() {
-    WTSVariant* cfg = _config->get("data");
+    QTVariant* cfg = _config->get("data");
     if (cfg == NULL) return false;
 
     _data_mgr.regsiter_loader(this);
@@ -755,12 +755,12 @@ bool WtRtRunner::initDataMgr() {
     return true;
 }
 
-bool WtRtRunner::initParsers(WTSVariant* cfgParsers) {
-    if (cfgParsers == NULL || cfgParsers->type() != WTSVariant::VT_Array) return false;
+bool WtRtRunner::initParsers(QTVariant* cfgParsers) {
+    if (cfgParsers == NULL || cfgParsers->type() != QTVariant::VT_Array) return false;
 
     uint32_t count = 0;
     for (uint32_t idx = 0; idx < cfgParsers->size(); idx++) {
-        WTSVariant* cfgItem = cfgParsers->get(idx);
+        QTVariant* cfgItem = cfgParsers->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
@@ -785,8 +785,8 @@ bool WtRtRunner::initParsers(WTSVariant* cfgParsers) {
     return true;
 }
 
-bool WtRtRunner::initExecuters(WTSVariant* cfgExecuter) {
-    if (cfgExecuter == NULL || cfgExecuter->type() != WTSVariant::VT_Array) return false;
+bool WtRtRunner::initExecuters(QTVariant* cfgExecuter) {
+    if (cfgExecuter == NULL || cfgExecuter->type() != QTVariant::VT_Array) return false;
 
     // 先加载自带的执行器工厂
     std::string path = WtHelper::getInstDir() + "executer//";
@@ -794,7 +794,7 @@ bool WtRtRunner::initExecuters(WTSVariant* cfgExecuter) {
 
     uint32_t count = 0;
     for (uint32_t idx = 0; idx < cfgExecuter->size(); idx++) {
-        WTSVariant* cfgItem = cfgExecuter->get(idx);
+        QTVariant* cfgItem = cfgExecuter->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
@@ -871,20 +871,20 @@ bool WtRtRunner::initExecuters(WTSVariant* cfgExecuter) {
 }
 
 bool WtRtRunner::initEvtNotifier() {
-    WTSVariant* cfg = _config->get("notifier");
-    if (cfg == NULL || cfg->type() != WTSVariant::VT_Object) return false;
+    QTVariant* cfg = _config->get("notifier");
+    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
 
     _notifier.init(cfg);
 
     return true;
 }
 
-bool WtRtRunner::initTraders(WTSVariant* cfgTraders) {
-    if (cfgTraders == NULL || cfgTraders->type() != WTSVariant::VT_Array) return false;
+bool WtRtRunner::initTraders(QTVariant* cfgTraders) {
+    if (cfgTraders == NULL || cfgTraders->type() != QTVariant::VT_Array) return false;
 
     uint32_t count = 0;
     for (uint32_t idx = 0; idx < cfgTraders->size(); idx++) {
-        WTSVariant* cfgItem = cfgTraders->get(idx);
+        QTVariant* cfgItem = cfgTraders->get(idx);
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");

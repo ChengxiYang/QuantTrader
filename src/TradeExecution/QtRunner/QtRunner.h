@@ -22,7 +22,7 @@
 #include "../../WTSTools/WTSHotMgr.h"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 class WtDataStorage;
 NS_WTP_END
 
@@ -41,9 +41,9 @@ class QtRunner : public ILogHandler {
     void run(bool bAsync = false);
 
    private:
-    bool initTraders(WTSVariant* cfgTrader);
-    bool initParsers(WTSVariant* cfgParser);
-    bool initExecuters(WTSVariant* cfgExecuter);
+    bool initTraders(QTVariant* cfgTrader);
+    bool initParsers(QTVariant* cfgParser);
+    bool initExecuters(QTVariant* cfgExecuter);
     bool initDataMgr();
     bool initEvtNotifier();
     bool initCtaStrategies();
@@ -58,7 +58,7 @@ class QtRunner : public ILogHandler {
     virtual void handleLogAppend(QTLogLevel ll, const char* msg) override;
 
    private:
-    WTSVariant* _config;
+    QTVariant* _config;
     TraderAdapterMgr _traders;
     ParserAdapterMgr _parsers;
     WtExecuterFactory _exe_factory;

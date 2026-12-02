@@ -4,105 +4,101 @@
  *
  * \author Wesley
  * \date 2020/03/30
- * 
- * \brief 
+ *
+ * \brief
  */
 #pragma once
-#include "PorterDefs.h"
-#include "ExpDumper.h"
-
-#include "../WtDtCore/DataManager.h"
-#include "../WtDtCore/ParserAdapter.h"
-#include "../WtDtCore/StateMonitor.h"
-#include "../WtDtCore/UDPCaster.h"
-#include "../WtDtCore/IndexFactory.h"
-#include "../WtDtCore/ShmCaster.h"
-
-#include "WTSTools/WTSHotMgr.h"
-#include "WTSTools/WTSBaseDataMgr.h"
-
 #include <boost/asio.hpp>
 
+#include "WTSTools/WTSBaseDataMgr.h"
+#include "WTSTools/WTSHotMgr.h"
+
+#include "../WtDtCore/DataManager.h"
+#include "../WtDtCore/IndexFactory.h"
+#include "../WtDtCore/ParserAdapter.h"
+#include "../WtDtCore/ShmCaster.h"
+#include "../WtDtCore/StateMonitor.h"
+#include "../WtDtCore/UDPCaster.h"
+#include "ExpDumper.h"
+#include "PorterDefs.h"
+
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 NS_WTP_END
 
-class WtDtRunner
-{
-public:
-	WtDtRunner();
-	~WtDtRunner();
+class WtDtRunner {
+   public:
+    WtDtRunner();
+    ~WtDtRunner();
 
-public:
-	void	initialize(const char* cfgFile, const char* logCfg, const char* modDir = "", bool bCfgFile = true, bool bLogCfgFile = true);
-	void	start(bool bAsync = false, bool bAlldayMode = false);
+   public:
+    void initialize(const char* cfgFile, const char* logCfg, const char* modDir = "", bool bCfgFile = true,
+                    bool bLogCfgFile = true);
+    void start(bool bAsync = false, bool bAlldayMode = false);
 
-	bool	createExtParser(const char* id);
+    bool createExtParser(const char* id);
 
+    //////////////////////////////////////////////////////////////////////////
+    // 扩展Parser
+   public:
+    void registerParserPorter(FuncParserEvtCallback cbEvt, FuncParserSubCallback cbSub);
 
-//////////////////////////////////////////////////////////////////////////
-//扩展Parser
-public:
-	void registerParserPorter(FuncParserEvtCallback cbEvt, FuncParserSubCallback cbSub);
+    void parser_init(const char* id);
+    void parser_connect(const char* id);
+    void parser_release(const char* id);
+    void parser_disconnect(const char* id);
+    void parser_subscribe(const char* id, const char* code);
+    void parser_unsubscribe(const char* id, const char* code);
 
-	void parser_init(const char* id);
-	void parser_connect(const char* id);
-	void parser_release(const char* id);
-	void parser_disconnect(const char* id);
-	void parser_subscribe(const char* id, const char* code);
-	void parser_unsubscribe(const char* id, const char* code);
+    void on_ext_parser_quote(const char* id, WTSTickStruct* curTick, uint32_t uProcFlag);
 
-	void on_ext_parser_quote(const char* id, WTSTickStruct* curTick, uint32_t uProcFlag);
+    //////////////////////////////////////////////////////////////////////////
+    // 扩展Dumper
+   public:
+    bool createExtDumper(const char* id);
 
-//////////////////////////////////////////////////////////////////////////
-//扩展Dumper
-public:
-	bool createExtDumper(const char* id);
+    void registerExtDumper(FuncDumpBars barDumper, FuncDumpTicks tickDumper);
 
-	void registerExtDumper(FuncDumpBars barDumper, FuncDumpTicks tickDumper);
+    void registerExtHftDataDumper(FuncDumpOrdQue ordQueDumper, FuncDumpOrdDtl ordDtlDumper, FuncDumpTrans transDumper);
 
-	void registerExtHftDataDumper(FuncDumpOrdQue ordQueDumper, FuncDumpOrdDtl ordDtlDumper, FuncDumpTrans transDumper);
+    bool dumpHisBars(const char* id, const char* stdCode, const char* period, WTSBarStruct* bars, uint32_t count);
 
-	bool dumpHisBars(const char* id, const char* stdCode, const char* period, WTSBarStruct* bars, uint32_t count);
+    bool dumpHisTicks(const char* id, const char* stdCode, uint32_t uDate, WTSTickStruct* ticks, uint32_t count);
 
-	bool dumpHisTicks(const char* id, const char* stdCode, uint32_t uDate, WTSTickStruct* ticks, uint32_t count);
+    bool dumpHisOrdQue(const char* id, const char* stdCode, uint32_t uDate, WTSOrdQueStruct* item, uint32_t count);
 
-	bool dumpHisOrdQue(const char* id, const char* stdCode, uint32_t uDate, WTSOrdQueStruct* item, uint32_t count);
+    bool dumpHisOrdDtl(const char* id, const char* stdCode, uint32_t uDate, WTSOrdDtlStruct* items, uint32_t count);
 
-	bool dumpHisOrdDtl(const char* id, const char* stdCode, uint32_t uDate, WTSOrdDtlStruct* items, uint32_t count);
+    bool dumpHisTrans(const char* id, const char* stdCode, uint32_t uDate, WTSTransStruct* items, uint32_t count);
 
-	bool dumpHisTrans(const char* id, const char* stdCode, uint32_t uDate, WTSTransStruct* items, uint32_t count);
+   private:
+    void initDataMgr(QTVariant* config, bool bAlldayMode = false);
+    void initParsers(QTVariant* cfg);
 
-private:
-	void initDataMgr(WTSVariant* config, bool bAlldayMode = false);
-	void initParsers(WTSVariant* cfg);
+   private:
+    WTSBaseDataMgr _bd_mgr;
+    WTSHotMgr _hot_mgr;
+    boost::asio::io_context _io_context;
+    StateMonitor _state_mon;
+    UDPCaster _udp_caster;
+    ShmCaster _shm_caster;
+    DataManager _data_mgr;
+    IndexFactory _idx_factory;
+    ParserAdapterMgr _parsers;
 
-private:
+    FuncParserEvtCallback _cb_parser_evt;
+    FuncParserSubCallback _cb_parser_sub;
 
-	WTSBaseDataMgr	_bd_mgr;
-	WTSHotMgr		_hot_mgr;
-	boost::asio::io_context _io_context;
-	StateMonitor	_state_mon;
-	UDPCaster		_udp_caster;
-	ShmCaster		_shm_caster;
-	DataManager		_data_mgr;
-	IndexFactory	_idx_factory;
-	ParserAdapterMgr	_parsers;
+    FuncDumpBars _dumper_for_bars;
+    FuncDumpTicks _dumper_for_ticks;
 
-	FuncParserEvtCallback	_cb_parser_evt;
-	FuncParserSubCallback	_cb_parser_sub;
+    FuncDumpOrdQue _dumper_for_ordque;
+    FuncDumpOrdDtl _dumper_for_orddtl;
+    FuncDumpTrans _dumper_for_trans;
 
-	FuncDumpBars	_dumper_for_bars;
-	FuncDumpTicks	_dumper_for_ticks;
+    typedef std::shared_ptr<ExpDumper> ExpDumperPtr;
+    typedef std::map<std::string, ExpDumperPtr> ExpDumpers;
+    ExpDumpers _dumpers;
 
-	FuncDumpOrdQue	_dumper_for_ordque;
-	FuncDumpOrdDtl	_dumper_for_orddtl;
-	FuncDumpTrans	_dumper_for_trans;
-
-	typedef std::shared_ptr<ExpDumper> ExpDumperPtr;
-	typedef std::map<std::string, ExpDumperPtr>  ExpDumpers;
-	ExpDumpers		_dumpers;
-
-	bool _to_exit;
+    bool _to_exit;
 };
-

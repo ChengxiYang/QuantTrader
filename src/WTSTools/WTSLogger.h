@@ -26,7 +26,7 @@ typedef std::shared_ptr<spdlog::logger> SpdLoggerPtr;
 
 NS_WTP_BEGIN
 class ILogHandler;
-class WTSVariant;
+class QTVariant;
 NS_WTP_END
 
 USING_NS_WTP;
@@ -41,7 +41,7 @@ class WTSLogger {
     static void error_imp(SpdLoggerPtr logger, const char* message);
     static void fatal_imp(SpdLoggerPtr logger, const char* message);
 
-    static void initLogger(const char* catName, WTSVariant* cfgLogger);
+    static void initLogger(const char* catName, QTVariant* cfgLogger);
     static SpdLoggerPtr getLogger(const char* logger, const char* pattern = "");
 
     static void print_message(const char* buffer);

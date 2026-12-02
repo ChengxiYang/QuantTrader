@@ -488,7 +488,7 @@ void TraderXTP::OnQueryAsset(XTPQueryAssetRsp* asset, XTPRI* error_info, int req
 #pragma endregion "XTP::API:TraderSpi"
 
 #pragma region "ITraderApi"
-bool TraderXTP::init(WTSVariant* params) {
+bool TraderXTP::init(QTVariant* params) {
     _user = params->getCString("user");
     _pass = params->getCString("pass");
     _acckey = params->getCString("acckey");

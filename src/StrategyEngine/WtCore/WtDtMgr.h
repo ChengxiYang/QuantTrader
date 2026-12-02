@@ -16,7 +16,7 @@
 #include "Includes/WTSCollection.hpp"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 class WTSTickData;
 class WTSKlineSlice;
 class WTSTickSlice;
@@ -30,10 +30,10 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     ~WtDtMgr();
 
    private:
-    bool initStore(WTSVariant* cfg);
+    bool initStore(QTVariant* cfg);
 
    public:
-    bool init(WTSVariant* cfg, WtEngine* engine, bool bForceCache = false);
+    bool init(QTVariant* cfg, WtEngine* engine, bool bForceCache = false);
 
     void regsiter_loader(IHisDataLoader* loader) { _loader = loader; }
 

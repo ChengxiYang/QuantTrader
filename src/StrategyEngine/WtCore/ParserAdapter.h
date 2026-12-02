@@ -16,7 +16,7 @@
 #include "Includes/IParserApi.h"
 
 NS_WTP_BEGIN
-class WTSVariant;
+class QTVariant;
 class IHotMgr;
 
 class IParserStub {
@@ -34,7 +34,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
     ~ParserAdapter();
 
    public:
-    bool init(const char* id, WTSVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
+    bool init(const char* id, QTVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
 
     bool initExt(const char* id, IParserApi* api, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
 
@@ -97,7 +97,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
     IBaseDataMgr* _bd_mgr;
     IHotMgr* _hot_mgr;
     IParserStub* _stub;
-    WTSVariant* _cfg;
+    QTVariant* _cfg;
     std::string _id;
 };
 

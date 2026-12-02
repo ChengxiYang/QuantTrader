@@ -51,7 +51,7 @@ WtRdmDtReader::~WtRdmDtReader() {
     if (_thrd_check) _thrd_check->join();
 }
 
-void WtRdmDtReader::init(WTSVariant* cfg, IRdmDtReaderSink* sink) {
+void WtRdmDtReader::init(QTVariant* cfg, IRdmDtReaderSink* sink) {
     _sink = sink;
 
     _base_data_mgr = _sink->get_basedata_mgr();
@@ -140,7 +140,7 @@ bool WtRdmDtReader::loadStkAdjFactorsFromFile(const char* adjfile) {
         return false;
     }
 
-    WTSVariant* doc = WTSCfgLoader::load_from_file(adjfile);
+    QTVariant* doc = WTSCfgLoader::load_from_file(adjfile);
     if (doc == NULL) {
         pipe_rdmreader_log(_sink, LL_ERROR, "Loading adjusting factors file {} failed", adjfile);
         return false;
@@ -149,9 +149,9 @@ bool WtRdmDtReader::loadStkAdjFactorsFromFile(const char* adjfile) {
     uint32_t stk_cnt = 0;
     uint32_t fct_cnt = 0;
     for (const std::string& exchg : doc->memberNames()) {
-        WTSVariant* itemExchg = doc->get(exchg);
+        QTVariant* itemExchg = doc->get(exchg);
         for (const std::string& code : itemExchg->memberNames()) {
-            WTSVariant* ayFacts = itemExchg->get(code);
+            QTVariant* ayFacts = itemExchg->get(code);
             if (!ayFacts->isArray()) continue;
 
             /*
@@ -171,7 +171,7 @@ bool WtRdmDtReader::loadStkAdjFactorsFromFile(const char* adjfile) {
 
             AdjFactorList& fctrLst = _adj_factors[key];
             for (uint32_t i = 0; i < ayFacts->size(); i++) {
-                WTSVariant* fItem = ayFacts->get(i);
+                QTVariant* fItem = ayFacts->get(i);
                 AdjFactor adjFact;
                 adjFact._date = fItem->getUInt32("date");
                 adjFact._factor = fItem->getDouble("factor");
@@ -2228,7 +2228,7 @@ WTSTickSlice* WtRdmDtReader::readTickSliceByCount(const char* stdCode, uint32_t 
             //	hotCode = cInfo._product;
             //	hotCode += "_HOT";
             //	pipe_rdmreader_log(_sink, LL_INFO, "Hot contract on {} confirmed: {} -> {}", curTDate, stdCode,
-            //curCode.c_str());
+            // curCode.c_str());
             // }
             // else if (cInfo.isSecond())
             //{
@@ -2236,7 +2236,7 @@ WTSTickSlice* WtRdmDtReader::readTickSliceByCount(const char* stdCode, uint32_t 
             //	hotCode = cInfo._product;
             //	hotCode += "_2ND";
             //	pipe_rdmreader_log(_sink, LL_INFO, "Second contract on {} confirmed: {} -> {}", curTDate, stdCode,
-            //curCode.c_str());
+            // curCode.c_str());
             // }
         }
 

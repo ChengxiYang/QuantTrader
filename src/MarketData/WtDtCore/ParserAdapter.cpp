@@ -67,7 +67,7 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api) {
     return true;
 }
 
-bool ParserAdapter::init(const char* id, WTSVariant* cfg) {
+bool ParserAdapter::init(const char* id, QTVariant* cfg) {
     if (cfg == NULL) return false;
 
     _id = id;

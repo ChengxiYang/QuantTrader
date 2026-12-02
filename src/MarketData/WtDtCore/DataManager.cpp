@@ -30,7 +30,7 @@ bool DataManager::isSessionProceeded(const char* sid) {
     return _writer->isSessionProceeded(sid);
 }
 
-bool DataManager::init(WTSVariant* params, WTSBaseDataMgr* bdMgr, StateMonitor* stMonitor) {
+bool DataManager::init(QTVariant* params, WTSBaseDataMgr* bdMgr, StateMonitor* stMonitor) {
     _bd_mgr = bdMgr;
     _state_mon = stMonitor;
 

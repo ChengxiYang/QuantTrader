@@ -18,7 +18,7 @@ class WTSTickData;
 class WTSOrdQueData;
 class WTSOrdDtlData;
 class WTSTransData;
-class WTSVariant;
+class QTVariant;
 class IBaseDataMgr;
 struct WTSBarStruct;
 struct WTSTickStruct;
@@ -77,7 +77,7 @@ class IDataWriter {
    public:
     IDataWriter() : _sink(NULL) {}
 
-    virtual bool init(WTSVariant* params, IDataWriterSink* sink) {
+    virtual bool init(QTVariant* params, IDataWriterSink* sink) {
         _sink = sink;
         return true;
     }
