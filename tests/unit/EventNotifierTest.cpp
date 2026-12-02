@@ -1,4 +1,5 @@
-#include "strategy_engine/WtCore/EventNotifier.h"
+
+#include "StrategyEngine/WtCore/EventNotifier.h"
 #include "Includes/WTSVariant.hpp"
 
 #include <iostream>

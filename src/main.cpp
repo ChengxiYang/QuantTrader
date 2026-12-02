@@ -1,8 +1,6 @@
 
-#include "trade_execution/QtRunner/QtRunner.h"
-
+#include "TradeExecution/QtRunner/QtRunner.h"
 #include "WTSTools/WTSLogger.h"
-
 #include "Share/cppcli.hpp"
 
 //#include <vld.h>
