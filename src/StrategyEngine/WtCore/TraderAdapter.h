@@ -1,13 +1,4 @@
-﻿/*!
- * \file TraderAdapter.h
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- * 
- * \brief 
- */
-#pragma once
+﻿#pragma once
 
 #include "Includes/ExecuteDefs.h"
 #include "Includes/FasterDefs.h"
@@ -15,6 +6,8 @@
 #include "Share/BoostFile.hpp"
 #include "Share/StdUtils.hpp"
 #include "Share/SpinMutex.hpp"
+
+#include <boost/core/noncopyable.hpp>
 
 NS_WTP_BEGIN
 class WTSVariant;
@@ -208,7 +201,7 @@ public:
 
 	virtual IBaseDataMgr* getBaseDataMgr() override;
 
-	virtual void handleTraderLog(WTSLogLevel ll, const char* message) override;
+	virtual void handleTraderLog(QTLogLevel ll, const char* message) override;
 
 private:
 	WTSVariant*			_cfg;

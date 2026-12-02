@@ -1,0 +1,32 @@
+BasedOnStyle: Google
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+
+# --- 头文件管理核心配置 ---
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+
+# 识别当前 .cpp 对应的主头文件（如 WtCtaEngine.cpp 匹配 WtCtaEngine.h，自动置顶为 Priority 0）
+IncludeIsMainRegex: '(Test)?$'
+
+IncludeCategories:
+  # 1. C / C++ 标准库 (<cstdint>, <vector>, <string.h> 等)
+  - Regex:           '^<([a-z0-9_]+(\.h)?)>$'
+    Priority:        1
+  # 2. 第三方库 (<boost/...>, <nlohmann/...>, <tsl/...> 等)
+  - Regex:           '^<(boost|nlohmann|tsl|yaml-cpp)/.*>'
+    Priority:        2
+  # 3. 外部券商柜台 SDK ("xtp_trader_api.h" 等)
+  - Regex:           '^"xtp_.*"'
+    Priority:        3
+  # 4. 项目核心公共定义与跨模块接口 ("Includes/...", "Share/...", "FasterLibs/...")
+  - Regex:           '^"(Includes|Share|FasterLibs)/.*"'
+    Priority:        4
+  # 5. 项目底层公共库 ("WTSUtils/...", "WTSTools/...")
+  - Regex:           '^"(WTSUtils|WTSTools)/.*"'
+    Priority:        5
+  # 6. 业务子系统与其余本地头文件 ("MarketData/...", "StrategyEngine/...", "TradeExecution/...", 本地相对头文件)
+  - Regex:           '^".*"'
+    Priority:        6

@@ -1,9 +1,17 @@
 {
-    "cmake.sourceDirectory": "${workspaceFolder}/src",
+    "cmake.sourceDirectory": "/home/charlesyang/csc_codes/QuantTrader",
     "cmake.parallelJobs": 2,
     "cmake.configureSettings": {
         "Boost_DIR": "${workspaceFolder}/build/boost-1.92.0/lib/cmake/Boost-1.92.0",
         "XTP_SDK_DIR": "${workspaceFolder}/deps",
         "WT_BUILD_XTP": "ON"
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools",
+        "editor.formatOnSave": true
+    },
+    "[c]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+        "editor.formatOnSave": true
     }
 }

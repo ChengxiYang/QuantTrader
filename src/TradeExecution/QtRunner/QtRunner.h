@@ -1,25 +1,25 @@
 ﻿#pragma once
+
 #include <string>
 #include <unordered_map>
 
 #include "Includes/ILogHandler.h"
 
+#include "../../StrategyEngine/WtCore/ActionPolicyMgr.h"
 #include "../../StrategyEngine/WtCore/EventNotifier.h"
+#include "../../StrategyEngine/WtCore/ParserAdapter.h"
+#include "../../StrategyEngine/WtCore/TraderAdapter.h"
+#include "../../StrategyEngine/WtCore/WtDistExecuter.h"
+#include "../../StrategyEngine/WtCore/WtDtMgr.h"
+#include "../../StrategyEngine/WtCore/WtLocalExecuter.h"
 #include "../../StrategyEngine/cta/CtaStrategyMgr.h"
 #include "../../StrategyEngine/cta/WtCtaEngine.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/WtHftEngine.h"
 #include "../../StrategyEngine/sel/SelStrategyMgr.h"
 #include "../../StrategyEngine/sel/WtSelEngine.h"
-#include "../../StrategyEngine/WtCore/WtLocalExecuter.h"
-#include "../../StrategyEngine/WtCore/WtDistExecuter.h"
-#include "../../StrategyEngine/WtCore/TraderAdapter.h"
-#include "../../StrategyEngine/WtCore/ParserAdapter.h"
-#include "../../StrategyEngine/WtCore/WtDtMgr.h"
-#include "../../StrategyEngine/WtCore/ActionPolicyMgr.h"
-
-#include "../../WTSTools/WTSHotMgr.h"
 #include "../../WTSTools/WTSBaseDataMgr.h"
+#include "../../WTSTools/WTSHotMgr.h"
 
 NS_WTP_BEGIN
 class WTSVariant;
@@ -28,63 +28,61 @@ NS_WTP_END
 
 USING_NS_WTP;
 
-class QtRunner : public ILogHandler
-{
-public:
-	QtRunner();
-	~QtRunner();
+class QtRunner : public ILogHandler {
+   public:
+    QtRunner();
+    ~QtRunner();
 
-public:
-	void init(const std::string& filename);
+   public:
+    void init(const std::string& filename);
 
-	bool config(const std::string& filename);
+    bool config(const std::string& filename);
 
-	void run(bool bAsync = false);
+    void run(bool bAsync = false);
 
-private:
-	bool initTraders(WTSVariant* cfgTrader);
-	bool initParsers(WTSVariant* cfgParser);
-	bool initExecuters(WTSVariant* cfgExecuter);
-	bool initDataMgr();
-	bool initEvtNotifier();
-	bool initCtaStrategies();
-	bool initHftStrategies();
-	bool initActionPolicy();
+   private:
+    bool initTraders(WTSVariant* cfgTrader);
+    bool initParsers(WTSVariant* cfgParser);
+    bool initExecuters(WTSVariant* cfgExecuter);
+    bool initDataMgr();
+    bool initEvtNotifier();
+    bool initCtaStrategies();
+    bool initHftStrategies();
+    bool initActionPolicy();
 
-	bool initEngine();
+    bool initEngine();
 
-//////////////////////////////////////////////////////////////////////////
-//ILogHandler
-public:
-	virtual void handleLogAppend(WTSLogLevel ll, const char* msg) override;
+    //////////////////////////////////////////////////////////////////////////
+    // ILogHandler
+   public:
+    virtual void handleLogAppend(QTLogLevel ll, const char* msg) override;
 
-private:
-	WTSVariant*			_config;
-	TraderAdapterMgr	_traders;
-	ParserAdapterMgr	_parsers;
-	WtExecuterFactory	_exe_factory;
+   private:
+    WTSVariant* _config;
+    TraderAdapterMgr _traders;
+    ParserAdapterMgr _parsers;
+    WtExecuterFactory _exe_factory;
 
-	WtCtaEngine			_cta_engine;
-	WtHftEngine			_hft_engine;
-	WtSelEngine			_sel_engine;
-	WtEngine*			_engine;
+    WtCtaEngine _cta_engine;
+    WtHftEngine _hft_engine;
+    WtSelEngine _sel_engine;
+    WtEngine* _engine;
 
-	WtDataStorage*		_data_store;
+    WtDataStorage* _data_store;
 
-	WtDtMgr				_data_mgr;
+    WtDtMgr _data_mgr;
 
-	WTSBaseDataMgr		_bd_mgr;
-	WTSHotMgr			_hot_mgr;
-	EventNotifier		_notifier;
+    WTSBaseDataMgr _bd_mgr;
+    WTSHotMgr _hot_mgr;
+    EventNotifier _notifier;
 
-	CtaStrategyMgr		_cta_stra_mgr;
-	HftStrategyMgr		_hft_stra_mgr;
-	SelStrategyMgr		_sel_stra_mgr;
-	ActionPolicyMgr		_act_policy;
+    CtaStrategyMgr _cta_stra_mgr;
+    HftStrategyMgr _hft_stra_mgr;
+    SelStrategyMgr _sel_stra_mgr;
+    ActionPolicyMgr _act_policy;
 
-	bool				_is_hft;
-	bool				_is_sel;
+    bool _is_hft;
+    bool _is_sel;
 
-	bool				_to_exit;
+    bool _to_exit;
 };
-

@@ -3,14 +3,13 @@
 #include "WTSTools/WTSLogger.h"
 #include "Share/cppcli.hpp"
 
-//#include <vld.h>
 
 int main(int argc, char* argv[])
 {
+	// 1. 命令行参数解析
 	cppcli::Option opt(argc, argv);
 	auto lParam = opt("-l", "--logcfg", "logging configuration filepath, logcfg.yaml as default", false);
 	auto cParam = opt("-c", "--config", "configuration filepath, config.yaml as default", false);
-
 	auto hParam = opt("-h", "--help", "gain help doc", false)->asHelpParam();
 
 	opt.parse();
@@ -18,23 +17,28 @@ int main(int argc, char* argv[])
 	if (hParam->exists())
 		return 0;
 
-	std::string filename;
+	// 2. 读取日志配置文件
+	std::string log_filename;
 	if (lParam->exists())
-		filename = lParam->get<std::string>();
+		log_filename = lParam->get<std::string>();
 	else
-		filename = "./logcfg.yaml";
-
-	QtRunner runner;
-	runner.init(filename);
-
+		log_filename = "./logcfg.yaml";
+	
+	// 4. 读取业务配置文件
+	std::string cfg_filename;
 	if (cParam->exists())
-		filename = cParam->get<std::string>();
+		cfg_filename = cParam->get<std::string>();
 	else
-		filename = "./config.yaml";
+		cfg_filename = "./config.yaml";
 
-	if (!runner.config(filename))
+	// 4. 初始化核心组件QtRunner并设置业务配置
+	QtRunner runner;
+	runner.init(log_filename);
+
+	if (!runner.config(cfg_filename))
 		return 1;
 
+	// 5. 运行QtRunner
 	runner.run(false);
 	return 0;
 }

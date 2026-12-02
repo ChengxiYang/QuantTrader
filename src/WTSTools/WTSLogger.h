@@ -4,22 +4,22 @@
  *
  * \author Wesley
  * \date 2020/03/30
- * 
+ *
  * \brief 日志模块定义
  */
 #pragma once
-#include "../Includes/WTSTypes.h"
-#include "../Includes/WTSCollection.hpp"
-#include "../Share/fmtlib.h"
-
 #include <memory>
+#include <set>
 #include <sstream>
 #include <thread>
-#include <set>
 
-//By Wesley @ 2022.01.05
-//spdlog升级到1.9.2
-//同时使用外部的fmt 8.1.0
+#include "../Includes/WTSCollection.hpp"
+#include "../Includes/WTSTypes.h"
+#include "../Share/fmtlib.h"
+
+// By Wesley @ 2022.01.05
+// spdlog升级到1.9.2
+// 同时使用外部的fmt 8.1.0
 #include <spdlog/spdlog.h>
 
 typedef std::shared_ptr<spdlog::logger> SpdLoggerPtr;
@@ -33,211 +33,183 @@ USING_NS_WTP;
 
 #define MAX_LOG_BUF_SIZE 2048
 
+class WTSLogger {
+   private:
+    static void debug_imp(SpdLoggerPtr logger, const char* message);
+    static void info_imp(SpdLoggerPtr logger, const char* message);
+    static void warn_imp(SpdLoggerPtr logger, const char* message);
+    static void error_imp(SpdLoggerPtr logger, const char* message);
+    static void fatal_imp(SpdLoggerPtr logger, const char* message);
 
-class WTSLogger
-{
-private:
-	static void debug_imp(SpdLoggerPtr logger, const char* message);
-	static void info_imp(SpdLoggerPtr logger, const char* message);
-	static void warn_imp(SpdLoggerPtr logger, const char* message);
-	static void error_imp(SpdLoggerPtr logger, const char* message);
-	static void fatal_imp(SpdLoggerPtr logger, const char* message);
+    static void initLogger(const char* catName, WTSVariant* cfgLogger);
+    static SpdLoggerPtr getLogger(const char* logger, const char* pattern = "");
 
-	static void initLogger(const char* catName, WTSVariant* cfgLogger);
-	static SpdLoggerPtr getLogger(const char* logger, const char* pattern = "");
+    static void print_message(const char* buffer);
 
-	static void print_message(const char* buffer);
+   public:
+    /*
+     *	直接输出
+     */
+    static void log_raw(QTLogLevel ll, const char* message);
 
-public:
-	/*
-	 *	直接输出
-	 */
-	static void log_raw(WTSLogLevel ll, const char* message);
+    /*
+     *	分类输出
+     */
+    static void log_raw_by_cat(const char* catName, QTLogLevel ll, const char* message);
 
-	/*
-	 *	分类输出
-	 */
-	static void log_raw_by_cat(const char* catName, WTSLogLevel ll, const char* message);
+    /*
+     *	动态分类输出
+     */
+    static void log_dyn_raw(const char* patttern, const char* catName, QTLogLevel ll, const char* message);
 
-	/*
-	 *	动态分类输出
-	 */
-	static void log_dyn_raw(const char* patttern, const char* catName, WTSLogLevel ll, const char* message);
+    //////////////////////////////////////////////////////////////////////////
+    // fmt::format风格接口
+   public:
+    template <typename... Args>
+    static void debug(const char* format, const Args&... args) {
+        if (m_logLevel > LL_DEBUG || m_bStopped) return;
 
+        fmtutil::format_to(m_buffer, format, args...);
 
-//////////////////////////////////////////////////////////////////////////
-//fmt::format风格接口
-public:
-	template<typename... Args>
-	static void debug(const char* format, const Args& ...args)
-	{
-		if (m_logLevel > LL_DEBUG || m_bStopped)
-			return;
+        if (!m_bInited) {
+            print_message(m_buffer);
+            return;
+        }
 
-		fmtutil::format_to(m_buffer, format, args...);
+        debug_imp(m_rootLogger, m_buffer);
+    }
 
-		if (!m_bInited)
-		{
-			print_message(m_buffer);
-			return;
-		}
+    template <typename... Args>
+    static void info(const char* format, const Args&... args) {
+        if (m_logLevel > LL_INFO || m_bStopped) return;
 
-		debug_imp(m_rootLogger, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void info(const char* format, const Args& ...args)
-	{
-		if (m_logLevel > LL_INFO || m_bStopped)
-			return;
+        if (!m_bInited) {
+            print_message(m_buffer);
+            return;
+        }
 
-		fmtutil::format_to(m_buffer, format, args...);
+        info_imp(m_rootLogger, m_buffer);
+    }
 
-		if (!m_bInited)
-		{
-			print_message(m_buffer);
-			return;
-		}
+    template <typename... Args>
+    static void warn(const char* format, const Args&... args) {
+        if (m_logLevel > LL_WARN || m_bStopped) return;
 
-		info_imp(m_rootLogger, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void warn(const char* format, const Args& ...args)
-	{
-		if (m_logLevel > LL_WARN || m_bStopped)
-			return;
+        if (!m_bInited) {
+            print_message(m_buffer);
+            return;
+        }
 
-		fmtutil::format_to(m_buffer, format, args...);
+        warn_imp(m_rootLogger, m_buffer);
+    }
 
-		if (!m_bInited)
-		{
-			print_message(m_buffer);
-			return;
-		}
+    template <typename... Args>
+    static void error(const char* format, const Args&... args) {
+        if (m_logLevel > LL_ERROR || m_bStopped) return;
 
-		warn_imp(m_rootLogger, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void error(const char* format, const Args& ...args)
-	{
-		if (m_logLevel > LL_ERROR || m_bStopped)
-			return;
+        if (!m_bInited) {
+            print_message(m_buffer);
+            return;
+        }
 
-		fmtutil::format_to(m_buffer, format, args...);
+        error_imp(m_rootLogger, m_buffer);
+    }
 
-		if (!m_bInited)
-		{
-			print_message(m_buffer);
-			return;
-		}
+    template <typename... Args>
+    static void fatal(const char* format, const Args&... args) {
+        if (m_logLevel > LL_FATAL || m_bStopped) return;
 
-		error_imp(m_rootLogger, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void fatal(const char* format, const Args& ...args)
-	{
-		if (m_logLevel > LL_FATAL || m_bStopped)
-			return;
+        if (!m_bInited) {
+            print_message(m_buffer);
+            return;
+        }
 
-		fmtutil::format_to(m_buffer, format, args...);
+        fatal_imp(m_rootLogger, m_buffer);
+    }
 
-		if (!m_bInited)
-		{
-			print_message(m_buffer);
-			return;
-		}
+    template <typename... Args>
+    static void log(QTLogLevel ll, const char* format, const Args&... args) {
+        if (m_logLevel > ll || m_bStopped) return;
 
-		fatal_imp(m_rootLogger, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void log(WTSLogLevel ll, const char* format, const Args& ...args)
-	{
-		if (m_logLevel > ll || m_bStopped)
-			return;
+        log_raw(ll, m_buffer);
+    }
 
-		fmtutil::format_to(m_buffer, format, args...);
+    template <typename... Args>
+    static void log_by_cat(const char* catName, QTLogLevel ll, const char* format, const Args&... args) {
+        if (m_logLevel > ll || m_bStopped) return;
 
-		log_raw(ll, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void log_by_cat(const char* catName, WTSLogLevel ll, const char* format, const Args& ...args)
-	{
-		if (m_logLevel > ll || m_bStopped)
-			return;
+        log_raw_by_cat(catName, ll, m_buffer);
+    }
 
-		fmtutil::format_to(m_buffer, format, args...);
+    template <typename... Args>
+    static void log_by_cat_prefix(const char* catName, QTLogLevel ll, const char* format, const Args&... args) {
+        if (m_logLevel > ll || m_bStopped) return;
 
-		log_raw_by_cat(catName, ll, m_buffer);
-	}
+        m_buffer[0] = '[';
+        strcpy(m_buffer + 1, catName);
+        auto offset = strlen(catName);
+        m_buffer[offset + 1] = ']';
+        char* s = m_buffer + offset + 2;
+        log_raw_by_cat(catName, ll, m_buffer);
+    }
 
-	template<typename... Args>
-	static void log_by_cat_prefix(const char* catName, WTSLogLevel ll, const char* format, const Args& ...args)
-	{
-		if (m_logLevel > ll || m_bStopped)
-			return;
+    template <typename... Args>
+    static void log_dyn(const char* patttern, const char* catName, QTLogLevel ll, const char* format,
+                        const Args&... args) {
+        if (m_logLevel > ll || m_bStopped) return;
 
-		m_buffer[0] = '[';
-		strcpy(m_buffer + 1, catName);
-		auto offset = strlen(catName);
-		m_buffer[offset + 1] = ']';
-		char* s = m_buffer + offset + 2;
-		log_raw_by_cat(catName, ll, m_buffer);
-	}
+        fmtutil::format_to(m_buffer, format, args...);
 
-	template<typename... Args>
-	static void log_dyn(const char* patttern, const char* catName, WTSLogLevel ll, const char* format, const Args& ...args)
-	{
-		if (m_logLevel > ll || m_bStopped)
-			return;
+        log_dyn_raw(patttern, catName, ll, m_buffer);
+    }
 
-		fmtutil::format_to(m_buffer, format, args...);
+    template <typename... Args>
+    static void log_dyn_prefix(const char* patttern, const char* catName, QTLogLevel ll, const char* format,
+                               const Args&... args) {
+        if (m_logLevel > ll || m_bStopped) return;
 
-		log_dyn_raw(patttern, catName, ll, m_buffer);
-	}
+        m_buffer[0] = '[';
+        strcpy(m_buffer + 1, catName);
+        auto offset = strlen(catName);
+        m_buffer[offset + 1] = ']';
+        char* s = m_buffer + offset + 2;
+        fmtutil::format_to(s, format, args...);
+        log_dyn_raw(patttern, catName, ll, m_buffer);
+    }
 
-	template<typename... Args>
-	static void log_dyn_prefix(const char* patttern, const char* catName, WTSLogLevel ll, const char* format, const Args& ...args)
-	{
-		if (m_logLevel > ll || m_bStopped)
-			return;
+   public:
+    static void init(const char* propFile = "logcfg.json", bool isFile = true, ILogHandler* handler = NULL);
 
-		m_buffer[0] = '[';
-		strcpy(m_buffer+1, catName);
-		auto offset = strlen(catName);
-		m_buffer[offset + 1] = ']';
-		char* s = m_buffer + offset + 2;
-		fmtutil::format_to(s, format, args...);
-		log_dyn_raw(patttern, catName, ll, m_buffer);
-	}
+    static void registerHandler(ILogHandler* handler = NULL);
 
-public:
-	static void init(const char* propFile = "logcfg.json", bool isFile = true, ILogHandler* handler = NULL);
+    static void stop();
 
-	static void registerHandler(ILogHandler* handler = NULL);
+    static void freeAllDynLoggers();
 
-	static void stop();
+   private:
+    static bool m_bInited;
+    static bool m_bTpInited;
+    static bool m_bStopped;
+    static ILogHandler* m_logHandler;
+    static QTLogLevel m_logLevel;
 
-	static void freeAllDynLoggers();
+    static SpdLoggerPtr m_rootLogger;
 
-private:
-	static bool					m_bInited;
-	static bool					m_bTpInited;
-	static bool					m_bStopped;
-	static ILogHandler*			m_logHandler;
-	static WTSLogLevel			m_logLevel;
+    typedef WTSHashMap<std::string> LogPatterns;
+    static LogPatterns* m_mapPatterns;
+    static std::set<std::string> m_setDynLoggers;
 
-	static SpdLoggerPtr			m_rootLogger;
-
-	typedef WTSHashMap<std::string>	LogPatterns;
-	static LogPatterns*				m_mapPatterns;
-	static std::set<std::string>	m_setDynLoggers;
-
-	static thread_local char	m_buffer[MAX_LOG_BUF_SIZE];
+    static thread_local char m_buffer[MAX_LOG_BUF_SIZE];
 };
-
-
