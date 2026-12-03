@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "../Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 
 #include <dlfcn.h>
 void inst_hlp() {}

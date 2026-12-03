@@ -14,10 +14,10 @@
 
 #include "Includes/FasterDefs.h"
 #include "Includes/RiskMonDefs.h"
-#include "Share/BoostFile.hpp"
-#include "Share/DLLHelper.hpp"
-#include "Share/SpinMutex.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/BoostFile.hpp"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/SpinMutex.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 #include "ParserAdapter.h"
 #include "WtFilterMgr.h"

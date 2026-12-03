@@ -2,10 +2,10 @@
 #include <string.h>
 #include <string>
 #include "WTSMarcos.h"
-#include "../FasterLibs/tsl/robin_map.h"
-#include "../FasterLibs/tsl/robin_set.h"
+#include "Common/ThirdParty/tsl/robin_map.h"
+#include "Common/ThirdParty/tsl/robin_set.h"
 
-#include "../FasterLibs/ankerl/unordered_dense.h"
+#include "Common/ThirdParty/ankerl/unordered_dense.h"
 
 /*
  *	By Wesley @ 2023.08.15

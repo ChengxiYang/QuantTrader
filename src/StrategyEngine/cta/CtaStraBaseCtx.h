@@ -12,9 +12,9 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/WTSDataDef.hpp"
 
-#include "Share/BoostFile.hpp"
-#include "Share/fmtlib.h"
-#include "Share/SpinMutex.hpp"
+#include "Common/Base/BoostFile.hpp"
+#include "Common/Base/fmtlib.h"
+#include "Common/Base/SpinMutex.hpp"
 
 #include <unordered_map>
 

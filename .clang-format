@@ -21,11 +21,11 @@ IncludeCategories:
   # 3. 外部券商柜台 SDK ("xtp_trader_api.h" 等)
   - Regex:           '^"xtp_.*"'
     Priority:        3
-  # 4. 项目核心公共定义与跨模块接口 ("Includes/...", "Share/...", "FasterLibs/...")
-  - Regex:           '^"(Includes|Share|FasterLibs)/.*"'
+  # 4. 项目核心公共定义与跨模块接口 ("Includes/...", "Common/Base/...", "Common/ThirdParty/...")
+  - Regex:           '^"(Includes|Common/Base|Common/ThirdParty)/.*"'
     Priority:        4
-  # 5. 项目底层公共库 ("WTSUtils/...", "WTSTools/...")
-  - Regex:           '^"(WTSUtils|WTSTools)/.*"'
+  # 5. 项目底层公共库 ("Common/SysUtils/...", "Common/Tools/...")
+  - Regex:           '^"(Common/SysUtils|Common/Tools)/.*"'
     Priority:        5
   # 6. 业务子系统与其余本地头文件 ("MarketData/...", "StrategyEngine/...", "TradeExecution/...", 本地相对头文件)
   - Regex:           '^".*"'

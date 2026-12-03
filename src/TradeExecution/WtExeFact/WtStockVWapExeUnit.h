@@ -4,14 +4,14 @@
 */
 #include "WtOrdMon.h"
 #include "Includes/ExecuteDefs.h"
-#include "Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 #include <fstream>
-#include "Share/TimeUtils.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/WTSVariant.hpp"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSSessionInfo.hpp"
-#include "Share/decimal.h"
-#include "Share/fmtlib.h"
+#include "Common/Base/decimal.h"
+#include "Common/Base/fmtlib.h"
 USING_NS_WTP;
 
 class WtStockVWapExeUnit : public ExecuteUnit {

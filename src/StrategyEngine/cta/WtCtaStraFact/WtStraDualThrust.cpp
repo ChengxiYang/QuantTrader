@@ -4,12 +4,12 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/decimal.h"
 
 extern const char* FACT_NAME;
 
 // By Wesley @ 2022.01.05
-#include "Share/fmtlib.h"
+#include "Common/Base/fmtlib.h"
 
 WtStraDualThrust::WtStraDualThrust(const char* id) : CtaStrategy(id) {}
 

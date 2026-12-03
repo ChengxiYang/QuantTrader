@@ -2,8 +2,8 @@
 
 #include <limits.h>
 
-#include "../Share/StdUtils.hpp"
-#include "../Share/StrUtil.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
 
 CsvReader::CsvReader(const char* item_splitter /* = "," */)
 	: _item_splitter(item_splitter)

@@ -12,7 +12,7 @@
 #include <atomic>
 
 #include "Includes/WTSMarcos.h"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 NS_WTP_BEGIN
 class WTSSessionInfo;

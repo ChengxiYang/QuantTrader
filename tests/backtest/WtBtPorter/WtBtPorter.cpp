@@ -11,7 +11,7 @@
 
 #include "Includes/WTSVersion.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "../WtBtCore/CtaMocker.h"
 #include "../WtBtCore/HftMocker.h"

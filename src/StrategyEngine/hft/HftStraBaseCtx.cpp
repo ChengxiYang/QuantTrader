@@ -15,11 +15,11 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/IBaseDataMgr.h"
 
-#include "Share/CodeHelper.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
-#include "WTSTools/WTSHotMgr.h"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/Tools/WTSHotMgr.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>

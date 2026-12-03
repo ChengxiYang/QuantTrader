@@ -11,8 +11,8 @@
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IHftStraCtx.h"
-#include "Share/BoostFile.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/BoostFile.hpp"
+#include "Common/Base/fmtlib.h"
 
 #include <boost/circular_buffer.hpp>
 

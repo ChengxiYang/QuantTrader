@@ -1,9 +1,9 @@
 ﻿#include "WtExecMgr.h"
 
 #include "Includes/WTSVariant.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "WtFilterMgr.h"
 

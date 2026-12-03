@@ -8,12 +8,12 @@
  * \brief
  */
 #include "Includes/WTSVariant.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/cppcli.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/cppcli.hpp"
 
-#include "WTSTools/WTSLogger.h"
-#include "WTSUtils/SignalHook.hpp"
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/SysUtils/SignalHook.hpp"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
 #include "../WtBtCore/CtaMocker.h"
 #include "../WtBtCore/ExecMocker.h"

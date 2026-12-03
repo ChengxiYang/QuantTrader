@@ -14,7 +14,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/SelStrategyDefs.h"
 
-#include "Share/DLLHelper.hpp"
+#include "Common/Base/DLLHelper.hpp"
 
 class SelStraWrapper
 {

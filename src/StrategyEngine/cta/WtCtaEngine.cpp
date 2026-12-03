@@ -16,11 +16,11 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSRiskDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "StrategyEngine/WtCore/EventNotifier.h"
 #include "StrategyEngine/WtCore/TraderAdapter.h"

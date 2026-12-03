@@ -12,10 +12,10 @@
 #include <boost/filesystem.hpp>
 
 #include "Includes/WTSVariant.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "WtHelper.h"
 

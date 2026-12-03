@@ -19,9 +19,9 @@
 
 #include "Includes/ITraderApi.h"
 #include "Includes/WTSCollection.hpp"
-#include "Share/DLLHelper.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/WtKVCache.hpp"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/WtKVCache.hpp"
 
 USING_NS_WTP;
 

@@ -14,8 +14,8 @@
 #include "Includes/ISelStraCtx.h"
 #include "Includes/SelStrategyDefs.h"
 #include "Includes/WTSDataDef.hpp"
-#include "Share/DLLHelper.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/fmtlib.h"
 
 #include "HisDataReplayer.h"
 

@@ -9,7 +9,7 @@
  */
 #include "WtHelper.h"
 
-#include "Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 #include <boost/filesystem.hpp>
 
 #ifdef _MSC_VER

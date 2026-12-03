@@ -11,14 +11,14 @@
 #include "WtHftEngine.h"
 #include "Includes/IDataReader.h"
 
-#include "Share/TimeUtils.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
-#include "Share/CodeHelper.hpp"
+#include "Common/Base/CodeHelper.hpp"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 USING_NS_WTP;
 

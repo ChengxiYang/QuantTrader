@@ -17,10 +17,10 @@
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/ModuleHelper.hpp"
+#include "Common/Base/ModuleHelper.hpp"
 
 // By Wesley @ 2022.01.05
-#include "Share/fmtlib.h"
+#include "Common/Base/fmtlib.h"
 template <typename... Args>
 inline void write_log(ITraderSpi* sink, QTLogLevel ll, const char* format, const Args&... args) {
     if (sink == NULL) return;

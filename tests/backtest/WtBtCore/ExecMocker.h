@@ -11,8 +11,8 @@
 #include <sstream>
 
 #include "Includes/ExecuteDefs.h"
-#include "Share/DLLHelper.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 #include "HisDataReplayer.h"
 #include "MatchEngine.h"

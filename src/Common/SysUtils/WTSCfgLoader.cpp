@@ -1,9 +1,9 @@
 ﻿#include "WTSCfgLoader.h"
 
-#include "../Includes/WTSVariant.hpp"
-#include "../Share/StdUtils.hpp"
-#include "../Share/StrUtil.hpp"
-#include "../Share/charconv.hpp"
+#include "Includes/WTSVariant.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/charconv.hpp"
 
 #include <rapidjson/document.h>
 namespace rj = rapidjson;
@@ -98,7 +98,7 @@ QTVariant* WTSCfgLoader::load_from_json(const char* content) {
     return ret;
 }
 
-#include "WTSUtils/yamlcpp/yaml.h"
+#include "Common/ThirdParty/yamlcpp/yaml.h"
 bool yaml_to_variant(const YAML::Node& root, QTVariant* params) {
     if (root.IsNull() && params->type() != QTVariant::VT_Object) return false;
 

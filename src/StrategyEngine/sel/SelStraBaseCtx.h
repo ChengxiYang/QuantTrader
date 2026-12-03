@@ -12,8 +12,8 @@
 #include "Includes/ISelStraCtx.h"
 #include "Includes/WTSDataDef.hpp"
 
-#include "Share/BoostFile.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/BoostFile.hpp"
+#include "Common/Base/fmtlib.h"
 
 NS_WTP_BEGIN
 

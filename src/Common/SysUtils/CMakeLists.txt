@@ -8,11 +8,11 @@ SET(CMAKE_CXX_STANDARD 17)
 
 SET(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/build_${PLATFORM}/${CMAKE_BUILD_TYPE}/libs)
 
-LIST(APPEND INCS "./yamlcpp")
+LIST(APPEND INCS "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/yamlcpp")
 
 #3. 添加源码
-file(GLOB SRCS "*.cpp" "./zstdlib/*.c" "./yamlcpp/*.cpp" "./lmdb/*.c")
-file(GLOB HDRS "*.h" "./zstdlib/*.h")
+file(GLOB SRCS "*.cpp" "../ThirdParty/zstdlib/*.c" "../ThirdParty/yamlcpp/*.cpp")
+file(GLOB HDRS "*.h" "../ThirdParty/zstdlib/*.h")
 
 LIST(APPEND SRCS "./StackTracer/StackTracer.cpp")
 

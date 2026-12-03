@@ -6,9 +6,9 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/StrUtil.hpp"
-#include "Share/decimal.h"
-#include "Share/fmtlib.h"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/decimal.h"
+#include "Common/Base/fmtlib.h"
 
 #include "WtOrdMon.h"
 

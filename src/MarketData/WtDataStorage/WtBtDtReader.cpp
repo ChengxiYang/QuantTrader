@@ -1,12 +1,12 @@
 ﻿#include "WtBtDtReader.h"
 
 #include "Includes/WTSVariant.hpp"
-#include "Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 
-#include "WTSUtils/WTSCmpHelper.hpp"
+#include "Common/SysUtils/WTSCmpHelper.hpp"
 
 // By Wesley @ 2022.01.05
-#include "Share/fmtlib.h"
+#include "Common/Base/fmtlib.h"
 template <typename... Args>
 inline void pipe_btreader_log(IBtDtReaderSink* sink, QTLogLevel ll, const char* format, const Args&... args) {
     if (sink == NULL) return;

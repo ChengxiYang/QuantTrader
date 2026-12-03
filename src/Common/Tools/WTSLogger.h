@@ -13,9 +13,9 @@
 #include <sstream>
 #include <thread>
 
-#include "../Includes/WTSCollection.hpp"
-#include "../Includes/WTSTypes.h"
-#include "../Share/fmtlib.h"
+#include "Includes/WTSCollection.hpp"
+#include "Includes/WTSTypes.h"
+#include "Common/Base/fmtlib.h"
 
 // By Wesley @ 2022.01.05
 // spdlog升级到1.9.2

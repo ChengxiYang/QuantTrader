@@ -9,10 +9,10 @@
  */
 #include "CtaStrategyMgr.h"
 
-#include "Share/StrUtil.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/StdUtils.hpp"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include <boost/filesystem.hpp>
 

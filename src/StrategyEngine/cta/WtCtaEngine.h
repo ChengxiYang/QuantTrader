@@ -2,7 +2,7 @@
 #pragma once
 
 #include "Includes/ICtaStraCtx.h"
-#include "Share/threadpool.hpp"
+#include "Common/Base/threadpool.hpp"
 
 #include "StrategyEngine/WtCore/WtEngine.h"
 #include "StrategyEngine/WtCore/WtExecMgr.h"

@@ -12,7 +12,7 @@
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVersion.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "WtRtRunner.h"

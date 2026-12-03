@@ -1,8 +1,8 @@
 ﻿#include "WtExecuterFactory.h"
 
-#include "Share/StdUtils.hpp"
-#include "Share/StrUtil.hpp"
-#include "WTSTools/WTSLogger.h"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Tools/WTSLogger.h"
 
 #include <boost/filesystem.hpp>
 

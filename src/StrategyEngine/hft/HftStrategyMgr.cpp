@@ -11,10 +11,10 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Share/StrUtil.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/StdUtils.hpp"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 
 HftStrategyMgr::HftStrategyMgr()

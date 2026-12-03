@@ -14,7 +14,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/CtaStrategyDefs.h"
 
-#include "Share/DLLHelper.hpp"
+#include "Common/Base/DLLHelper.hpp"
 
 class CtaStraWrapper
 {

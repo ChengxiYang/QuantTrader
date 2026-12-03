@@ -15,8 +15,8 @@
 #include "Includes/WTSMarcos.h"
 #include "Includes/WTSTypes.h"
 
-#include "WTSTools/WTSBaseDataMgr.h"
-#include "WTSTools/WTSHotMgr.h"
+#include "Common/Tools/WTSBaseDataMgr.h"
+#include "Common/Tools/WTSHotMgr.h"
 
 #include "HisDataMgr.h"
 #include "MarketData/WtDataStorage/DataDefine.h"

@@ -6,10 +6,10 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
-#include "Share/TimeUtils.hpp"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "StrategyEngine/WtCore/WtHelper.h"
 #include "StrategyEngine/cta/WtCtaTicker.h"

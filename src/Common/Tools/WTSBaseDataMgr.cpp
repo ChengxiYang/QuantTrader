@@ -9,13 +9,13 @@
  */
 #include "WTSBaseDataMgr.h"
 
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
-#include "../Includes/WTSContractInfo.hpp"
-#include "../Includes/WTSSessionInfo.hpp"
-#include "../Includes/WTSVariant.hpp"
-#include "../Share/StdUtils.hpp"
-#include "../Share/StrUtil.hpp"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSSessionInfo.hpp"
+#include "Includes/WTSVariant.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
 #include "WTSLogger.h"
 
 const char* DEFAULT_HOLIDAY_TPL = "CHINA";

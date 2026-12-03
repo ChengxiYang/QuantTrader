@@ -8,14 +8,14 @@
  * \brief 
  */
 #include "WtDtHelper.h"
-#include "Share/StrUtil.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/BoostFile.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/BoostFile.hpp"
 
 #include "../WtDataStorage/DataDefine.h"
-#include "WTSUtils/WTSCmpHelper.hpp"
-#include "WTSTools/CsvHelper.h"
-#include "WTSTools/WTSDataFactory.h"
+#include "Common/SysUtils/WTSCmpHelper.hpp"
+#include "Common/Tools/CsvHelper.h"
+#include "Common/Tools/WTSDataFactory.h"
 
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSSessionInfo.hpp"

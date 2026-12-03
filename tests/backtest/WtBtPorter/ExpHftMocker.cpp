@@ -1,7 +1,7 @@
 ﻿#include "ExpHftMocker.h"
 #include "WtBtRunner.h"
 
-#include "Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 
 extern WtBtRunner& getRunner();
 

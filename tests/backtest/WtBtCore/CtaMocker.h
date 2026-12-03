@@ -17,9 +17,9 @@
 #include "Includes/ICtaStraCtx.h"
 #include "Includes/WTSCollection.hpp"
 #include "Includes/WTSDataDef.hpp"
-#include "Share/DLLHelper.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/fmtlib.h"
 
 #include "HisDataReplayer.h"
 

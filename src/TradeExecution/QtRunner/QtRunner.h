@@ -18,8 +18,8 @@
 #include "../../StrategyEngine/hft/WtHftEngine.h"
 #include "../../StrategyEngine/sel/SelStrategyMgr.h"
 #include "../../StrategyEngine/sel/WtSelEngine.h"
-#include "../../WTSTools/WTSBaseDataMgr.h"
-#include "../../WTSTools/WTSHotMgr.h"
+#include "Common/Tools/WTSBaseDataMgr.h"
+#include "Common/Tools/WTSHotMgr.h"
 
 NS_WTP_BEGIN
 class QTVariant;

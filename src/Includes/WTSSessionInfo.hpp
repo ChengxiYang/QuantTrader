@@ -10,7 +10,7 @@
 #pragma once
 #include <vector>
 
-#include "../Share/TimeUtils.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "WTSObject.hpp"
 
 NS_WTP_BEGIN

@@ -1,7 +1,7 @@
 
 #include "TradeExecution/QtRunner/QtRunner.h"
-#include "WTSTools/WTSLogger.h"
-#include "Share/cppcli.hpp"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/Base/cppcli.hpp"
 
 
 int main(int argc, char* argv[])

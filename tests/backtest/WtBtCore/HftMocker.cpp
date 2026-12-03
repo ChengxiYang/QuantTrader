@@ -15,12 +15,12 @@
 
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/StrUtil.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "WtHelper.h"
 

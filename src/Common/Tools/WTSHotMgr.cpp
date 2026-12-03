@@ -9,15 +9,15 @@
  */
 #include "WTSHotMgr.h"
 
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
-#include "../Includes/WTSSwitchItem.hpp"
-#include "../Includes/WTSVariant.hpp"
-#include "../Share/CodeHelper.hpp"
-#include "../Share/StdUtils.hpp"
-#include "../Share/StrUtil.hpp"
-#include "../Share/TimeUtils.hpp"
-#include "../Share/decimal.h"
+#include "Includes/WTSSwitchItem.hpp"
+#include "Includes/WTSVariant.hpp"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
 WTSHotMgr::WTSHotMgr() : m_mapCustRules(NULL), m_bInitialized(false) {}
 

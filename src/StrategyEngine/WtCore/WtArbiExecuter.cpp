@@ -12,10 +12,10 @@
 #include "Includes/IDataManager.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "TraderAdapter.h"
 #include "WtEngine.h"

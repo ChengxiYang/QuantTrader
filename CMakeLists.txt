@@ -41,9 +41,8 @@ if(WT_WARNINGS_AS_ERRORS)
 	add_compile_options(-Werror)
 endif()
 
-# Common libraries
-add_subdirectory(src/WTSUtils)
-add_subdirectory(src/WTSTools)
+# Common libraries (ThirdParty, Base, SysUtils, Tools)
+add_subdirectory(src/Common)
 
 # 1. Market data reader and helper (read-only storage; live quote recording handled externally)
 add_subdirectory(src/MarketData/WtDataStorage)

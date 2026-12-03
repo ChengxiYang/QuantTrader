@@ -2,9 +2,9 @@
 
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
-#include "Share/fmtlib.h"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
+#include "Common/Base/fmtlib.h"
 /***---begin---23.5.18---zhaoyk***/
 #include "Includes/WTSSessionInfo.hpp"
 /***---end---23.5.18---zhaoyk***/

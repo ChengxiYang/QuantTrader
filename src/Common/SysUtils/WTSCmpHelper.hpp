@@ -2,7 +2,7 @@
 #include <string>
 #include <stdint.h>
 
-#include "WTSUtils/zstdlib/zstd.h"
+#include "Common/ThirdParty/zstdlib/zstd.h"
 
 class WTSCmpHelper
 {

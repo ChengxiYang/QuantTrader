@@ -10,8 +10,8 @@
 #pragma once
 
 #include "Includes/ExecuteDefs.h"
-#include "Share/SpinMutex.hpp"
-#include "Share/threadpool.hpp"
+#include "Common/Base/SpinMutex.hpp"
+#include "Common/Base/threadpool.hpp"
 
 #include "IExecCommand.h"
 #include "ITrdNotifySink.h"

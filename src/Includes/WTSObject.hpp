@@ -13,8 +13,8 @@
 
 #include <boost/smart_ptr/detail/spinlock.hpp>
 
-#include "../Share/ObjectPool.hpp"
-#include "../Share/SpinMutex.hpp"
+#include "Common/Base/ObjectPool.hpp"
+#include "Common/Base/SpinMutex.hpp"
 #include "WTSMarcos.h"
 
 NS_WTP_BEGIN

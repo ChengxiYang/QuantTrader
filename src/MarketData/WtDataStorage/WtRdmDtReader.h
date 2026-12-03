@@ -5,9 +5,9 @@
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IRdmDtReader.h"
-#include "Share/BoostMappingFile.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/BoostMappingFile.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/fmtlib.h"
 
 #include "DataDefine.h"
 

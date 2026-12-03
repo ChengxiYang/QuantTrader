@@ -4,8 +4,8 @@
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IBtDtReader.h"
-#include "Share/BoostMappingFile.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/BoostMappingFile.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 #include "DataDefine.h"
 

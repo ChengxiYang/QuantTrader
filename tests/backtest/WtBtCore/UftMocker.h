@@ -14,9 +14,9 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IUftStraCtx.h"
 #include "Includes/UftStrategyDefs.h"
-#include "Share/DLLHelper.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/fmtlib.h"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/fmtlib.h"
 
 #include "HisDataReplayer.h"
 

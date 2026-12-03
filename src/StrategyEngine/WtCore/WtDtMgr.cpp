@@ -11,11 +11,11 @@
 
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
-#include "Share/StrUtil.hpp"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/StrUtil.hpp"
 
-#include "WTSTools/WTSDataFactory.h"
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSDataFactory.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "WtEngine.h"
 #include "WtHelper.h"

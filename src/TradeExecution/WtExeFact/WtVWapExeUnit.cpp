@@ -6,9 +6,9 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
-#include "Share/fmtlib.h"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
+#include "Common/Base/fmtlib.h"
 
 extern const char* FACT_NAME;
 

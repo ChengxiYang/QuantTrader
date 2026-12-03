@@ -2,10 +2,10 @@
 
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #define PRICE_DOUBLE_TO_INT_P(x) ((int32_t)((x) * 10000.0 + 0.5))
 #define PRICE_DOUBLE_TO_INT_N(x) ((int32_t)((x) * 10000.0 - 0.5))

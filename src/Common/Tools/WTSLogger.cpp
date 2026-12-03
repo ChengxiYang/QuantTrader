@@ -19,13 +19,13 @@
 
 #include <boost/filesystem.hpp>
 
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
-#include "../Includes/ILogHandler.h"
-#include "../Includes/WTSVariant.hpp"
-#include "../Share/StdUtils.hpp"
-#include "../Share/StrUtil.hpp"
-#include "../Share/TimeUtils.hpp"
+#include "Includes/ILogHandler.h"
+#include "Includes/WTSVariant.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "WTSLogger.h"
 
 #include <spdlog/async.h>

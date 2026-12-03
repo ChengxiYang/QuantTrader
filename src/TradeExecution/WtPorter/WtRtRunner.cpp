@@ -11,12 +11,12 @@
 
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/ModuleHelper.hpp"
-#include "Share/TimeUtils.hpp"
+#include "Common/Base/ModuleHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
 
-#include "WTSTools/WTSLogger.h"
-#include "WTSUtils/SignalHook.hpp"
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/SysUtils/SignalHook.hpp"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"

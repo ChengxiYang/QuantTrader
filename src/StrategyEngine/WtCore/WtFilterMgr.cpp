@@ -3,10 +3,10 @@
 #include <boost/filesystem.hpp>
 
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
+#include "Common/Base/CodeHelper.hpp"
 
-#include "WTSTools/WTSLogger.h"
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
 #include "EventNotifier.h"
 

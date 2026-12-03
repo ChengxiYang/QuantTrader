@@ -5,18 +5,18 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Share/CodeHelper.hpp"
-#include "Share/StdUtils.hpp"
-#include "Share/TimeUtils.hpp"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/TimeUtils.hpp"
 
-#include "WTSUtils/WTSCfgLoader.h"
-#include "WTSUtils/WTSCmpHelper.hpp"
+#include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/SysUtils/WTSCmpHelper.hpp"
 
 #include <rapidjson/document.h>
 namespace rj = rapidjson;
 
 // By Wesley @ 2022.01.05
-#include "Share/fmtlib.h"
+#include "Common/Base/fmtlib.h"
 template <typename... Args>
 inline void pipe_reader_log(IDataReaderSink* sink, QTLogLevel ll, const char* format, const Args&... args) {
     if (sink == NULL) return;

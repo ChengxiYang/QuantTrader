@@ -15,7 +15,7 @@
 
 #include "Includes/WTSMarcos.h"
 #include "Includes/WTSObject.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 typedef unsigned long (*FuncCreateMQServer)(const char*);
 typedef void (*FuncDestroyMQServer)(unsigned long);

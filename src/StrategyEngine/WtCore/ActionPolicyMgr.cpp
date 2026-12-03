@@ -10,10 +10,10 @@
 #include "ActionPolicyMgr.h"
 
 #include "Includes/WTSVariant.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/StdUtils.hpp"
 
-#include "WTSTools/WTSLogger.h"
-#include "WTSUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
+#include "Common/SysUtils/WTSCfgLoader.h"
 
 USING_NS_WTP;
 

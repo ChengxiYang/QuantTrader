@@ -10,7 +10,7 @@
 #include "ExpCtaContext.h"
 #include "WtRtRunner.h"
 
-#include "Share/StrUtil.hpp"
+#include "Common/Base/StrUtil.hpp"
 
 extern WtRtRunner& getRunner();
 

@@ -13,8 +13,8 @@
 #include "Includes/IDataReader.h"
 #include "Includes/ILogHandler.h"
 
-#include "WTSTools/WTSBaseDataMgr.h"
-#include "WTSTools/WTSHotMgr.h"
+#include "Common/Tools/WTSBaseDataMgr.h"
+#include "Common/Tools/WTSHotMgr.h"
 
 #include "../../StrategyEngine/WtCore/ActionPolicyMgr.h"
 #include "../../StrategyEngine/WtCore/EventNotifier.h"

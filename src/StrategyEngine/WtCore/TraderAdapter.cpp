@@ -21,11 +21,11 @@
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVariant.hpp"
 #include "Includes/WTSVersion.h"
-#include "Share/CodeHelper.hpp"
-#include "Share/TimeUtils.hpp"
-#include "Share/decimal.h"
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 
-#include "WTSTools/WTSLogger.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "ActionPolicyMgr.h"
 #include "EventNotifier.h"

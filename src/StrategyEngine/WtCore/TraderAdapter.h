@@ -5,9 +5,9 @@
 #include "Includes/ExecuteDefs.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/ITraderApi.h"
-#include "Share/BoostFile.hpp"
-#include "Share/SpinMutex.hpp"
-#include "Share/StdUtils.hpp"
+#include "Common/Base/BoostFile.hpp"
+#include "Common/Base/SpinMutex.hpp"
+#include "Common/Base/StdUtils.hpp"
 
 NS_WTP_BEGIN
 class QTVariant;
