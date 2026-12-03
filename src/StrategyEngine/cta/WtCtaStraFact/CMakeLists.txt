@@ -1,12 +1,12 @@
 
 #1. 确定CMake的最低版本需求
-CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.16)
 
 #2. 确定工程名
 PROJECT(WtCtaStraFact LANGUAGES CXX)
 SET(CMAKE_CXX_STANDARD 17)
 
-#7. 添加源码
+#3. 添加源码
 file(GLOB SRCS "*.cpp")
 file(GLOB HDRS "*.h")
 

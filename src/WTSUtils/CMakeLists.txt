@@ -1,6 +1,6 @@
 
 #1. 确定CMake的最低版本需求
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 
 #2. 确定工程名
 project(WTSUtils LANGUAGES C CXX)
@@ -10,7 +10,7 @@ SET(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/build_${PLATFORM}/${CMAKE_BUILD_TYPE
 
 LIST(APPEND INCS "./yamlcpp")
 
-#7. 添加源码
+#3. 添加源码
 file(GLOB SRCS "*.cpp" "./zstdlib/*.c" "./yamlcpp/*.cpp" "./lmdb/*.c")
 file(GLOB HDRS "*.h" "./zstdlib/*.h")
 
@@ -18,5 +18,5 @@ LIST(APPEND SRCS "./StackTracer/StackTracer.cpp")
 
 INCLUDE_DIRECTORIES(${INCS})
 
-#8. 编译成动态库，并生成库文件
+#4. 编译成动态库，并生成库文件
 add_library(WTSUtils STATIC ${SRCS} ${HDRS})

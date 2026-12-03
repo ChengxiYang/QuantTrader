@@ -1,6 +1,6 @@
 
 #1. 确定CMake的最低版本需求
-CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 
 #2. 确定工程名
 PROJECT(TraderXTP LANGUAGES CXX)
