@@ -949,6 +949,11 @@ WTSKlineSlice* SelStraBaseCtx::stra_get_bars(const char* stdCode, const char* pe
 	KlineTag& tag = _kline_tags[key];
 	tag._closed = false;
 
+	if (kline && kline->size() == 0)
+	{
+		kline->release();
+		kline = NULL;
+	}
 	if (kline)
 	{
 		double lastClose = kline->at(-1)->close;

@@ -1608,6 +1608,11 @@ WTSKlineSlice* CtaStraBaseCtx::stra_get_bars(const char* stdCode, const char* pe
 		times = strtoul(period + 1, NULL, 10);
 
 	WTSKlineSlice* kline = _engine->get_kline_slice(_context_id, stdCode, basePeriod, count, times);
+	if (kline && kline->size() == 0)
+	{
+		kline->release();
+		kline = NULL;
+	}
 	if(kline)
 	{
 		//如果K线获取不到,说明也不会有闭合事件发生,所以不更新本地标记

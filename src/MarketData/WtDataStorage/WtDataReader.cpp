@@ -1573,19 +1573,27 @@ WTSKlineSlice* WtDataReader::readKlineSlice(const char* stdCode, WTSKlinePeriod 
             rtCnt = 0;
             hisCnt = count;
             hisCnt = min(hisCnt, (uint32_t)barsList._bars.size());
-            head = &barsList._bars[barsList._bars.size() - hisCnt];
-            slice->appendBlock(head, hisCnt);
+            if (hisCnt > 0) {
+                head = &barsList._bars[barsList._bars.size() - hisCnt];
+                slice->appendBlock(head, hisCnt);
+            }
         }
     } else {
         rtCnt = 0;
         hisCnt = count;
         hisCnt = min(hisCnt, (uint32_t)barsList._bars.size());
-        head = &barsList._bars[barsList._bars.size() - hisCnt];
-        slice->appendBlock(head, hisCnt);
+        if (hisCnt > 0) {
+            head = &barsList._bars[barsList._bars.size() - hisCnt];
+            slice->appendBlock(head, hisCnt);
+        }
     }
 
     pipe_reader_log(_sink, LL_DEBUG, "His {} bars of {} loaded, {} from history, {} from realtime", PERIOD_NAME[period],
                     stdCode, hisCnt, rtCnt);
+    if (slice->size() == 0) {
+        slice->release();
+        return NULL;
+    }
     return slice;
 }
 

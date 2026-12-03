@@ -113,7 +113,8 @@ void handle_signal(int signum)
 	case SIGABRT:      // create core image    abort program (formerly SIGIOT)
 	case SIGFPE:       // create core image    floating-point exception
 	case SIGBUS:       // create core image    bus error
-		g_cbSignalLog("bus error");
+		snprintf(buf, sizeof(buf), "fatal signal %d (%s)", signum, strsignal(signum));
+		g_cbSignalLog(buf);
 		print_stack_trace(g_cbSignalLog);
 		if (g_exitHandler)
 			g_exitHandler(signum);
