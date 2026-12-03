@@ -23,7 +23,7 @@ const char* getBinDir() {
     return basePath.c_str();
 }
 
-QtRunner::QtRunner() : _data_store(NULL), _is_hft(false), _is_sel(false), _to_exit(false) {
+QtRunner::QtRunner() : _is_hft(false), _is_sel(false), _to_exit(false) {
     install_signal_hooks([](const char* message) { WTSLogger::error(message); },
                          [this](bool bStopped) {
                              _to_exit = bStopped;

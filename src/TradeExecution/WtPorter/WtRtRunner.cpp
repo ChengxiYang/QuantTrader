@@ -29,8 +29,7 @@
 #include "ExpSelContext.h"
 
 WtRtRunner::WtRtRunner()
-    : _data_store(NULL),
-      _cb_cta_init(NULL),
+    : _cb_cta_init(NULL),
       _cb_cta_tick(NULL),
       _cb_cta_calc(NULL),
       _cb_cta_bar(NULL),

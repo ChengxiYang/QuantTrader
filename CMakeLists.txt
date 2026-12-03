@@ -45,11 +45,9 @@ endif()
 add_subdirectory(src/WTSUtils)
 add_subdirectory(src/WTSTools)
 
-# 1. Market data and quote receiving
+# 1. Market data reader and helper (read-only storage; live quote recording handled externally)
 add_subdirectory(src/MarketData/WtDataStorage)
-add_subdirectory(src/MarketData/WtDtCore)
 add_subdirectory(src/MarketData/WtDtHelper)
-add_subdirectory(src/MarketData/WtDtPorter)
 
 # 2. Strategy engine
 add_subdirectory(src/StrategyEngine/WtCore)

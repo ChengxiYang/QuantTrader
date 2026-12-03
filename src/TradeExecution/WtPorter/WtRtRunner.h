@@ -35,7 +35,6 @@
 
 NS_WTP_BEGIN
 class QTVariant;
-class WtDataStorage;
 NS_WTP_END
 
 USING_NS_WTP;
@@ -244,7 +243,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     WtSelEngine _sel_engine;
     WtEngine* _engine;
 
-    WtDataStorage* _data_store;
 
     WtDtMgr _data_mgr;
 
