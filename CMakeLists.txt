@@ -30,10 +30,17 @@ if(MyDeps)
 endif()
 
 include_directories(${INCS})
+if(LNKS)
+	link_directories(${LNKS})
+endif()
 
 set(PLATFORM x64)
 set(PREFIX lib)
 set(SUFFIX .so)
+
+set(WT_OUT_BASE "${CMAKE_BINARY_DIR}/build_${PLATFORM}/${CMAKE_BUILD_TYPE}")
+set(WT_LIB_DIR "${WT_OUT_BASE}/libs")
+set(WT_BIN_DIR "${WT_OUT_BASE}/bin")
 
 add_compile_definitions(BOOST_ASIO_NO_DEPRECATED)
 option(WT_WARNINGS_AS_ERRORS "Treat enabled compiler warnings as errors" ON)
@@ -41,19 +48,7 @@ if(WT_WARNINGS_AS_ERRORS)
 	add_compile_options(-Werror)
 endif()
 
-# Common libraries (ThirdParty, Base, SysUtils, Tools)
-add_subdirectory(src/Common)
-
-# 1. Market data reader and helper (read-only storage; live quote recording handled externally)
-add_subdirectory(src/MarketData/WtDataStorage)
-add_subdirectory(src/MarketData/WtDtHelper)
-
-# 2. Strategy engine
-add_subdirectory(src/StrategyEngine/WtCore)
-add_subdirectory(src/StrategyEngine/cta/WtCtaStraFact)
-add_subdirectory(src/StrategyEngine/sel/WtSelStraFact)
-
-# 3. Trade execution
+# XTP SDK detection
 set(XTP_SDK_DIR "${CMAKE_SOURCE_DIR}/../deps" CACHE PATH "XTP SDK headers and libxtptraderapi.so directory")
 set(WT_XTP_DEFAULT OFF)
 if(EXISTS "${XTP_SDK_DIR}/xtp_trader_api.h" AND EXISTS "${XTP_SDK_DIR}/libxtptraderapi.so")
@@ -66,13 +61,15 @@ if(WT_BUILD_XTP)
 			message(FATAL_ERROR "WT_BUILD_XTP requires ${xtp_file} in XTP_SDK_DIR=${XTP_SDK_DIR}")
 		endif()
 	endforeach()
-	add_subdirectory(src/TradeExecution/TraderXTP)
 else()
 	message(STATUS "TraderXTP disabled; live trading requires WT_BUILD_XTP=ON and the XTP SDK")
 endif()
-add_subdirectory(src/TradeExecution/WtExeFact)
-add_subdirectory(src/TradeExecution/WtPorter)
-add_subdirectory(src/TradeExecution/QtRunner)
+
+# Domain subdirectories
+add_subdirectory(src/Common)
+add_subdirectory(src/MarketData)
+add_subdirectory(src/StrategyEngine)
+add_subdirectory(src/TradeExecution)
 
 include(CTest)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/tests" "${CMAKE_BINARY_DIR}/tests")
@@ -80,4 +77,3 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/tests" "${CMAKE_BINARY_DIR}/tests"
 # Explicitly exclude non-stock / non-ETF modules from this build
 # The old WonderTrader modules for futures, options, unrelated brokers and utility scaffolds
 # are intentionally not included in this A-share / ETF-only project.
-
