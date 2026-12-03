@@ -1,0 +1,58 @@
+{
+  "SSE": {
+    "STK": {
+      "name": "上交所A股",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 3,
+      "pricemode": 0,
+      "trademode": 2,
+      "pricetick": 0.01,
+      "volscale": 1,
+      "lotstick": 100,
+      "minlots": 100
+    },
+    "ETF": {
+      "name": "上交所ETF",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 1,
+      "covermode": 3,
+      "pricemode": 0,
+      "trademode": 2,
+      "pricetick": 0.001,
+      "volscale": 1,
+      "lotstick": 100,
+      "minlots": 100
+    }
+  },
+  "SZSE": {
+    "STK": {
+      "name": "深交所A股",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 3,
+      "pricemode": 0,
+      "trademode": 2,
+      "pricetick": 0.01,
+      "volscale": 1,
+      "lotstick": 100,
+      "minlots": 100
+    },
+    "ETF": {
+      "name": "深交所ETF",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 1,
+      "covermode": 3,
+      "pricemode": 0,
+      "trademode": 2,
+      "pricetick": 0.001,
+      "volscale": 1,
+      "lotstick": 100,
+      "minlots": 100
+    }
+  }
+}

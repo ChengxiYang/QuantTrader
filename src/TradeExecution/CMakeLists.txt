@@ -56,7 +56,7 @@ target_link_libraries(WtPorter PRIVATE
 	Boost::filesystem
 	Boost::thread
 )
-add_dependencies(WtPorter WtExeFact WtDataStorage)
+add_dependencies(WtPorter WtExeFact WtDataStorage WtCtaStraFact)
 set_target_properties(WtPorter PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WTPORTER_OUT_DIR}"
 	CXX_VISIBILITY_PRESET hidden
@@ -68,10 +68,12 @@ file(MAKE_DIRECTORY
 	"${WTPORTER_OUT_DIR}/parsers/"
 	"${WTPORTER_OUT_DIR}/traders/"
 	"${WTPORTER_OUT_DIR}/executer/"
+	"${WTPORTER_OUT_DIR}/cta/"
 )
 add_custom_command(TARGET WtPorter POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtExeFact>" "${WTPORTER_OUT_DIR}/executer/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtDataStorage>" "${WTPORTER_OUT_DIR}/"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtCtaStraFact>" "${WTPORTER_OUT_DIR}/cta/"
 	COMMENT "depends modules copied"
 )
 if(TARGET TraderXTP)
@@ -102,7 +104,7 @@ target_link_libraries(QtRunner PRIVATE
 	Boost::filesystem
 	Boost::thread
 )
-add_dependencies(QtRunner WtExeFact WtDataStorage)
+add_dependencies(QtRunner WtExeFact WtDataStorage WtCtaStraFact)
 set_target_properties(QtRunner PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${QTRUNNER_OUT_DIR}"
 	LINK_FLAGS_RELEASE -s
@@ -112,11 +114,14 @@ file(MAKE_DIRECTORY
 	"${QTRUNNER_OUT_DIR}/parsers/"
 	"${QTRUNNER_OUT_DIR}/traders/"
 	"${QTRUNNER_OUT_DIR}/executer/"
+	"${QTRUNNER_OUT_DIR}/cta/"
 )
 add_custom_command(TARGET QtRunner POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtExeFact>" "${QTRUNNER_OUT_DIR}/executer/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtDataStorage>" "${QTRUNNER_OUT_DIR}/"
-	COMMENT "depends modules copied"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtCtaStraFact>" "${QTRUNNER_OUT_DIR}/cta/"
+	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/config" "${QTRUNNER_OUT_DIR}"
+	COMMENT "depends modules and runtime configs copied"
 )
 if(TARGET TraderXTP)
 	add_dependencies(QtRunner TraderXTP)

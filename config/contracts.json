@@ -1,0 +1,36 @@
+{
+  "SSE": {
+    "600000": {
+      "code": "600000",
+      "exchg": "SSE",
+      "name": "浦发银行",
+      "product": "STK",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    },
+    "510300": {
+      "code": "510300",
+      "exchg": "SSE",
+      "name": "沪深300ETF",
+      "product": "ETF",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    }
+  },
+  "SZSE": {
+    "159915": {
+      "code": "159915",
+      "exchg": "SZSE",
+      "name": "创业板ETF",
+      "product": "ETF",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    }
+  }
+}

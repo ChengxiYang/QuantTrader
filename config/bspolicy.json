@@ -1,0 +1,20 @@
+{
+  "default": {
+    "order": [
+      {
+        "action": "close",
+        "limit": 0,
+        "limit_l": 0,
+        "limit_s": 0,
+        "pure": false
+      },
+      {
+        "action": "open",
+        "limit": 0,
+        "limit_l": 0,
+        "limit_s": 0,
+        "pure": false
+      }
+    ]
+  }
+}

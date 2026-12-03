@@ -1,4 +1,4 @@
-# Backtest targets (WtBtCore, WtBtPorter, WtBtRunner) and unit tests
+# Backtest targets (WtBtCore, WtBtPorter, WtBtRunner), mock plugins, and unit tests
 
 # --- WtBtCore ---
 file(GLOB WTBTCORE_SRCS CONFIGURE_DEPENDS backtest/WtBtCore/*.cpp)
@@ -46,6 +46,57 @@ set_target_properties(WtBtRunner PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${WT_BIN_DIR}/WtBtRunner"
 	LINK_FLAGS_RELEASE -s
 )
+
+# --- Mock plugins (tests/mock: ParserMock & TraderMock) ---
+option(WT_BUILD_MOCKS "Build mock quote parser and mock trader plugins" ON)
+if(WT_BUILD_MOCKS)
+	file(MAKE_DIRECTORY
+		"${WT_BIN_DIR}/QtRunner/parsers/"
+		"${WT_BIN_DIR}/QtRunner/traders/"
+		"${WT_BIN_DIR}/WtPorter/parsers/"
+		"${WT_BIN_DIR}/WtPorter/traders/"
+	)
+
+	add_library(ParserMock SHARED
+		mock/ParserMock/ParserMock.cpp
+		mock/ParserMock/ParserMock.h
+	)
+	target_link_libraries(ParserMock PRIVATE
+		Threads::Threads
+	)
+	set_target_properties(ParserMock PROPERTIES
+		LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
+		CXX_VISIBILITY_PRESET hidden
+		C_VISIBILITY_PRESET hidden
+		VISIBILITY_INLINES_HIDDEN 1
+		LINK_FLAGS_RELEASE -s
+	)
+	add_custom_command(TARGET ParserMock POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ParserMock>" "${WT_BIN_DIR}/QtRunner/parsers/"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ParserMock>" "${WT_BIN_DIR}/WtPorter/parsers/"
+		COMMENT "mock parser plugin staged"
+	)
+
+	add_library(TraderMock SHARED
+		mock/TraderMock/TraderMock.cpp
+		mock/TraderMock/TraderMock.h
+	)
+	target_link_libraries(TraderMock PRIVATE
+		Threads::Threads
+	)
+	set_target_properties(TraderMock PROPERTIES
+		LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
+		CXX_VISIBILITY_PRESET hidden
+		C_VISIBILITY_PRESET hidden
+		VISIBILITY_INLINES_HIDDEN 1
+		LINK_FLAGS_RELEASE -s
+	)
+	add_custom_command(TARGET TraderMock POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:TraderMock>" "${WT_BIN_DIR}/QtRunner/traders/"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:TraderMock>" "${WT_BIN_DIR}/WtPorter/traders/"
+		COMMENT "mock trader plugin staged"
+	)
+endif()
 
 # --- Unit tests ---
 if(BUILD_TESTING)
