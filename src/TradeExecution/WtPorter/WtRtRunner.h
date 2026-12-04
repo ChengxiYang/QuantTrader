@@ -103,6 +103,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     uint32_t createCtaContext(const char* name, int32_t slippage);
     uint32_t createHftContext(const char* name, const char* trader, bool bAgent, int32_t slippage);
+    CtaContextPtr getCtaContext(uint32_t id);
     HftContextPtr getHftContext(uint32_t id);
     WtEngine* getEngine() { return _engine; }
 
