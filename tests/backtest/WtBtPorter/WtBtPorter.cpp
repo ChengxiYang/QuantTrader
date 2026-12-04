@@ -15,7 +15,6 @@
 
 #include "../WtBtCore/CtaMocker.h"
 #include "../WtBtCore/HftMocker.h"
-#include "../WtBtCore/SelMocker.h"
 #include "../WtBtCore/WtHelper.h"
 #include "WtBtRunner.h"
 
@@ -42,11 +41,6 @@ void register_cta_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cb
     getRunner().registerCtaCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt, cbCalcDone, cbCondTrigger);
 }
 
-void register_sel_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
-                            FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
-                            FuncStraCalcCallback cbCalcDone /* = NULL*/) {
-    getRunner().registerSelCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt, cbCalcDone);
-}
 
 void register_hft_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
                             FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
@@ -130,11 +124,6 @@ CtxHandler init_cta_mocker(const char* name, int slippage /* = 0*/, bool hook /*
 
 CtxHandler init_hft_mocker(const char* name, bool hook /* = false*/) { return getRunner().initHftMocker(name, hook); }
 
-CtxHandler init_sel_mocker(const char* name, WtUInt32 date, WtUInt32 time, const char* period,
-                           const char* trdtpl /* = "CHINA"*/, const char* session /* = "TRADING"*/,
-                           int slippage /* = 0*/, bool bRatioSlp /* = false*/) {
-    return getRunner().initSelMocker(name, date, time, period, trdtpl, session, slippage, bRatioSlp);
-}
 
 #pragma region "CTA策略接口"
 void cta_enter_long(CtxHandler cHandle, const char* stdCode, double qty, const char* userTag, double limitprice,
@@ -432,206 +421,6 @@ bool cta_set_index_value(CtxHandler cHandle, const char* idxName, const char* li
 #pragma endregion "CTA策略接口"
 
 #pragma region "SEL策略接口"
-void sel_save_userdata(CtxHandler cHandle, const char* key, const char* val) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return;
-
-    ctx->stra_save_user_data(key, val);
-}
-
-WtString sel_load_userdata(CtxHandler cHandle, const char* key, const char* defVal) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return defVal;
-
-    return ctx->stra_load_user_data(key, defVal);
-}
-
-void sel_log_text(CtxHandler cHandle, WtUInt32 level, const char* message) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return;
-
-    switch (level) {
-        case LOG_LEVEL_DEBUG:
-            ctx->stra_log_debug(message);
-            break;
-        case LOG_LEVEL_INFO:
-            ctx->stra_log_info(message);
-            break;
-        case LOG_LEVEL_WARN:
-            ctx->stra_log_warn(message);
-            break;
-        case LOG_LEVEL_ERROR:
-            ctx->stra_log_error(message);
-            break;
-        default:
-            break;
-    }
-}
-
-double sel_get_price(const char* stdCode) { return getRunner().replayer().get_cur_price(stdCode); }
-
-WtUInt32 sel_get_date() { return getRunner().replayer().get_date(); }
-
-WtUInt32 sel_get_time() { return getRunner().replayer().get_min_time(); }
-
-void sel_get_all_position(CtxHandler cHandle, FuncGetPositionCallback cb) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) {
-        cb(cHandle, "", 0, true);
-        return;
-    }
-
-    ctx->enum_position([cb, cHandle](const char* stdCode, double qty) { cb(cHandle, stdCode, qty, false); });
-
-    cb(cHandle, "", 0, true);
-}
-
-double sel_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid, const char* openTag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_position(stdCode, bOnlyValid, openTag);
-}
-
-WtUInt32 sel_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt,
-                      FuncGetBarsCallback cb) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-    try {
-        WTSKlineSlice* kData = ctx->stra_get_bars(stdCode, period, barCnt);
-        if (kData) {
-            WtUInt32 reaCnt = (WtUInt32)kData->size();
-
-            for (uint32_t i = 0; i < kData->get_block_counts(); i++)
-                cb(cHandle, stdCode, period, kData->get_block_addr(i), kData->get_block_size(i),
-                   i == kData->get_block_counts() - 1);
-
-            kData->release();
-            return reaCnt;
-        } else {
-            return 0;
-        }
-    } catch (...) {
-        return 0;
-    }
-}
-
-void sel_set_position(CtxHandler cHandle, const char* stdCode, double qty, const char* userTag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return;
-
-    // 多因子引擎,限价和止价都无效
-    ctx->stra_set_position(stdCode, qty, userTag);
-}
-
-WtUInt32 sel_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-    try {
-        WTSTickSlice* tData = ctx->stra_get_ticks(stdCode, tickCnt);
-        if (tData) {
-            uint32_t thisCnt = min(tickCnt, (WtUInt32)tData->size());
-            if (thisCnt != 0)
-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
-            else
-                cb(cHandle, stdCode, NULL, 0, true);
-            tData->release();
-            return thisCnt;
-        } else {
-            return 0;
-        }
-    } catch (...) {
-        return 0;
-    }
-}
-
-void sel_sub_ticks(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return;
-
-    ctx->stra_sub_ticks(stdCode);
-}
-
-double sel_get_day_price(const char* stdCode, int flag) { return getRunner().replayer().get_day_price(stdCode, flag); }
-
-WtUInt32 sel_get_tdate() { return getRunner().replayer().get_trading_date(); }
-
-double sel_get_fund_data(CtxHandler cHandle, int flag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_fund_data(flag);
-}
-
-double sel_get_position_profit(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_position_profit(stdCode);
-}
-
-WtUInt64 sel_get_detail_entertime(CtxHandler cHandle, const char* stdCode, const char* openTag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_detail_entertime(stdCode, openTag);
-}
-
-double sel_get_detail_cost(CtxHandler cHandle, const char* stdCode, const char* openTag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_detail_cost(stdCode, openTag);
-}
-
-double sel_get_detail_profit(CtxHandler cHandle, const char* stdCode, const char* openTag, int flag) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_detail_profit(stdCode, openTag, flag);
-}
-
-double sel_get_position_avgpx(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_position_avgpx(stdCode);
-}
-
-WtUInt64 sel_get_first_entertime(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_first_entertime(stdCode);
-}
-
-WtUInt64 sel_get_last_entertime(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_last_entertime(stdCode);
-}
-
-WtUInt64 sel_get_last_exittime(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_last_exittime(stdCode);
-}
-
-double sel_get_last_enterprice(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_last_enterprice(stdCode);
-}
-
-WtString sel_get_last_entertag(CtxHandler cHandle, const char* stdCode) {
-    SelMocker* ctx = getRunner().sel_mocker();
-    if (ctx == NULL) return 0;
-
-    return ctx->stra_get_last_entertag(stdCode);
-}
 
 #pragma endregion "SEL策略接口"
 

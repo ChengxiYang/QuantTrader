@@ -21,12 +21,10 @@
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
-#include "../../StrategyEngine/sel/SelStraContext.h"
 #include "ExpCtaContext.h"
 #include "ExpExecuter.h"
 #include "ExpHftContext.h"
 #include "ExpParser.h"
-#include "ExpSelContext.h"
 
 WtRtRunner::WtRtRunner()
     : _cb_cta_init(NULL),
@@ -36,12 +34,7 @@ WtRtRunner::WtRtRunner()
       _cb_cta_cond_trigger(NULL),
       _cb_cta_sessevt(NULL)
 
-      ,
-      _cb_sel_init(NULL),
-      _cb_sel_tick(NULL),
-      _cb_sel_calc(NULL),
-      _cb_sel_bar(NULL),
-      _cb_sel_sessevt(NULL)
+      
 
       ,
       _cb_hft_init(NULL),
@@ -69,8 +62,7 @@ WtRtRunner::WtRtRunner()
 
       ,
       _cb_evt(NULL),
-      _is_hft(false),
-      _is_sel(false)
+      _is_hft(false)
 
       ,
       _ext_fnl_bar_loader(NULL),
@@ -100,7 +92,6 @@ void WtRtRunner::registerEvtCallback(FuncEventCallback cbEvt) {
 
     _cta_engine.regEventListener(this);
     _hft_engine.regEventListener(this);
-    _sel_engine.regEventListener(this);
 }
 
 void WtRtRunner::registerParserPorter(FuncParserEvtCallback cbEvt, FuncParserSubCallback cbSub) {
@@ -131,18 +122,6 @@ void WtRtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
     WTSLogger::info("Callbacks of CTA engine registration done");
 }
 
-void WtRtRunner::registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
-                                      FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar,
-                                      FuncSessionEvtCallback cbSessEvt) {
-    _cb_sel_init = cbInit;
-    _cb_sel_tick = cbTick;
-    _cb_sel_calc = cbCalc;
-    _cb_sel_bar = cbBar;
-
-    _cb_sel_sessevt = cbSessEvt;
-
-    WTSLogger::info("Callbacks of SEL engine registration done");
-}
 
 void WtRtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
@@ -281,29 +260,6 @@ uint32_t WtRtRunner::createHftContext(const char* name, const char* trader, bool
     return ctx->id();
 }
 
-uint32_t WtRtRunner::createSelContext(const char* name, uint32_t date, uint32_t time, const char* period,
-                                      int32_t slippage, const char* trdtpl /* = "CHINA" */,
-                                      const char* session /* ="TRADING" */) {
-    TaskPeriodType ptype;
-    if (wt_stricmp(period, "d") == 0)
-        ptype = TPT_Daily;
-    else if (wt_stricmp(period, "w") == 0)
-        ptype = TPT_Weekly;
-    else if (wt_stricmp(period, "m") == 0)
-        ptype = TPT_Monthly;
-    else if (wt_stricmp(period, "y") == 0)
-        ptype = TPT_Yearly;
-    else if (wt_stricmp(period, "min") == 0)
-        ptype = TPT_Minute;
-    else
-        ptype = TPT_None;
-
-    ExpSelContext* ctx = new ExpSelContext(&_sel_engine, name, slippage);
-
-    _sel_engine.addContext(SelContextPtr(ctx), date, time, ptype, true, trdtpl, session);
-
-    return ctx->id();
-}
 
 const char* WtRtRunner::get_raw_stdcode(const char* stdCode) {
     static thread_local std::string s;
@@ -315,7 +271,6 @@ CtaContextPtr WtRtRunner::getCtaContext(uint32_t id) { return _cta_engine.getCon
 
 HftContextPtr WtRtRunner::getHftContext(uint32_t id) { return _hft_engine.getContext(id); }
 
-SelContextPtr WtRtRunner::getSelContext(uint32_t id) { return _sel_engine.getContext(id); }
 
 void WtRtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
                             EngineType eType /* = ET_CTA */) {
@@ -326,9 +281,6 @@ void WtRtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period
         case ET_HFT:
             if (_cb_hft_bar) _cb_hft_bar(id, stdCode, period, newBar);
             break;
-        case ET_SEL:
-            if (_cb_sel_bar) _cb_sel_bar(id, stdCode, period, newBar);
-            break;
         default:
             break;
     }
@@ -338,9 +290,6 @@ void WtRtRunner::ctx_on_calc(uint32_t id, uint32_t curDate, uint32_t curTime, En
     switch (eType) {
         case ET_CTA:
             if (_cb_cta_calc) _cb_cta_calc(id, curDate, curTime);
-            break;
-        case ET_SEL:
-            if (_cb_sel_calc) _cb_sel_calc(id, curDate, curTime);
             break;
         default:
             break;
@@ -366,9 +315,6 @@ void WtRtRunner::ctx_on_init(uint32_t id, EngineType eType /* = ET_CTA*/) {
         case ET_HFT:
             if (_cb_hft_init) _cb_hft_init(id);
             break;
-        case ET_SEL:
-            if (_cb_sel_init) _cb_sel_init(id);
-            break;
         default:
             break;
     }
@@ -383,9 +329,6 @@ void WtRtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
         case ET_HFT:
             if (_cb_hft_sessevt) _cb_hft_sessevt(id, curTDate, isBegin);
             break;
-        case ET_SEL:
-            if (_cb_sel_sessevt) _cb_sel_sessevt(id, curTDate, isBegin);
-            break;
         default:
             break;
     }
@@ -398,9 +341,6 @@ void WtRtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newT
             break;
         case ET_HFT:
             if (_cb_hft_tick) _cb_hft_tick(id, stdCode, &newTick->getTickStruct());
-            break;
-        case ET_SEL:
-            if (_cb_sel_tick) _cb_sel_tick(id, stdCode, &newTick->getTickStruct());
             break;
         default:
             break;
@@ -628,46 +568,6 @@ bool WtRtRunner::initCtaStrategies() {
     return true;
 }
 
-bool WtRtRunner::initSelStrategies() {
-    QTVariant* cfg = _config->get("strategies");
-    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
-
-    cfg = cfg->get("cta");
-    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
-
-    for (uint32_t idx = 0; idx < cfg->size(); idx++) {
-        QTVariant* cfgItem = cfg->get(idx);
-        if (!cfgItem->getBoolean("active")) continue;
-
-        const char* id = cfgItem->getCString("id");
-        const char* name = cfgItem->getCString("name");
-        int32_t slippage = cfgItem->getInt32("slippage");
-
-        uint32_t date = cfgItem->getUInt32("date");
-        uint32_t time = cfgItem->getUInt32("time");
-        const char* period = cfgItem->getCString("period");
-
-        TaskPeriodType ptype;
-        if (wt_stricmp(period, "d") == 0)
-            ptype = TPT_Daily;
-        else if (wt_stricmp(period, "w") == 0)
-            ptype = TPT_Weekly;
-        else if (wt_stricmp(period, "m") == 0)
-            ptype = TPT_Monthly;
-        else if (wt_stricmp(period, "y") == 0)
-            ptype = TPT_Yearly;
-        else
-            ptype = TPT_None;
-
-        SelStrategyPtr stra = _sel_mgr.createStrategy(name, id);
-        stra->self()->init(cfgItem->get("params"));
-        SelStraContext* ctx = new SelStraContext(&_sel_engine, id, slippage);
-        ctx->set_strategy(stra->self());
-        _sel_engine.addContext(SelContextPtr(ctx), date, time, ptype);
-    }
-
-    return true;
-}
 
 bool WtRtRunner::initHftStrategies() {
     QTVariant* cfg = _config->get("strategies");
@@ -715,9 +615,6 @@ bool WtRtRunner::initEngine() {
 
     if (strlen(name) == 0 || wt_stricmp(name, "cta") == 0) {
         _is_hft = false;
-        _is_sel = false;
-    } else if (wt_stricmp(name, "sel") == 0) {
-        _is_sel = true;
     } else  // if (wt_stricmp(name, "hft") == 0)
     {
         _is_hft = true;
@@ -727,10 +624,6 @@ bool WtRtRunner::initEngine() {
         WTSLogger::info("Trading environment initialized, engine name: HFT");
         _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
         _engine = &_hft_engine;
-    } else if (_is_sel) {
-        WTSLogger::info("Trading environment initialized, engine name: SEL");
-        _sel_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
-        _engine = &_sel_engine;
     } else {
         WTSLogger::info("Trading environment initialized, engine name: CTA");
         _cta_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
@@ -946,7 +839,6 @@ bool WtRtRunner::initActionPolicy() {
 
 bool WtRtRunner::addCtaFactories(const char* folder) { return _cta_mgr.loadFactories(folder); }
 
-bool WtRtRunner::addSelFactories(const char* folder) { return _sel_mgr.loadFactories(folder); }
 
 bool WtRtRunner::addExeFactories(const char* folder) { return _exe_factory.loadFactories(folder); }
 

@@ -23,7 +23,7 @@ const char* getBinDir() {
     return basePath.c_str();
 }
 
-QtRunner::QtRunner() : _is_hft(false), _is_sel(false), _to_exit(false) {
+QtRunner::QtRunner() : _is_hft(false), _to_exit(false) {
     install_signal_hooks([](const char* message) { WTSLogger::error(message); },
                          [this](bool bStopped) {
                              _to_exit = bStopped;
@@ -277,9 +277,6 @@ bool QtRunner::initEngine() {
 
     if (strlen(name) == 0 || wt_stricmp(name, "cta") == 0) {
         _is_hft = false;
-        _is_sel = false;
-    } else if (wt_stricmp(name, "sel") == 0) {
-        _is_sel = true;
     } else  // if (wt_stricmp(name, "hft") == 0)
     {
         _is_hft = true;
@@ -289,10 +286,6 @@ bool QtRunner::initEngine() {
         WTSLogger::info("Trading enviroment initialzied with engine: HFT");
         _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
         _engine = &_hft_engine;
-    } else if (_is_sel) {
-        WTSLogger::info("Trading enviroment initialzied with engine: SEL");
-        _sel_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
-        _engine = &_sel_engine;
     } else {
         WTSLogger::info("Trading enviroment initialzied with engine: CTA");
         _cta_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);

@@ -16,8 +16,6 @@
 #include "../../StrategyEngine/cta/WtCtaEngine.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/WtHftEngine.h"
-#include "../../StrategyEngine/sel/SelStrategyMgr.h"
-#include "../../StrategyEngine/sel/WtSelEngine.h"
 #include "Common/Tools/WTSBaseDataMgr.h"
 #include "Common/Tools/WTSHotMgr.h"
 
@@ -64,7 +62,6 @@ class QtRunner : public ILogHandler {
 
     WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
-    WtSelEngine _sel_engine;
     WtEngine* _engine;
 
     WtDtMgr _data_mgr;
@@ -75,11 +72,9 @@ class QtRunner : public ILogHandler {
 
     CtaStrategyMgr _cta_stra_mgr;
     HftStrategyMgr _hft_stra_mgr;
-    SelStrategyMgr _sel_stra_mgr;
     ActionPolicyMgr _act_policy;
 
     bool _is_hft;
-    bool _is_sel;
 
     bool _to_exit;
 };

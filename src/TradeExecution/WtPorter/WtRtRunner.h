@@ -29,8 +29,6 @@
 #include "../../StrategyEngine/cta/WtCtaEngine.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/WtHftEngine.h"
-#include "../../StrategyEngine/sel/SelStrategyMgr.h"
-#include "../../StrategyEngine/sel/WtSelEngine.h"
 #include "PorterDefs.h"
 
 NS_WTP_BEGIN
@@ -42,7 +40,6 @@ USING_NS_WTP;
 typedef enum tagEngineType {
     ET_CTA = 999,  // CTA引擎
     ET_HFT,        // 高频引擎
-    ET_SEL         // 选股引擎
 } EngineType;
 
 class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDataLoader {
@@ -106,11 +103,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     uint32_t createCtaContext(const char* name, int32_t slippage);
     uint32_t createHftContext(const char* name, const char* trader, bool bAgent, int32_t slippage);
-    uint32_t createSelContext(const char* name, uint32_t date, uint32_t time, const char* period, int32_t slippage,
-                              const char* trdtpl = "CHINA", const char* session = "TRADING");
-
-    CtaContextPtr getCtaContext(uint32_t id);
-    SelContextPtr getSelContext(uint32_t id);
     HftContextPtr getHftContext(uint32_t id);
     WtEngine* getEngine() { return _engine; }
 
@@ -182,7 +174,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     bool addExeFactories(const char* folder);
     bool addCtaFactories(const char* folder);
     bool addHftFactories(const char* folder);
-    bool addSelFactories(const char* folder);
 
    private:
     bool initTraders(QTVariant* cfgTrader);
@@ -192,7 +183,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     bool initEvtNotifier();
     bool initCtaStrategies();
     bool initHftStrategies();
-    bool initSelStrategies();
     bool initActionPolicy();
 
     bool initEngine();
@@ -205,11 +195,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     FuncStraBarCallback _cb_cta_bar;
     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
 
-    FuncStraInitCallback _cb_sel_init;
-    FuncSessionEvtCallback _cb_sel_sessevt;
-    FuncStraTickCallback _cb_sel_tick;
-    FuncStraCalcCallback _cb_sel_calc;
-    FuncStraBarCallback _cb_sel_bar;
 
     FuncStraInitCallback _cb_hft_init;
     FuncSessionEvtCallback _cb_hft_sessevt;
@@ -240,7 +225,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
-    WtSelEngine _sel_engine;
     WtEngine* _engine;
 
 
@@ -252,11 +236,9 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     CtaStrategyMgr _cta_mgr;
     HftStrategyMgr _hft_mgr;
-    SelStrategyMgr _sel_mgr;
     ActionPolicyMgr _act_policy;
 
     bool _is_hft;
-    bool _is_sel;
     bool _to_exit;
 
     FuncLoadFnlBars _ext_fnl_bar_loader;

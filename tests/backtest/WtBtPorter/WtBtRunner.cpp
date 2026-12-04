@@ -23,11 +23,9 @@
 #include "../WtBtCore/WtHelper.h"
 #include "ExpCtaMocker.h"
 #include "ExpHftMocker.h"
-#include "ExpSelMocker.h"
 
 WtBtRunner::WtBtRunner()
-    : _cta_mocker(NULL),
-      _sel_mocker(NULL)
+    : _cta_mocker(NULL)
 
       ,
       _cb_cta_init(NULL),
@@ -38,13 +36,7 @@ WtBtRunner::WtBtRunner()
       _cb_cta_sessevt(NULL),
       _cb_cta_cond_trigger(NULL)
 
-      ,
-      _cb_sel_init(NULL),
-      _cb_sel_tick(NULL),
-      _cb_sel_calc(NULL),
-      _cb_sel_calc_done(NULL),
-      _cb_sel_bar(NULL),
-      _cb_sel_sessevt(NULL)
+      
 
       ,
       _cb_hft_init(NULL),
@@ -193,19 +185,6 @@ void WtBtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
     WTSLogger::info("Callbacks of CTA engine registration done");
 }
 
-void WtBtRunner::registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
-                                      FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar,
-                                      FuncSessionEvtCallback cbSessEvt, FuncStraCalcCallback cbCalcDone /* = NULL*/) {
-    _cb_sel_init = cbInit;
-    _cb_sel_tick = cbTick;
-    _cb_sel_calc = cbCalc;
-    _cb_sel_bar = cbBar;
-    _cb_sel_sessevt = cbSessEvt;
-
-    _cb_sel_calc_done = cbCalcDone;
-
-    WTSLogger::info("Callbacks of SEL engine registration done");
-}
 
 void WtBtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
@@ -260,20 +239,6 @@ uint32_t WtBtRunner::initHftMocker(const char* name, bool hook /* = false*/) {
     return _hft_mocker->id();
 }
 
-uint32_t WtBtRunner::initSelMocker(const char* name, uint32_t date, uint32_t time, const char* period,
-                                   const char* trdtpl /* = "CHINA" */, const char* session /* = "TRADING" */,
-                                   int32_t slippage /* = 0 */, bool isRatioSlp /* = false */) {
-    if (_sel_mocker) {
-        delete _sel_mocker;
-        _sel_mocker = NULL;
-    }
-
-    _sel_mocker = new ExpSelMocker(&_replayer, name, slippage, isRatioSlp);
-    _replayer.register_sink(_sel_mocker, name);
-
-    _replayer.register_task(_sel_mocker->id(), date, time, period, trdtpl, session);
-    return _sel_mocker->id();
-}
 
 void WtBtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
                             EngineType eType /*= ET_CTA*/) {
@@ -283,9 +248,6 @@ void WtBtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period
             break;
         case ET_HFT:
             if (_cb_hft_bar) _cb_hft_bar(id, stdCode, period, newBar);
-            break;
-        case ET_SEL:
-            if (_cb_sel_bar) _cb_sel_bar(id, stdCode, period, newBar);
             break;
         default:
             break;
@@ -297,9 +259,6 @@ void WtBtRunner::ctx_on_calc(uint32_t id, uint32_t curDate, uint32_t curTime, En
         case ET_CTA:
             if (_cb_cta_calc) _cb_cta_calc(id, curDate, curTime);
             break;
-        case ET_SEL:
-            if (_cb_sel_calc) _cb_sel_calc(id, curDate, curTime);
-            break;
         default:
             break;
     }
@@ -309,9 +268,6 @@ void WtBtRunner::ctx_on_calc_done(uint32_t id, uint32_t curDate, uint32_t curTim
     switch (eType) {
         case ET_CTA:
             if (_cb_cta_calc_done) _cb_cta_calc_done(id, curDate, curTime);
-            break;
-        case ET_SEL:
-            if (_cb_sel_calc_done) _cb_sel_calc_done(id, curDate, curTime);
             break;
         default:
             break;
@@ -325,9 +281,6 @@ void WtBtRunner::ctx_on_init(uint32_t id, EngineType eType /*= ET_CTA*/) {
             break;
         case ET_HFT:
             if (_cb_hft_init) _cb_hft_init(id);
-            break;
-        case ET_SEL:
-            if (_cb_sel_init) _cb_sel_init(id);
             break;
         default:
             break;
@@ -354,9 +307,6 @@ void WtBtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
         case ET_HFT:
             if (_cb_hft_sessevt) _cb_hft_sessevt(id, curTDate, isBegin);
             break;
-        case ET_SEL:
-            if (_cb_sel_sessevt) _cb_sel_sessevt(id, curTDate, isBegin);
-            break;
         default:
             break;
     }
@@ -369,9 +319,6 @@ void WtBtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newT
             break;
         case ET_HFT:
             if (_cb_hft_tick) _cb_hft_tick(id, stdCode, &newTick->getTickStruct());
-            break;
-        case ET_SEL:
-            if (_cb_sel_tick) _cb_sel_tick(id, stdCode, &newTick->getTickStruct());
             break;
         default:
             break;
@@ -450,18 +397,7 @@ void WtBtRunner::config(const char* cfgFile, bool isFile /* = true */) {
         _hft_mocker = new ExpHftMocker(&_replayer, name);
         _hft_mocker->init_hft_factory(cfgMode);
         _replayer.register_sink(_hft_mocker, name);
-    } else if (strcmp(mode, "sel") == 0 && cfgMode) {
-        const char* name = cfgMode->getCString("name");
-        int32_t slippage = cfgMode->getInt32("slippage");
-        _sel_mocker = new ExpSelMocker(&_replayer, name, slippage);
-        _sel_mocker->init_sel_factory(cfgMode);
-        _replayer.register_sink(_sel_mocker, name);
 
-        QTVariant* cfgTask = cfgMode->get("task");
-        if (cfgTask)
-            _replayer.register_task(_sel_mocker->id(), cfgTask->getUInt32("date"), cfgTask->getUInt32("time"),
-                                    cfgTask->getCString("period"), cfgTask->getCString("trdtpl"),
-                                    cfgTask->getCString("session"));
     } else if (strcmp(mode, "exec") == 0 && cfgMode) {
         const char* name = cfgMode->getCString("name");
         _exec_mocker = new ExecMocker(&_replayer);

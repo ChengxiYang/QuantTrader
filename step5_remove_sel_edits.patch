@@ -1,0 +1,1437 @@
+diff --git a/src/StrategyEngine/CMakeLists.txt b/src/StrategyEngine/CMakeLists.txt
+index 2f6e5dd..3646782 100644
+--- a/src/StrategyEngine/CMakeLists.txt
++++ b/src/StrategyEngine/CMakeLists.txt
+@@ -1,17 +1,15 @@
+-# StrategyEngine modules: WtCore, WtCtaStraFact, WtSelStraFact
++# StrategyEngine modules: WtCore, WtCtaStraFact
+ 
+ # --- WtCore ---
+ file(GLOB WTCORE_SRCS CONFIGURE_DEPENDS
+ 	WtCore/*.cpp
+ 	cta/*.cpp
+ 	hft/*.cpp
+-	sel/*.cpp
+ )
+ file(GLOB WTCORE_HDRS CONFIGURE_DEPENDS
+ 	WtCore/*.h
+ 	cta/*.h
+ 	hft/*.h
+-	sel/*.h
+ )
+ 
+ add_library(WtCore STATIC ${WTCORE_SRCS} ${WTCORE_HDRS})
+@@ -36,19 +34,3 @@ set_target_properties(WtCtaStraFact PROPERTIES
+ 	LINK_FLAGS_RELEASE -s
+ )
+ 
+-# --- WtSelStraFact ---
+-file(GLOB WTSELSTRAFACT_SRCS CONFIGURE_DEPENDS sel/WtSelStraFact/*.cpp)
+-file(GLOB WTSELSTRAFACT_HDRS CONFIGURE_DEPENDS sel/WtSelStraFact/*.h)
+-
+-add_library(WtSelStraFact SHARED ${WTSELSTRAFACT_SRCS} ${WTSELSTRAFACT_HDRS})
+-target_link_libraries(WtSelStraFact PRIVATE
+-	Boost::filesystem
+-	dl
+-)
+-set_target_properties(WtSelStraFact PROPERTIES
+-	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
+-	CXX_VISIBILITY_PRESET hidden
+-	C_VISIBILITY_PRESET hidden
+-	VISIBILITY_INLINES_HIDDEN 1
+-	LINK_FLAGS_RELEASE -s
+-)
+diff --git a/src/TradeExecution/QtRunner/QtRunner.cpp b/src/TradeExecution/QtRunner/QtRunner.cpp
+index c4e9263..fecce23 100644
+--- a/src/TradeExecution/QtRunner/QtRunner.cpp
++++ b/src/TradeExecution/QtRunner/QtRunner.cpp
+@@ -23,7 +23,7 @@ const char* getBinDir() {
+     return basePath.c_str();
+ }
+ 
+-QtRunner::QtRunner() : _is_hft(false), _is_sel(false), _to_exit(false) {
++QtRunner::QtRunner() : _is_hft(false), _to_exit(false) {
+     install_signal_hooks([](const char* message) { WTSLogger::error(message); },
+                          [this](bool bStopped) {
+                              _to_exit = bStopped;
+@@ -277,9 +277,6 @@ bool QtRunner::initEngine() {
+ 
+     if (strlen(name) == 0 || wt_stricmp(name, "cta") == 0) {
+         _is_hft = false;
+-        _is_sel = false;
+-    } else if (wt_stricmp(name, "sel") == 0) {
+-        _is_sel = true;
+     } else  // if (wt_stricmp(name, "hft") == 0)
+     {
+         _is_hft = true;
+@@ -289,10 +286,6 @@ bool QtRunner::initEngine() {
+         WTSLogger::info("Trading enviroment initialzied with engine: HFT");
+         _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+         _engine = &_hft_engine;
+-    } else if (_is_sel) {
+-        WTSLogger::info("Trading enviroment initialzied with engine: SEL");
+-        _sel_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+-        _engine = &_sel_engine;
+     } else {
+         WTSLogger::info("Trading enviroment initialzied with engine: CTA");
+         _cta_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+diff --git a/src/TradeExecution/QtRunner/QtRunner.h b/src/TradeExecution/QtRunner/QtRunner.h
+index d33b82f..62572ed 100644
+--- a/src/TradeExecution/QtRunner/QtRunner.h
++++ b/src/TradeExecution/QtRunner/QtRunner.h
+@@ -16,8 +16,6 @@
+ #include "../../StrategyEngine/cta/WtCtaEngine.h"
+ #include "../../StrategyEngine/hft/HftStrategyMgr.h"
+ #include "../../StrategyEngine/hft/WtHftEngine.h"
+-#include "../../StrategyEngine/sel/SelStrategyMgr.h"
+-#include "../../StrategyEngine/sel/WtSelEngine.h"
+ #include "Common/Tools/WTSBaseDataMgr.h"
+ #include "Common/Tools/WTSHotMgr.h"
+ 
+@@ -64,7 +62,6 @@ class QtRunner : public ILogHandler {
+ 
+     WtCtaEngine _cta_engine;
+     WtHftEngine _hft_engine;
+-    WtSelEngine _sel_engine;
+     WtEngine* _engine;
+ 
+     WtDtMgr _data_mgr;
+@@ -75,11 +72,9 @@ class QtRunner : public ILogHandler {
+ 
+     CtaStrategyMgr _cta_stra_mgr;
+     HftStrategyMgr _hft_stra_mgr;
+-    SelStrategyMgr _sel_stra_mgr;
+     ActionPolicyMgr _act_policy;
+ 
+     bool _is_hft;
+-    bool _is_sel;
+ 
+     bool _to_exit;
+ };
+diff --git a/src/TradeExecution/WtPorter/WtPorter.cpp b/src/TradeExecution/WtPorter/WtPorter.cpp
+index 87cffa9..0a61293 100644
+--- a/src/TradeExecution/WtPorter/WtPorter.cpp
++++ b/src/TradeExecution/WtPorter/WtPorter.cpp
+@@ -40,10 +40,6 @@ void register_cta_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cb
+     getRunner().registerCtaCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt, cbCondTrigger);
+ }
+ 
+-void register_sel_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
+-                            FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt) {
+-    getRunner().registerSelCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt);
+-}
+ 
+ void register_hft_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
+                             FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
+@@ -126,7 +122,6 @@ void write_log(WtUInt32 level, const char* message, const char* catName) {
+ 
+ bool reg_cta_factories(const char* factFolder) { return getRunner().addCtaFactories(factFolder); }
+ 
+-bool reg_sel_factories(const char* factFolder) { return getRunner().addSelFactories(factFolder); }
+ 
+ bool reg_hft_factories(const char* factFolder) { return getRunner().addHftFactories(factFolder); }
+ 
+@@ -421,214 +416,6 @@ bool cta_set_index_value(CtxHandler cHandle, const char* idxName, const char* li
+ #pragma endregion
+ 
+ #pragma region "多因子策略接口"
+-CtxHandler create_sel_context(const char* name, uint32_t date, uint32_t time, const char* period,
+-                              const char* trdtpl /* = "CHINA"*/, const char* session /* = "TRADING"*/,
+-                              int32_t slippage /* = 0*/) {
+-    return getRunner().createSelContext(name, date, time, period, slippage, trdtpl, session);
+-}
+-
+-void sel_save_userdata(CtxHandler cHandle, const char* key, const char* val) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return;
+-
+-    ctx->stra_save_user_data(key, val);
+-}
+-
+-WtString sel_load_userdata(CtxHandler cHandle, const char* key, const char* defVal) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return defVal;
+-
+-    return ctx->stra_load_user_data(key, defVal);
+-}
+-
+-void sel_log_text(CtxHandler cHandle, WtUInt32 level, const char* message) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return;
+-
+-    switch (level) {
+-        case LOG_LEVEL_DEBUG:
+-            ctx->stra_log_debug(message);
+-            break;
+-        case LOG_LEVEL_INFO:
+-            ctx->stra_log_info(message);
+-            break;
+-        case LOG_LEVEL_WARN:
+-            ctx->stra_log_warn(message);
+-            break;
+-        case LOG_LEVEL_ERROR:
+-            ctx->stra_log_error(message);
+-            break;
+-        default:
+-            break;
+-    }
+-}
+-
+-double sel_get_price(const char* stdCode) { return getRunner().getEngine()->get_cur_price(stdCode); }
+-
+-WtUInt32 sel_get_date() { return getRunner().getEngine()->get_date(); }
+-
+-WtUInt32 sel_get_time() { return getRunner().getEngine()->get_min_time(); }
+-
+-void sel_get_all_position(CtxHandler cHandle, FuncGetPositionCallback cb) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) {
+-        cb(cHandle, "", 0, true);
+-        return;
+-    }
+-
+-    ctx->enum_position([cb, cHandle](const char* stdCode, double qty) { cb(cHandle, stdCode, qty, false); });
+-
+-    cb(cHandle, "", 0, true);
+-}
+-
+-double sel_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid, const char* openTag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position(stdCode, bOnlyValid, openTag);
+-}
+-
+-WtUInt32 sel_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt,
+-                      FuncGetBarsCallback cb) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-    try {
+-        WTSKlineSlice* kData = ctx->stra_get_bars(stdCode, period, barCnt);
+-        if (kData) {
+-            WtUInt32 reaCnt = (WtUInt32)kData->size();
+-
+-            for (uint32_t i = 0; i < kData->get_block_counts(); i++)
+-                cb(cHandle, stdCode, period, kData->get_block_addr(i), kData->get_block_size(i),
+-                   i == kData->get_block_counts() - 1);
+-
+-            kData->release();
+-            return reaCnt;
+-        } else {
+-            return 0;
+-        }
+-    } catch (...) {
+-        return 0;
+-    }
+-}
+-
+-void sel_set_position(CtxHandler cHandle, const char* stdCode, double qty, const char* userTag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return;
+-
+-    // 多因子引擎,限价和止价都无效
+-    ctx->stra_set_position(stdCode, qty, userTag);
+-}
+-
+-WtUInt32 sel_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-    try {
+-        WTSTickSlice* tData = ctx->stra_get_ticks(stdCode, tickCnt);
+-        if (tData) {
+-            uint32_t thisCnt = min(tickCnt, (WtUInt32)tData->size());
+-            if (thisCnt != 0)
+-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+-            else
+-                cb(cHandle, stdCode, NULL, 0, true);
+-            tData->release();
+-            return thisCnt;
+-        } else {
+-            return 0;
+-        }
+-    } catch (...) {
+-        return 0;
+-    }
+-}
+-
+-void sel_sub_ticks(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return;
+-
+-    ctx->stra_sub_ticks(stdCode);
+-}
+-
+-double sel_get_day_price(const char* stdCode, int flag) {
+-    return getRunner().getEngine()->get_day_price(stdCode, flag);
+-}
+-
+-WtUInt32 sel_get_tdate() { return getRunner().getEngine()->get_trading_date(); }
+-
+-double sel_get_fund_data(CtxHandler cHandle, int flag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_fund_data(flag);
+-}
+-
+-double sel_get_position_profit(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position_profit(stdCode);
+-}
+-
+-WtUInt64 sel_get_detail_entertime(CtxHandler cHandle, const char* stdCode, const char* openTag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_entertime(stdCode, openTag);
+-}
+-
+-double sel_get_detail_cost(CtxHandler cHandle, const char* stdCode, const char* openTag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_cost(stdCode, openTag);
+-}
+-
+-double sel_get_detail_profit(CtxHandler cHandle, const char* stdCode, const char* openTag, int flag) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_profit(stdCode, openTag, flag);
+-}
+-
+-double sel_get_position_avgpx(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position_avgpx(stdCode);
+-}
+-
+-WtUInt64 sel_get_first_entertime(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_first_entertime(stdCode);
+-}
+-
+-WtUInt64 sel_get_last_entertime(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_entertime(stdCode);
+-}
+-
+-WtUInt64 sel_get_last_exittime(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_exittime(stdCode);
+-}
+-
+-double sel_get_last_enterprice(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_enterprice(stdCode);
+-}
+-
+-WtString sel_get_last_entertag(CtxHandler cHandle, const char* stdCode) {
+-    SelContextPtr ctx = getRunner().getSelContext(cHandle);
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_entertag(stdCode);
+-}
+ #pragma endregion
+ 
+ #pragma region "HFT策略接口"
+diff --git a/src/TradeExecution/WtPorter/WtPorter.h b/src/TradeExecution/WtPorter/WtPorter.h
+index fd7bc20..8df98d3 100644
+--- a/src/TradeExecution/WtPorter/WtPorter.h
++++ b/src/TradeExecution/WtPorter/WtPorter.h
+@@ -17,9 +17,7 @@ extern "C"
+ #endif
+ 	EXPORT_FLAG	void		register_evt_callback(FuncEventCallback cbEvt);
+ 
+-	EXPORT_FLAG	void		register_cta_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt, FuncStraCondTriggerCallback cbCondTrigger = NULL);
+ 
+-	EXPORT_FLAG	void		register_sel_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt);
+ 
+ 	EXPORT_FLAG	void		register_hft_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
+ 								FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd, FuncHftEntrustCallback cbEntrust,
+@@ -51,7 +49,6 @@ extern "C"
+ 
+ 	EXPORT_FLAG	bool		reg_hft_factories(const char* factFolder);
+ 
+-	EXPORT_FLAG	bool		reg_sel_factories(const char* factFolder);
+ 
+ 	EXPORT_FLAG	bool		reg_exe_factories(const char* factFolder);
+ 
+@@ -171,121 +168,3 @@ extern "C"
+ #pragma endregion "CTA接口"
+ 
+ 	//////////////////////////////////////////////////////////////////////////
+-	//选股策略接口
+-#pragma  region "SEL接口"
+-	EXPORT_FLAG	CtxHandler	create_sel_context(const char* name, uint32_t date, uint32_t time, const char* period, const char* trdtpl = "CHINA", const char* session = "TRADING", int32_t slippage = 0);
+-
+-	EXPORT_FLAG	double		sel_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid, const char* openTag);
+-
+-	EXPORT_FLAG	void		sel_set_position(CtxHandler cHandle, const char* stdCode, double qty, const char* uesrTag);
+-
+-	EXPORT_FLAG	double 		sel_get_price(const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_date();
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_time();
+-
+-	EXPORT_FLAG	WtUInt32	sel_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt, FuncGetBarsCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	sel_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb);
+-
+-	EXPORT_FLAG	void		sel_get_all_position(CtxHandler cHandle, FuncGetPositionCallback cb);
+-
+-	EXPORT_FLAG	void		sel_log_text(CtxHandler cHandle, WtUInt32 level, const char* message);
+-
+-	EXPORT_FLAG	void		sel_save_userdata(CtxHandler cHandle, const char* key, const char* val);
+-
+-	EXPORT_FLAG	WtString	sel_load_userdata(CtxHandler cHandle, const char* key, const char* defVal);
+-
+-	EXPORT_FLAG	void		sel_sub_ticks(CtxHandler cHandle, const char* stdCode);
+-
+-	//By Wesley @ 2023.05.17
+-	//扩展SEL的接口，主要是和CTA接口做一个同步
+-	EXPORT_FLAG	double		sel_get_position_profit(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_detail_entertime(CtxHandler cHandle, const char* stdCode, const char* openTag);
+-
+-	EXPORT_FLAG	double		sel_get_detail_cost(CtxHandler cHandle, const char* stdCode, const char* openTag);
+-
+-	EXPORT_FLAG	double		sel_get_detail_profit(CtxHandler cHandle, const char* stdCode, const char* openTag, int flag);
+-
+-	EXPORT_FLAG	double		sel_get_position_avgpx(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double 		sel_get_day_price(const char* stdCode, int flag);
+-
+-	EXPORT_FLAG	double		sel_get_fund_data(CtxHandler cHandle, int flag);
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_tdate();
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_first_entertime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_last_entertime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_last_exittime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		sel_get_last_enterprice(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtString	sel_get_last_entertag(CtxHandler cHandle, const char* stdCode);
+-#pragma endregion "SEL接口"
+-
+-	//////////////////////////////////////////////////////////////////////////
+-	//HFT策略接口
+-#pragma  region "HFT接口"
+-	EXPORT_FLAG	CtxHandler	create_hft_context(const char* name, const char* trader, bool agent, int32_t slippage = 0);
+-
+-	EXPORT_FLAG	double		hft_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid);
+-
+-	EXPORT_FLAG	double		hft_get_position_profit(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		hft_get_position_avgpx(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		hft_get_undone(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double 		hft_get_price(const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_date();
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_time();
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_secs();
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt, FuncGetBarsCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_ordque(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetOrdQueCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_orddtl(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetOrdDtlCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_trans(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTransCallback cb);
+-
+-	EXPORT_FLAG	void		hft_log_text(CtxHandler cHandle, WtUInt32 level, const char* message);
+-
+-	EXPORT_FLAG	void		hft_sub_ticks(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_order_queue(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_order_detail(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_transaction(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	bool		hft_cancel(CtxHandler cHandle, WtUInt32 localid);
+-
+-	EXPORT_FLAG	WtString	hft_cancel_all(CtxHandler cHandle, const char* stdCode, bool isBuy);
+-
+-	EXPORT_FLAG	WtString	hft_buy(CtxHandler cHandle, const char* stdCode, double price, double qty, const char* userTag, int flag);
+-
+-	EXPORT_FLAG	WtString	hft_sell(CtxHandler cHandle, const char* stdCode, double price, double qty, const char* userTag, int flag);
+-
+-	EXPORT_FLAG	void		hft_save_userdata(CtxHandler cHandle, const char* key, const char* val);
+-
+-	EXPORT_FLAG	WtString	hft_load_userdata(CtxHandler cHandle, const char* key, const char* defVal);
+-#pragma endregion "HFT接口"
+-
+-#pragma region "扩展Parser接口"
+-	EXPORT_FLAG	void		parser_push_quote(const char* id, WTSTickStruct* curTick, WtUInt32 uProcFlag);
+-#pragma endregion "扩展Parser接口"
+-
+-#ifdef __cplusplus
+-}
+-#endif
+\ No newline at end of file
+diff --git a/src/TradeExecution/WtPorter/WtRtRunner.cpp b/src/TradeExecution/WtPorter/WtRtRunner.cpp
+index 4434f5c..133ea57 100644
+--- a/src/TradeExecution/WtPorter/WtRtRunner.cpp
++++ b/src/TradeExecution/WtPorter/WtRtRunner.cpp
+@@ -21,12 +21,10 @@
+ #include "../../StrategyEngine/WtCore/WtHelper.h"
+ #include "../../StrategyEngine/cta/CtaStraContext.h"
+ #include "../../StrategyEngine/hft/HftStraContext.h"
+-#include "../../StrategyEngine/sel/SelStraContext.h"
+ #include "ExpCtaContext.h"
+ #include "ExpExecuter.h"
+ #include "ExpHftContext.h"
+ #include "ExpParser.h"
+-#include "ExpSelContext.h"
+ 
+ WtRtRunner::WtRtRunner()
+     : _cb_cta_init(NULL),
+@@ -36,12 +34,7 @@ WtRtRunner::WtRtRunner()
+       _cb_cta_cond_trigger(NULL),
+       _cb_cta_sessevt(NULL)
+ 
+-      ,
+-      _cb_sel_init(NULL),
+-      _cb_sel_tick(NULL),
+-      _cb_sel_calc(NULL),
+-      _cb_sel_bar(NULL),
+-      _cb_sel_sessevt(NULL)
++      
+ 
+       ,
+       _cb_hft_init(NULL),
+@@ -69,8 +62,7 @@ WtRtRunner::WtRtRunner()
+ 
+       ,
+       _cb_evt(NULL),
+-      _is_hft(false),
+-      _is_sel(false)
++      _is_hft(false)
+ 
+       ,
+       _ext_fnl_bar_loader(NULL),
+@@ -100,7 +92,6 @@ void WtRtRunner::registerEvtCallback(FuncEventCallback cbEvt) {
+ 
+     _cta_engine.regEventListener(this);
+     _hft_engine.regEventListener(this);
+-    _sel_engine.regEventListener(this);
+ }
+ 
+ void WtRtRunner::registerParserPorter(FuncParserEvtCallback cbEvt, FuncParserSubCallback cbSub) {
+@@ -131,18 +122,6 @@ void WtRtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
+     WTSLogger::info("Callbacks of CTA engine registration done");
+ }
+ 
+-void WtRtRunner::registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
+-                                      FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar,
+-                                      FuncSessionEvtCallback cbSessEvt) {
+-    _cb_sel_init = cbInit;
+-    _cb_sel_tick = cbTick;
+-    _cb_sel_calc = cbCalc;
+-    _cb_sel_bar = cbBar;
+-
+-    _cb_sel_sessevt = cbSessEvt;
+-
+-    WTSLogger::info("Callbacks of SEL engine registration done");
+-}
+ 
+ void WtRtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
+                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
+@@ -281,29 +260,6 @@ uint32_t WtRtRunner::createHftContext(const char* name, const char* trader, bool
+     return ctx->id();
+ }
+ 
+-uint32_t WtRtRunner::createSelContext(const char* name, uint32_t date, uint32_t time, const char* period,
+-                                      int32_t slippage, const char* trdtpl /* = "CHINA" */,
+-                                      const char* session /* ="TRADING" */) {
+-    TaskPeriodType ptype;
+-    if (wt_stricmp(period, "d") == 0)
+-        ptype = TPT_Daily;
+-    else if (wt_stricmp(period, "w") == 0)
+-        ptype = TPT_Weekly;
+-    else if (wt_stricmp(period, "m") == 0)
+-        ptype = TPT_Monthly;
+-    else if (wt_stricmp(period, "y") == 0)
+-        ptype = TPT_Yearly;
+-    else if (wt_stricmp(period, "min") == 0)
+-        ptype = TPT_Minute;
+-    else
+-        ptype = TPT_None;
+-
+-    ExpSelContext* ctx = new ExpSelContext(&_sel_engine, name, slippage);
+-
+-    _sel_engine.addContext(SelContextPtr(ctx), date, time, ptype, true, trdtpl, session);
+-
+-    return ctx->id();
+-}
+ 
+ const char* WtRtRunner::get_raw_stdcode(const char* stdCode) {
+     static thread_local std::string s;
+@@ -315,7 +271,6 @@ CtaContextPtr WtRtRunner::getCtaContext(uint32_t id) { return _cta_engine.getCon
+ 
+ HftContextPtr WtRtRunner::getHftContext(uint32_t id) { return _hft_engine.getContext(id); }
+ 
+-SelContextPtr WtRtRunner::getSelContext(uint32_t id) { return _sel_engine.getContext(id); }
+ 
+ void WtRtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
+                             EngineType eType /* = ET_CTA */) {
+@@ -326,9 +281,6 @@ void WtRtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period
+         case ET_HFT:
+             if (_cb_hft_bar) _cb_hft_bar(id, stdCode, period, newBar);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_bar) _cb_sel_bar(id, stdCode, period, newBar);
+-            break;
+         default:
+             break;
+     }
+@@ -339,9 +291,6 @@ void WtRtRunner::ctx_on_calc(uint32_t id, uint32_t curDate, uint32_t curTime, En
+         case ET_CTA:
+             if (_cb_cta_calc) _cb_cta_calc(id, curDate, curTime);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_calc) _cb_sel_calc(id, curDate, curTime);
+-            break;
+         default:
+             break;
+     }
+@@ -366,9 +315,6 @@ void WtRtRunner::ctx_on_init(uint32_t id, EngineType eType /* = ET_CTA*/) {
+         case ET_HFT:
+             if (_cb_hft_init) _cb_hft_init(id);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_init) _cb_sel_init(id);
+-            break;
+         default:
+             break;
+     }
+@@ -383,9 +329,6 @@ void WtRtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
+         case ET_HFT:
+             if (_cb_hft_sessevt) _cb_hft_sessevt(id, curTDate, isBegin);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_sessevt) _cb_sel_sessevt(id, curTDate, isBegin);
+-            break;
+         default:
+             break;
+     }
+@@ -399,9 +342,6 @@ void WtRtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newT
+         case ET_HFT:
+             if (_cb_hft_tick) _cb_hft_tick(id, stdCode, &newTick->getTickStruct());
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_tick) _cb_sel_tick(id, stdCode, &newTick->getTickStruct());
+-            break;
+         default:
+             break;
+     }
+@@ -628,46 +568,6 @@ bool WtRtRunner::initCtaStrategies() {
+     return true;
+ }
+ 
+-bool WtRtRunner::initSelStrategies() {
+-    QTVariant* cfg = _config->get("strategies");
+-    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
+-
+-    cfg = cfg->get("cta");
+-    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
+-
+-    for (uint32_t idx = 0; idx < cfg->size(); idx++) {
+-        QTVariant* cfgItem = cfg->get(idx);
+-        if (!cfgItem->getBoolean("active")) continue;
+-
+-        const char* id = cfgItem->getCString("id");
+-        const char* name = cfgItem->getCString("name");
+-        int32_t slippage = cfgItem->getInt32("slippage");
+-
+-        uint32_t date = cfgItem->getUInt32("date");
+-        uint32_t time = cfgItem->getUInt32("time");
+-        const char* period = cfgItem->getCString("period");
+-
+-        TaskPeriodType ptype;
+-        if (wt_stricmp(period, "d") == 0)
+-            ptype = TPT_Daily;
+-        else if (wt_stricmp(period, "w") == 0)
+-            ptype = TPT_Weekly;
+-        else if (wt_stricmp(period, "m") == 0)
+-            ptype = TPT_Monthly;
+-        else if (wt_stricmp(period, "y") == 0)
+-            ptype = TPT_Yearly;
+-        else
+-            ptype = TPT_None;
+-
+-        SelStrategyPtr stra = _sel_mgr.createStrategy(name, id);
+-        stra->self()->init(cfgItem->get("params"));
+-        SelStraContext* ctx = new SelStraContext(&_sel_engine, id, slippage);
+-        ctx->set_strategy(stra->self());
+-        _sel_engine.addContext(SelContextPtr(ctx), date, time, ptype);
+-    }
+-
+-    return true;
+-}
+ 
+ bool WtRtRunner::initHftStrategies() {
+     QTVariant* cfg = _config->get("strategies");
+@@ -715,9 +615,6 @@ bool WtRtRunner::initEngine() {
+ 
+     if (strlen(name) == 0 || wt_stricmp(name, "cta") == 0) {
+         _is_hft = false;
+-        _is_sel = false;
+-    } else if (wt_stricmp(name, "sel") == 0) {
+-        _is_sel = true;
+     } else  // if (wt_stricmp(name, "hft") == 0)
+     {
+         _is_hft = true;
+@@ -727,10 +624,6 @@ bool WtRtRunner::initEngine() {
+         WTSLogger::info("Trading environment initialized, engine name: HFT");
+         _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+         _engine = &_hft_engine;
+-    } else if (_is_sel) {
+-        WTSLogger::info("Trading environment initialized, engine name: SEL");
+-        _sel_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+-        _engine = &_sel_engine;
+     } else {
+         WTSLogger::info("Trading environment initialized, engine name: CTA");
+         _cta_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+@@ -946,7 +839,6 @@ bool WtRtRunner::initActionPolicy() {
+ 
+ bool WtRtRunner::addCtaFactories(const char* folder) { return _cta_mgr.loadFactories(folder); }
+ 
+-bool WtRtRunner::addSelFactories(const char* folder) { return _sel_mgr.loadFactories(folder); }
+ 
+ bool WtRtRunner::addExeFactories(const char* folder) { return _exe_factory.loadFactories(folder); }
+ 
+diff --git a/src/TradeExecution/WtPorter/WtRtRunner.h b/src/TradeExecution/WtPorter/WtRtRunner.h
+index b61ccc7..48e1214 100644
+--- a/src/TradeExecution/WtPorter/WtRtRunner.h
++++ b/src/TradeExecution/WtPorter/WtRtRunner.h
+@@ -29,8 +29,6 @@
+ #include "../../StrategyEngine/cta/WtCtaEngine.h"
+ #include "../../StrategyEngine/hft/HftStrategyMgr.h"
+ #include "../../StrategyEngine/hft/WtHftEngine.h"
+-#include "../../StrategyEngine/sel/SelStrategyMgr.h"
+-#include "../../StrategyEngine/sel/WtSelEngine.h"
+ #include "PorterDefs.h"
+ 
+ NS_WTP_BEGIN
+@@ -42,7 +40,6 @@ USING_NS_WTP;
+ typedef enum tagEngineType {
+     ET_CTA = 999,  // CTA引擎
+     ET_HFT,        // 高频引擎
+-    ET_SEL         // 选股引擎
+ } EngineType;
+ 
+ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDataLoader {
+@@ -106,11 +103,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+ 
+     uint32_t createCtaContext(const char* name, int32_t slippage);
+     uint32_t createHftContext(const char* name, const char* trader, bool bAgent, int32_t slippage);
+-    uint32_t createSelContext(const char* name, uint32_t date, uint32_t time, const char* period, int32_t slippage,
+-                              const char* trdtpl = "CHINA", const char* session = "TRADING");
+-
+-    CtaContextPtr getCtaContext(uint32_t id);
+-    SelContextPtr getSelContext(uint32_t id);
+     HftContextPtr getHftContext(uint32_t id);
+     WtEngine* getEngine() { return _engine; }
+ 
+@@ -182,7 +174,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+     bool addExeFactories(const char* folder);
+     bool addCtaFactories(const char* folder);
+     bool addHftFactories(const char* folder);
+-    bool addSelFactories(const char* folder);
+ 
+    private:
+     bool initTraders(QTVariant* cfgTrader);
+@@ -192,7 +183,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+     bool initEvtNotifier();
+     bool initCtaStrategies();
+     bool initHftStrategies();
+-    bool initSelStrategies();
+     bool initActionPolicy();
+ 
+     bool initEngine();
+@@ -205,11 +195,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+     FuncStraBarCallback _cb_cta_bar;
+     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
+ 
+-    FuncStraInitCallback _cb_sel_init;
+-    FuncSessionEvtCallback _cb_sel_sessevt;
+-    FuncStraTickCallback _cb_sel_tick;
+-    FuncStraCalcCallback _cb_sel_calc;
+-    FuncStraBarCallback _cb_sel_bar;
+ 
+     FuncStraInitCallback _cb_hft_init;
+     FuncSessionEvtCallback _cb_hft_sessevt;
+@@ -240,7 +225,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+ 
+     WtCtaEngine _cta_engine;
+     WtHftEngine _hft_engine;
+-    WtSelEngine _sel_engine;
+     WtEngine* _engine;
+ 
+ 
+@@ -252,11 +236,9 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
+ 
+     CtaStrategyMgr _cta_mgr;
+     HftStrategyMgr _hft_mgr;
+-    SelStrategyMgr _sel_mgr;
+     ActionPolicyMgr _act_policy;
+ 
+     bool _is_hft;
+-    bool _is_sel;
+     bool _to_exit;
+ 
+     FuncLoadFnlBars _ext_fnl_bar_loader;
+diff --git a/tests/backtest/WtBtPorter/WtBtPorter.cpp b/tests/backtest/WtBtPorter/WtBtPorter.cpp
+index 113352d..5157ee7 100644
+--- a/tests/backtest/WtBtPorter/WtBtPorter.cpp
++++ b/tests/backtest/WtBtPorter/WtBtPorter.cpp
+@@ -15,7 +15,6 @@
+ 
+ #include "../WtBtCore/CtaMocker.h"
+ #include "../WtBtCore/HftMocker.h"
+-#include "../WtBtCore/SelMocker.h"
+ #include "../WtBtCore/WtHelper.h"
+ #include "WtBtRunner.h"
+ 
+@@ -42,11 +41,6 @@ void register_cta_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cb
+     getRunner().registerCtaCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt, cbCalcDone, cbCondTrigger);
+ }
+ 
+-void register_sel_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
+-                            FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
+-                            FuncStraCalcCallback cbCalcDone /* = NULL*/) {
+-    getRunner().registerSelCallbacks(cbInit, cbTick, cbCalc, cbBar, cbSessEvt, cbCalcDone);
+-}
+ 
+ void register_hft_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
+                             FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
+@@ -130,11 +124,6 @@ CtxHandler init_cta_mocker(const char* name, int slippage /* = 0*/, bool hook /*
+ 
+ CtxHandler init_hft_mocker(const char* name, bool hook /* = false*/) { return getRunner().initHftMocker(name, hook); }
+ 
+-CtxHandler init_sel_mocker(const char* name, WtUInt32 date, WtUInt32 time, const char* period,
+-                           const char* trdtpl /* = "CHINA"*/, const char* session /* = "TRADING"*/,
+-                           int slippage /* = 0*/, bool bRatioSlp /* = false*/) {
+-    return getRunner().initSelMocker(name, date, time, period, trdtpl, session, slippage, bRatioSlp);
+-}
+ 
+ #pragma region "CTA策略接口"
+ void cta_enter_long(CtxHandler cHandle, const char* stdCode, double qty, const char* userTag, double limitprice,
+@@ -432,206 +421,6 @@ bool cta_set_index_value(CtxHandler cHandle, const char* idxName, const char* li
+ #pragma endregion "CTA策略接口"
+ 
+ #pragma region "SEL策略接口"
+-void sel_save_userdata(CtxHandler cHandle, const char* key, const char* val) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return;
+-
+-    ctx->stra_save_user_data(key, val);
+-}
+-
+-WtString sel_load_userdata(CtxHandler cHandle, const char* key, const char* defVal) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return defVal;
+-
+-    return ctx->stra_load_user_data(key, defVal);
+-}
+-
+-void sel_log_text(CtxHandler cHandle, WtUInt32 level, const char* message) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return;
+-
+-    switch (level) {
+-        case LOG_LEVEL_DEBUG:
+-            ctx->stra_log_debug(message);
+-            break;
+-        case LOG_LEVEL_INFO:
+-            ctx->stra_log_info(message);
+-            break;
+-        case LOG_LEVEL_WARN:
+-            ctx->stra_log_warn(message);
+-            break;
+-        case LOG_LEVEL_ERROR:
+-            ctx->stra_log_error(message);
+-            break;
+-        default:
+-            break;
+-    }
+-}
+-
+-double sel_get_price(const char* stdCode) { return getRunner().replayer().get_cur_price(stdCode); }
+-
+-WtUInt32 sel_get_date() { return getRunner().replayer().get_date(); }
+-
+-WtUInt32 sel_get_time() { return getRunner().replayer().get_min_time(); }
+-
+-void sel_get_all_position(CtxHandler cHandle, FuncGetPositionCallback cb) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) {
+-        cb(cHandle, "", 0, true);
+-        return;
+-    }
+-
+-    ctx->enum_position([cb, cHandle](const char* stdCode, double qty) { cb(cHandle, stdCode, qty, false); });
+-
+-    cb(cHandle, "", 0, true);
+-}
+-
+-double sel_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid, const char* openTag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position(stdCode, bOnlyValid, openTag);
+-}
+-
+-WtUInt32 sel_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt,
+-                      FuncGetBarsCallback cb) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-    try {
+-        WTSKlineSlice* kData = ctx->stra_get_bars(stdCode, period, barCnt);
+-        if (kData) {
+-            WtUInt32 reaCnt = (WtUInt32)kData->size();
+-
+-            for (uint32_t i = 0; i < kData->get_block_counts(); i++)
+-                cb(cHandle, stdCode, period, kData->get_block_addr(i), kData->get_block_size(i),
+-                   i == kData->get_block_counts() - 1);
+-
+-            kData->release();
+-            return reaCnt;
+-        } else {
+-            return 0;
+-        }
+-    } catch (...) {
+-        return 0;
+-    }
+-}
+-
+-void sel_set_position(CtxHandler cHandle, const char* stdCode, double qty, const char* userTag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return;
+-
+-    // 多因子引擎,限价和止价都无效
+-    ctx->stra_set_position(stdCode, qty, userTag);
+-}
+-
+-WtUInt32 sel_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-    try {
+-        WTSTickSlice* tData = ctx->stra_get_ticks(stdCode, tickCnt);
+-        if (tData) {
+-            uint32_t thisCnt = min(tickCnt, (WtUInt32)tData->size());
+-            if (thisCnt != 0)
+-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+-            else
+-                cb(cHandle, stdCode, NULL, 0, true);
+-            tData->release();
+-            return thisCnt;
+-        } else {
+-            return 0;
+-        }
+-    } catch (...) {
+-        return 0;
+-    }
+-}
+-
+-void sel_sub_ticks(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return;
+-
+-    ctx->stra_sub_ticks(stdCode);
+-}
+-
+-double sel_get_day_price(const char* stdCode, int flag) { return getRunner().replayer().get_day_price(stdCode, flag); }
+-
+-WtUInt32 sel_get_tdate() { return getRunner().replayer().get_trading_date(); }
+-
+-double sel_get_fund_data(CtxHandler cHandle, int flag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_fund_data(flag);
+-}
+-
+-double sel_get_position_profit(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position_profit(stdCode);
+-}
+-
+-WtUInt64 sel_get_detail_entertime(CtxHandler cHandle, const char* stdCode, const char* openTag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_entertime(stdCode, openTag);
+-}
+-
+-double sel_get_detail_cost(CtxHandler cHandle, const char* stdCode, const char* openTag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_cost(stdCode, openTag);
+-}
+-
+-double sel_get_detail_profit(CtxHandler cHandle, const char* stdCode, const char* openTag, int flag) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_detail_profit(stdCode, openTag, flag);
+-}
+-
+-double sel_get_position_avgpx(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_position_avgpx(stdCode);
+-}
+-
+-WtUInt64 sel_get_first_entertime(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_first_entertime(stdCode);
+-}
+-
+-WtUInt64 sel_get_last_entertime(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_entertime(stdCode);
+-}
+-
+-WtUInt64 sel_get_last_exittime(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_exittime(stdCode);
+-}
+-
+-double sel_get_last_enterprice(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_enterprice(stdCode);
+-}
+-
+-WtString sel_get_last_entertag(CtxHandler cHandle, const char* stdCode) {
+-    SelMocker* ctx = getRunner().sel_mocker();
+-    if (ctx == NULL) return 0;
+-
+-    return ctx->stra_get_last_entertag(stdCode);
+-}
+ 
+ #pragma endregion "SEL策略接口"
+ 
+diff --git a/tests/backtest/WtBtPorter/WtBtPorter.h b/tests/backtest/WtBtPorter/WtBtPorter.h
+index 9970e33..0c7ecc0 100644
+--- a/tests/backtest/WtBtPorter/WtBtPorter.h
++++ b/tests/backtest/WtBtPorter/WtBtPorter.h
+@@ -18,10 +18,7 @@ extern "C"
+ 	EXPORT_FLAG	void		register_evt_callback(FuncEventCallback cbEvt);
+ 
+ 	EXPORT_FLAG	void		register_cta_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc, 
+-		FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt, FuncStraCalcCallback cbCalcDone, FuncStraCondTriggerCallback cbCondTrigger = NULL);
+ 
+-	EXPORT_FLAG	void		register_sel_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc, 
+-		FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt, FuncStraCalcCallback cbCalcDone);
+ 
+ 	EXPORT_FLAG	void		register_hft_callbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
+ 		FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd, FuncHftEntrustCallback cbEntrust,
+@@ -47,7 +44,6 @@ extern "C"
+ 
+ 	EXPORT_FLAG	CtxHandler	init_hft_mocker(const char* name, bool hook = false);
+ 
+-	EXPORT_FLAG	CtxHandler	init_sel_mocker(const char* name, WtUInt32 date, WtUInt32 time, const char* period, const char* trdtpl = "CHINA", const char* session = "TRADING", int slippage = 0, bool bRatioSlp = false);
+ 
+ 	EXPORT_FLAG	void		run_backtest(bool bNeedDump, bool bAsync);
+ 
+@@ -173,116 +169,3 @@ extern "C"
+ #pragma endregion "CTA接口"
+ 
+ 	//////////////////////////////////////////////////////////////////////////
+-	//选股策略接口
+-#pragma  region "SEL接口"
+-	EXPORT_FLAG	double		sel_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid, const char* openTag);
+-
+-	EXPORT_FLAG	void		sel_set_position(CtxHandler cHandle, const char* stdCode, double qty, const char* uesrTag);
+-
+-	EXPORT_FLAG	double 		sel_get_price(const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_date();
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_time();
+-
+-	EXPORT_FLAG	WtUInt32	sel_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt,FuncGetBarsCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	sel_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt,FuncGetTicksCallback cb);
+-
+-	EXPORT_FLAG void		sel_get_all_position(CtxHandler cHandle, FuncGetPositionCallback cb);
+-
+-	EXPORT_FLAG	void		sel_log_text(CtxHandler cHandle, WtUInt32 level, const char* message);
+-
+-	EXPORT_FLAG	void		sel_save_userdata(CtxHandler cHandle, const char* key, const char* val);
+-
+-	EXPORT_FLAG	WtString	sel_load_userdata(CtxHandler cHandle, const char* key, const char* defVal);
+-
+-	EXPORT_FLAG	void		sel_sub_ticks(CtxHandler cHandle, const char* stdCode);
+-
+-	//By Wesley @ 2023.05.17
+-	//扩展SEL的接口，主要是和CTA接口做一个同步
+-	EXPORT_FLAG	double		sel_get_position_profit(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_detail_entertime(CtxHandler cHandle, const char* stdCode, const char* openTag);
+-
+-	EXPORT_FLAG	double		sel_get_detail_cost(CtxHandler cHandle, const char* stdCode, const char* openTag);
+-
+-	EXPORT_FLAG	double		sel_get_detail_profit(CtxHandler cHandle, const char* stdCode, const char* openTag, int flag);
+-
+-	EXPORT_FLAG	double		sel_get_position_avgpx(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double 		sel_get_day_price(const char* stdCode, int flag);
+-
+-	EXPORT_FLAG	double		sel_get_fund_data(CtxHandler cHandle, int flag);
+-
+-	EXPORT_FLAG	WtUInt32 	sel_get_tdate();
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_first_entertime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_last_entertime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt64	sel_get_last_exittime(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		sel_get_last_enterprice(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	WtString	sel_get_last_entertag(CtxHandler cHandle, const char* stdCode);
+-
+-#pragma endregion "SEL接口"
+-
+-	//////////////////////////////////////////////////////////////////////////
+-//HFT策略接口
+-#pragma  region "HFT接口"
+-
+-	EXPORT_FLAG	double		hft_get_position(CtxHandler cHandle, const char* stdCode, bool bOnlyValid);
+-
+-	EXPORT_FLAG	double		hft_get_position_profit(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		hft_get_position_avgpx(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double		hft_get_undone(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	double 		hft_get_price(const char* stdCode);
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_date();
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_time();
+-
+-	EXPORT_FLAG	WtUInt32 	hft_get_secs();
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_bars(CtxHandler cHandle, const char* stdCode, const char* period, WtUInt32 barCnt, FuncGetBarsCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_ticks(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTicksCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_ordque(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetOrdQueCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_orddtl(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetOrdDtlCallback cb);
+-
+-	EXPORT_FLAG	WtUInt32	hft_get_trans(CtxHandler cHandle, const char* stdCode, WtUInt32 tickCnt, FuncGetTransCallback cb);
+-
+-	EXPORT_FLAG	void		hft_log_text(CtxHandler cHandle, WtUInt32 level, const char* message);
+-
+-	EXPORT_FLAG	void		hft_sub_ticks(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_order_queue(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_order_detail(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	void		hft_sub_transaction(CtxHandler cHandle, const char* stdCode);
+-
+-	EXPORT_FLAG	bool		hft_cancel(CtxHandler cHandle, WtUInt32 localid);
+-
+-	EXPORT_FLAG	WtString	hft_cancel_all(CtxHandler cHandle, const char* stdCode, bool isBuy);
+-
+-	EXPORT_FLAG	WtString	hft_buy(CtxHandler cHandle, const char* stdCode, double price, double qty, const char* userTag, int flag);
+-
+-	EXPORT_FLAG	WtString	hft_sell(CtxHandler cHandle, const char* stdCode, double price, double qty, const char* userTag, int flag);
+-
+-	EXPORT_FLAG	void		hft_save_userdata(CtxHandler cHandle, const char* key, const char* val);
+-
+-	EXPORT_FLAG	WtString	hft_load_userdata(CtxHandler cHandle, const char* key, const char* defVal);
+-
+-	EXPORT_FLAG	void		hft_step(CtxHandler cHandle);
+-#pragma endregion "HFT接口"
+-#ifdef __cplusplus
+-}
+-#endif
+\ No newline at end of file
+diff --git a/tests/backtest/WtBtPorter/WtBtRunner.cpp b/tests/backtest/WtBtPorter/WtBtRunner.cpp
+index 789a254..4c79644 100644
+--- a/tests/backtest/WtBtPorter/WtBtRunner.cpp
++++ b/tests/backtest/WtBtPorter/WtBtRunner.cpp
+@@ -23,11 +23,9 @@
+ #include "../WtBtCore/WtHelper.h"
+ #include "ExpCtaMocker.h"
+ #include "ExpHftMocker.h"
+-#include "ExpSelMocker.h"
+ 
+ WtBtRunner::WtBtRunner()
+-    : _cta_mocker(NULL),
+-      _sel_mocker(NULL)
++    : _cta_mocker(NULL)
+ 
+       ,
+       _cb_cta_init(NULL),
+@@ -38,13 +36,7 @@ WtBtRunner::WtBtRunner()
+       _cb_cta_sessevt(NULL),
+       _cb_cta_cond_trigger(NULL)
+ 
+-      ,
+-      _cb_sel_init(NULL),
+-      _cb_sel_tick(NULL),
+-      _cb_sel_calc(NULL),
+-      _cb_sel_calc_done(NULL),
+-      _cb_sel_bar(NULL),
+-      _cb_sel_sessevt(NULL)
++      
+ 
+       ,
+       _cb_hft_init(NULL),
+@@ -193,19 +185,6 @@ void WtBtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
+     WTSLogger::info("Callbacks of CTA engine registration done");
+ }
+ 
+-void WtBtRunner::registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
+-                                      FuncStraCalcCallback cbCalc, FuncStraBarCallback cbBar,
+-                                      FuncSessionEvtCallback cbSessEvt, FuncStraCalcCallback cbCalcDone /* = NULL*/) {
+-    _cb_sel_init = cbInit;
+-    _cb_sel_tick = cbTick;
+-    _cb_sel_calc = cbCalc;
+-    _cb_sel_bar = cbBar;
+-    _cb_sel_sessevt = cbSessEvt;
+-
+-    _cb_sel_calc_done = cbCalcDone;
+-
+-    WTSLogger::info("Callbacks of SEL engine registration done");
+-}
+ 
+ void WtBtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
+                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
+@@ -260,20 +239,6 @@ uint32_t WtBtRunner::initHftMocker(const char* name, bool hook /* = false*/) {
+     return _hft_mocker->id();
+ }
+ 
+-uint32_t WtBtRunner::initSelMocker(const char* name, uint32_t date, uint32_t time, const char* period,
+-                                   const char* trdtpl /* = "CHINA" */, const char* session /* = "TRADING" */,
+-                                   int32_t slippage /* = 0 */, bool isRatioSlp /* = false */) {
+-    if (_sel_mocker) {
+-        delete _sel_mocker;
+-        _sel_mocker = NULL;
+-    }
+-
+-    _sel_mocker = new ExpSelMocker(&_replayer, name, slippage, isRatioSlp);
+-    _replayer.register_sink(_sel_mocker, name);
+-
+-    _replayer.register_task(_sel_mocker->id(), date, time, period, trdtpl, session);
+-    return _sel_mocker->id();
+-}
+ 
+ void WtBtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
+                             EngineType eType /*= ET_CTA*/) {
+@@ -284,9 +249,6 @@ void WtBtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period
+         case ET_HFT:
+             if (_cb_hft_bar) _cb_hft_bar(id, stdCode, period, newBar);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_bar) _cb_sel_bar(id, stdCode, period, newBar);
+-            break;
+         default:
+             break;
+     }
+@@ -297,9 +259,6 @@ void WtBtRunner::ctx_on_calc(uint32_t id, uint32_t curDate, uint32_t curTime, En
+         case ET_CTA:
+             if (_cb_cta_calc) _cb_cta_calc(id, curDate, curTime);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_calc) _cb_sel_calc(id, curDate, curTime);
+-            break;
+         default:
+             break;
+     }
+@@ -310,9 +269,6 @@ void WtBtRunner::ctx_on_calc_done(uint32_t id, uint32_t curDate, uint32_t curTim
+         case ET_CTA:
+             if (_cb_cta_calc_done) _cb_cta_calc_done(id, curDate, curTime);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_calc_done) _cb_sel_calc_done(id, curDate, curTime);
+-            break;
+         default:
+             break;
+     }
+@@ -326,9 +282,6 @@ void WtBtRunner::ctx_on_init(uint32_t id, EngineType eType /*= ET_CTA*/) {
+         case ET_HFT:
+             if (_cb_hft_init) _cb_hft_init(id);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_init) _cb_sel_init(id);
+-            break;
+         default:
+             break;
+     }
+@@ -354,9 +307,6 @@ void WtBtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
+         case ET_HFT:
+             if (_cb_hft_sessevt) _cb_hft_sessevt(id, curTDate, isBegin);
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_sessevt) _cb_sel_sessevt(id, curTDate, isBegin);
+-            break;
+         default:
+             break;
+     }
+@@ -370,9 +320,6 @@ void WtBtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newT
+         case ET_HFT:
+             if (_cb_hft_tick) _cb_hft_tick(id, stdCode, &newTick->getTickStruct());
+             break;
+-        case ET_SEL:
+-            if (_cb_sel_tick) _cb_sel_tick(id, stdCode, &newTick->getTickStruct());
+-            break;
+         default:
+             break;
+     }
+@@ -450,18 +397,7 @@ void WtBtRunner::config(const char* cfgFile, bool isFile /* = true */) {
+         _hft_mocker = new ExpHftMocker(&_replayer, name);
+         _hft_mocker->init_hft_factory(cfgMode);
+         _replayer.register_sink(_hft_mocker, name);
+-    } else if (strcmp(mode, "sel") == 0 && cfgMode) {
+-        const char* name = cfgMode->getCString("name");
+-        int32_t slippage = cfgMode->getInt32("slippage");
+-        _sel_mocker = new ExpSelMocker(&_replayer, name, slippage);
+-        _sel_mocker->init_sel_factory(cfgMode);
+-        _replayer.register_sink(_sel_mocker, name);
+-
+-        QTVariant* cfgTask = cfgMode->get("task");
+-        if (cfgTask)
+-            _replayer.register_task(_sel_mocker->id(), cfgTask->getUInt32("date"), cfgTask->getUInt32("time"),
+-                                    cfgTask->getCString("period"), cfgTask->getCString("trdtpl"),
+-                                    cfgTask->getCString("session"));
++
+     } else if (strcmp(mode, "exec") == 0 && cfgMode) {
+         const char* name = cfgMode->getCString("name");
+         _exec_mocker = new ExecMocker(&_replayer);
+diff --git a/tests/backtest/WtBtPorter/WtBtRunner.h b/tests/backtest/WtBtPorter/WtBtRunner.h
+index 9a176c7..18ae9dd 100644
+--- a/tests/backtest/WtBtPorter/WtBtRunner.h
++++ b/tests/backtest/WtBtPorter/WtBtRunner.h
+@@ -24,11 +24,9 @@ USING_NS_WTP;
+ 
+ typedef enum tagEngineType {
+     ET_CTA = 999,  // CTA引擎
+-    ET_HFT,        // 高频引擎
+-    ET_SEL         // 选股引擎
++    ET_HFT         // 高频引擎
+ } EngineType;
+ 
+-class SelMocker;
+ class CtaMocker;
+ class HftMocker;
+ class ExecMocker;
+@@ -60,9 +58,6 @@ class WtBtRunner : public IBtDataLoader {
+     void registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
+                               FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
+                               FuncStraCalcCallback cbCalcDone = NULL, FuncStraCondTriggerCallback cbCondTrigger = NULL);
+-    void registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
+-                              FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
+-                              FuncStraCalcCallback cbCalcDone = NULL);
+     void registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
+                               FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
+                               FuncHftEntrustCallback cbEntrust, FuncStraOrdDtlCallback cbOrdDtl,
+@@ -83,9 +78,6 @@ class WtBtRunner : public IBtDataLoader {
+     uint32_t initCtaMocker(const char* name, int32_t slippage = 0, bool hook = false, bool persistData = true,
+                            bool bIncremental = false, bool isRatioSlp = false);
+     uint32_t initHftMocker(const char* name, bool hook = false);
+-    uint32_t initSelMocker(const char* name, uint32_t date, uint32_t time, const char* period,
+-                           const char* trdtpl = "CHINA", const char* session = "TRADING", int32_t slippage = 0,
+-                           bool isRatioSlp = false);
+ 
+     bool initEvtNotifier(QTVariant* cfg);
+ 
+@@ -125,7 +117,6 @@ class WtBtRunner : public IBtDataLoader {
+     const char* get_raw_stdcode(const char* stdCode);
+ 
+     inline CtaMocker* cta_mocker() { return _cta_mocker; }
+-    inline SelMocker* sel_mocker() { return _sel_mocker; }
+     inline HftMocker* hft_mocker() { return _hft_mocker; }
+     inline HisDataReplayer& replayer() { return _replayer; }
+ 
+@@ -159,12 +150,6 @@ class WtBtRunner : public IBtDataLoader {
+     FuncStraBarCallback _cb_cta_bar;
+     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
+ 
+-    FuncStraInitCallback _cb_sel_init;
+-    FuncSessionEvtCallback _cb_sel_sessevt;
+-    FuncStraTickCallback _cb_sel_tick;
+-    FuncStraCalcCallback _cb_sel_calc;
+-    FuncStraCalcCallback _cb_sel_calc_done;
+-    FuncStraBarCallback _cb_sel_bar;
+ 
+     FuncStraInitCallback _cb_hft_init;
+     FuncSessionEvtCallback _cb_hft_sessevt;
+@@ -188,7 +173,6 @@ class WtBtRunner : public IBtDataLoader {
+     bool _loader_auto_trans;                 // 是否自动转储
+ 
+     CtaMocker* _cta_mocker;
+-    SelMocker* _sel_mocker;
+     ExecMocker* _exec_mocker;
+     HftMocker* _hft_mocker;
+     HisDataReplayer _replayer;
+diff --git a/tests/backtest/WtBtRunner/WtBtRunner.cpp b/tests/backtest/WtBtRunner/WtBtRunner.cpp
+index 48f1f68..7ea41e4 100644
+--- a/tests/backtest/WtBtRunner/WtBtRunner.cpp
++++ b/tests/backtest/WtBtRunner/WtBtRunner.cpp
+@@ -19,7 +19,6 @@
+ #include "../WtBtCore/ExecMocker.h"
+ #include "../WtBtCore/HftMocker.h"
+ #include "../WtBtCore/HisDataReplayer.h"
+-#include "../WtBtCore/SelMocker.h"
+ #include "../WtBtCore/UftMocker.h"
+ #include "../WtBtCore/WtHelper.h"
+ 
+@@ -80,15 +79,7 @@ int main(int argc, char* argv[]) {
+         mocker->init_hft_factory(cfg->get("hft"));
+         const char* stra_id = cfg->get("hft")->get("strategy")->getCString("id");
+         replayer.register_sink(mocker, stra_id);
+-    } else if (strcmp(mode, "sel") == 0) {
+-        SelMocker* mocker = new SelMocker(&replayer, "sel", slippage);
+-        mocker->init_sel_factory(cfg->get("sel"));
+-        const char* stra_id = cfg->get("sel")->get("strategy")->getCString("id");
+-        replayer.register_sink(mocker, stra_id);
+ 
+-        replayer.register_task(mocker->id(), cfg->get("sel")->get("task")->getUInt32("date"),
+-                               cfg->get("sel")->get("task")->getUInt32("time"),
+-                               cfg->get("sel")->get("task")->getCString("period"));
+     } else if (strcmp(mode, "exec") == 0) {
+         ExecMocker* mocker = new ExecMocker(&replayer);
+         mocker->init(cfg->get("exec"));

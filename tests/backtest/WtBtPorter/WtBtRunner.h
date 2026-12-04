@@ -24,11 +24,9 @@ USING_NS_WTP;
 
 typedef enum tagEngineType {
     ET_CTA = 999,  // CTA引擎
-    ET_HFT,        // 高频引擎
-    ET_SEL         // 选股引擎
+    ET_HFT         // 高频引擎
 } EngineType;
 
-class SelMocker;
 class CtaMocker;
 class HftMocker;
 class ExecMocker;
@@ -60,9 +58,6 @@ class WtBtRunner : public IBtDataLoader {
     void registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
                               FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
                               FuncStraCalcCallback cbCalcDone = NULL, FuncStraCondTriggerCallback cbCondTrigger = NULL);
-    void registerSelCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraCalcCallback cbCalc,
-                              FuncStraBarCallback cbBar, FuncSessionEvtCallback cbSessEvt,
-                              FuncStraCalcCallback cbCalcDone = NULL);
     void registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick, FuncStraBarCallback cbBar,
                               FuncHftChannelCallback cbChnl, FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
                               FuncHftEntrustCallback cbEntrust, FuncStraOrdDtlCallback cbOrdDtl,
@@ -83,9 +78,6 @@ class WtBtRunner : public IBtDataLoader {
     uint32_t initCtaMocker(const char* name, int32_t slippage = 0, bool hook = false, bool persistData = true,
                            bool bIncremental = false, bool isRatioSlp = false);
     uint32_t initHftMocker(const char* name, bool hook = false);
-    uint32_t initSelMocker(const char* name, uint32_t date, uint32_t time, const char* period,
-                           const char* trdtpl = "CHINA", const char* session = "TRADING", int32_t slippage = 0,
-                           bool isRatioSlp = false);
 
     bool initEvtNotifier(QTVariant* cfg);
 
@@ -125,7 +117,6 @@ class WtBtRunner : public IBtDataLoader {
     const char* get_raw_stdcode(const char* stdCode);
 
     inline CtaMocker* cta_mocker() { return _cta_mocker; }
-    inline SelMocker* sel_mocker() { return _sel_mocker; }
     inline HftMocker* hft_mocker() { return _hft_mocker; }
     inline HisDataReplayer& replayer() { return _replayer; }
 
@@ -159,12 +150,6 @@ class WtBtRunner : public IBtDataLoader {
     FuncStraBarCallback _cb_cta_bar;
     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
 
-    FuncStraInitCallback _cb_sel_init;
-    FuncSessionEvtCallback _cb_sel_sessevt;
-    FuncStraTickCallback _cb_sel_tick;
-    FuncStraCalcCallback _cb_sel_calc;
-    FuncStraCalcCallback _cb_sel_calc_done;
-    FuncStraBarCallback _cb_sel_bar;
 
     FuncStraInitCallback _cb_hft_init;
     FuncSessionEvtCallback _cb_hft_sessevt;
@@ -188,7 +173,6 @@ class WtBtRunner : public IBtDataLoader {
     bool _loader_auto_trans;                 // 是否自动转储
 
     CtaMocker* _cta_mocker;
-    SelMocker* _sel_mocker;
     ExecMocker* _exec_mocker;
     HftMocker* _hft_mocker;
     HisDataReplayer _replayer;
