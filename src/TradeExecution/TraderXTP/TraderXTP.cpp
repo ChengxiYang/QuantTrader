@@ -713,7 +713,7 @@ int TraderXTP::orderInsert(WTSEntrust* entrust) {
     extractEntrustID(entrust->getEntrustID(), orderref);
     req.order_client_id = orderref;
     strcpy(req.ticker, entrust->getCode());
-    req.market = wt_stricmp(entrust->getExchg(), "SSE") == 0 ? XTP_MKT_SH_A : XTP_MKT_SZ_A;
+    req.market = qt_stricmp(entrust->getExchg(), "SSE") == 0 ? XTP_MKT_SH_A : XTP_MKT_SZ_A;
     req.price = entrust->getPrice();
     req.quantity = (int64_t)entrust->getVolume();
     req.price_type = XTP_PRICE_LIMIT;

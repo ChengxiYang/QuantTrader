@@ -9,11 +9,11 @@
  */
 #include "ActionPolicyMgr.h"
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/WTSVariant.hpp"
 
-#include "Common/Tools/WTSLogger.h"
 #include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 USING_NS_WTP;
 
@@ -40,13 +40,13 @@ bool ActionPolicyMgr::init(const char* filename) {
                 uint32_t uLimit = vObj->getUInt32("limit");
                 uint32_t uLimitS = vObj->getUInt32("limit_s");
                 uint32_t uLimitL = vObj->getUInt32("limit_l");
-                if (wt_stricmp(action, "open") == 0)
+                if (qt_stricmp(action, "open") == 0)
                     aRule._atype = AT_Open;
-                else if (wt_stricmp(action, "close") == 0)
+                else if (qt_stricmp(action, "close") == 0)
                     aRule._atype = AT_Close;
-                else if (wt_stricmp(action, "closetoday") == 0)
+                else if (qt_stricmp(action, "closetoday") == 0)
                     aRule._atype = AT_CloseToday;
-                else if (wt_stricmp(action, "closeyestoday") == 0)
+                else if (qt_stricmp(action, "closeyestoday") == 0)
                     aRule._atype = AT_CloseYestoday;
                 else {
                     WTSLogger::error("Loading action policy failed: unrecognized type {}", action);

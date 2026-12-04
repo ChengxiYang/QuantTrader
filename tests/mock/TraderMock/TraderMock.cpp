@@ -77,9 +77,9 @@ bool TraderMock::init(QTVariant* params) {
         }
 
         std::string modeStr = params->getString("fill_mode");
-        if (wt_stricmp(modeStr.c_str(), "delayed") == 0) {
+        if (qt_stricmp(modeStr.c_str(), "delayed") == 0) {
             _fill_mode = FillMode::Delayed;
-        } else if (wt_stricmp(modeStr.c_str(), "partial") == 0) {
+        } else if (qt_stricmp(modeStr.c_str(), "partial") == 0) {
             _fill_mode = FillMode::Partial;
         } else {
             _fill_mode = FillMode::Instant;
@@ -180,7 +180,7 @@ bool TraderMock::makeEntrustID(char* buffer, int length) {
     if (buffer == NULL || length <= 0) return false;
     uint64_t seq = _entrust_seq.fetch_add(1);
     std::string id = fmt::format("MOCK_E_{:08d}", seq);
-    wt_strcpy(buffer, id.c_str(), std::min<std::size_t>(id.size(), static_cast<std::size_t>(length - 1)));
+    qt_strcpy(buffer, id.c_str(), std::min<std::size_t>(id.size(), static_cast<std::size_t>(length - 1)));
     return true;
 }
 

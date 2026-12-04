@@ -239,7 +239,7 @@ class QTVariant : public QTObject {
 
     inline bool asBoolean() const {
         if (_value._string) {
-            return wt_stricmp(_value._string->c_str(), "true") == 0 || wt_stricmp(_value._string->c_str(), "yes") == 0;
+            return qt_stricmp(_value._string->c_str(), "true") == 0 || qt_stricmp(_value._string->c_str(), "yes") == 0;
         }
 
         return false;

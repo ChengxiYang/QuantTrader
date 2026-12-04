@@ -434,7 +434,7 @@ uint32_t TraderAdapter::doEntrust(WTSEntrust* entrust) {
 
     uint32_t localid = makeLocalOrderID();
     char* usertag = entrust->getUserTag();
-    wt_strcpy(usertag, _order_pattern.c_str(), _order_pattern.size());
+    qt_strcpy(usertag, _order_pattern.c_str(), _order_pattern.size());
     usertag[_order_pattern.size()] = '.';
     fmtutil::format_to(usertag + _order_pattern.size() + 1, "{}", localid);
 

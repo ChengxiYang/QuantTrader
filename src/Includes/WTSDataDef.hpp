@@ -191,7 +191,7 @@ class WTSKlineSlice : public QTObject {
     static WTSKlineSlice* create(const char* code, QTKlinePeriod period, uint32_t times, WTSBarStruct* bars = NULL,
                                  int32_t count = 0) {
         WTSKlineSlice* pRet = new WTSKlineSlice;
-        wt_strcpy(pRet->_code, code);
+        qt_strcpy(pRet->_code, code);
         pRet->_period = period;
         pRet->_times = times;
         if (bars) pRet->_blocks.emplace_back(BarBlock(bars, count));
@@ -304,7 +304,7 @@ class WTSKlineSlice : public QTObject {
      *	返回K线对象的合约代码
      */
     inline const char* code() const { return _code; }
-    inline void setCode(const char* code) { wt_strcpy(_code, code); }
+    inline void setCode(const char* code) { qt_strcpy(_code, code); }
 
     /*
      *	将指定范围内的某个特定字段的数据全部抓取出来
@@ -400,7 +400,7 @@ class WTSKlineData : public QTObject {
     static WTSKlineData* create(const char* code, uint32_t size) {
         WTSKlineData* pRet = new WTSKlineData;
         pRet->m_vecBarData.resize(size);
-        wt_strcpy(pRet->m_strCode, code);
+        qt_strcpy(pRet->m_strCode, code);
 
         return pRet;
     }
@@ -480,7 +480,7 @@ class WTSKlineData : public QTObject {
      *	返回K线对象的合约代码
      */
     inline const char* code() const { return m_strCode; }
-    inline void setCode(const char* code) { wt_strcpy(m_strCode, code); }
+    inline void setCode(const char* code) { qt_strcpy(m_strCode, code); }
 
     /*
      *	读取指定位置的开盘价
@@ -882,7 +882,7 @@ class WTSOrdQueData : public QTObject {
    public:
     static inline WTSOrdQueData* create(const char* code) {
         WTSOrdQueData* pRet = new WTSOrdQueData;
-        wt_strcpy(pRet->m_oqStruct.code, code);
+        qt_strcpy(pRet->m_oqStruct.code, code);
         return pRet;
     }
 
@@ -901,7 +901,7 @@ class WTSOrdQueData : public QTObject {
     inline uint32_t actiondate() const { return m_oqStruct.action_date; }
     inline uint32_t actiontime() const { return m_oqStruct.action_time; }
 
-    inline void setCode(const char* code) { wt_strcpy(m_oqStruct.code, code); }
+    inline void setCode(const char* code) { qt_strcpy(m_oqStruct.code, code); }
 
     inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
@@ -915,7 +915,7 @@ class WTSOrdDtlData : public QTObject {
    public:
     static inline WTSOrdDtlData* create(const char* code) {
         WTSOrdDtlData* pRet = new WTSOrdDtlData;
-        wt_strcpy(pRet->m_odStruct.code, code);
+        qt_strcpy(pRet->m_odStruct.code, code);
         return pRet;
     }
 
@@ -934,7 +934,7 @@ class WTSOrdDtlData : public QTObject {
     inline uint32_t actiondate() const { return m_odStruct.action_date; }
     inline uint32_t actiontime() const { return m_odStruct.action_time; }
 
-    inline void setCode(const char* code) { wt_strcpy(m_odStruct.code, code); }
+    inline void setCode(const char* code) { qt_strcpy(m_odStruct.code, code); }
 
     inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
@@ -948,7 +948,7 @@ class WTSTransData : public QTObject {
    public:
     static inline WTSTransData* create(const char* code) {
         WTSTransData* pRet = new WTSTransData;
-        wt_strcpy(pRet->m_tsStruct.code, code);
+        qt_strcpy(pRet->m_tsStruct.code, code);
         return pRet;
     }
 
@@ -967,7 +967,7 @@ class WTSTransData : public QTObject {
 
     inline WTSTransStruct& getTransStruct() { return m_tsStruct; }
 
-    inline void setCode(const char* code) { wt_strcpy(m_tsStruct.code, code); }
+    inline void setCode(const char* code) { qt_strcpy(m_tsStruct.code, code); }
 
     inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
@@ -1001,7 +1001,7 @@ class WTSHisTickData : public QTObject {
     static inline WTSHisTickData* create(const char* stdCode, unsigned int nSize = 0, bool bValidOnly = false,
                                          double factor = 1.0) {
         WTSHisTickData* pRet = new WTSHisTickData;
-        wt_strcpy(pRet->m_strCode, stdCode);
+        qt_strcpy(pRet->m_strCode, stdCode);
         pRet->m_ayTicks.resize(nSize);
         pRet->m_bValidOnly = bValidOnly;
         pRet->m_dFactor = factor;
@@ -1017,7 +1017,7 @@ class WTSHisTickData : public QTObject {
      */
     static inline WTSHisTickData* create(const char* stdCode, bool bValidOnly = false, double factor = 1.0) {
         WTSHisTickData* pRet = new WTSHisTickData;
-        wt_strcpy(pRet->m_strCode, stdCode);
+        qt_strcpy(pRet->m_strCode, stdCode);
         pRet->m_bValidOnly = bValidOnly;
         pRet->m_dFactor = factor;
 
@@ -1087,7 +1087,7 @@ class WTSTickSlice : public QTObject {
         //	return NULL;
 
         WTSTickSlice* slice = new WTSTickSlice();
-        wt_strcpy(slice->_code, code);
+        qt_strcpy(slice->_code, code);
         if (ticks != NULL) {
             slice->_blocks.emplace_back(TickBlock(ticks, count));
             slice->_count = count;
@@ -1173,7 +1173,7 @@ class WTSOrdDtlSlice : public QTObject {
         if (count == 0 || firstItem == NULL) return NULL;
 
         WTSOrdDtlSlice* slice = new WTSOrdDtlSlice();
-        wt_strcpy(slice->m_strCode, code);
+        qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
 
@@ -1218,7 +1218,7 @@ class WTSOrdQueSlice : public QTObject {
         if (count == 0 || firstItem == NULL) return NULL;
 
         WTSOrdQueSlice* slice = new WTSOrdQueSlice();
-        wt_strcpy(slice->m_strCode, code);
+        qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
 
@@ -1263,7 +1263,7 @@ class WTSTransSlice : public QTObject {
         if (count == 0 || firstItem == NULL) return NULL;
 
         WTSTransSlice* slice = new WTSTransSlice();
-        wt_strcpy(slice->m_strCode, code);
+        qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
 

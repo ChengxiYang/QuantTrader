@@ -338,15 +338,15 @@ bool HisDataReplayer::loadStkAdjFactorsFromFile(const char* adjfile) {
 void HisDataReplayer::register_task(uint32_t taskid, uint32_t date, uint32_t time, const char* period,
                                     const char* trdtpl /* = "CHINA" */, const char* session /* = "TRADING" */) {
     TaskPeriodType ptype;
-    if (wt_stricmp(period, "d") == 0)
+    if (qt_stricmp(period, "d") == 0)
         ptype = TPT_Daily;
-    else if (wt_stricmp(period, "w") == 0)
+    else if (qt_stricmp(period, "w") == 0)
         ptype = TPT_Weekly;
-    else if (wt_stricmp(period, "m") == 0)
+    else if (qt_stricmp(period, "m") == 0)
         ptype = TPT_Monthly;
-    else if (wt_stricmp(period, "y") == 0)
+    else if (qt_stricmp(period, "y") == 0)
         ptype = TPT_Yearly;
-    else if (wt_stricmp(period, "min") == 0)
+    else if (qt_stricmp(period, "min") == 0)
         ptype = TPT_Minute;
     else
         ptype = TPT_None;

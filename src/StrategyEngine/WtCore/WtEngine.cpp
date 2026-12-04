@@ -192,8 +192,8 @@ void QtEngine::update_fund_dynprofit() {
 
 void QtEngine::writeRiskLog(const char* message) {
     static thread_local char szBuf[2048] = {0};
-    auto len = wt_strcpy(szBuf, "[RiskControl] ");
-    wt_strcpy(szBuf + len, message);
+    auto len = qt_strcpy(szBuf, "[RiskControl] ");
+    qt_strcpy(szBuf + len, message);
     WTSLogger::log_raw_by_cat("risk", LL_INFO, szBuf);
 }
 

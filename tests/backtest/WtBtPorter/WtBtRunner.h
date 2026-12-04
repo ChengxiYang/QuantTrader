@@ -95,11 +95,11 @@ class WtBtRunner : public IBtDataLoader {
     void hft_on_transaction(uint32_t id, const char* stdCode, WTSTransData* newTranns);
 
     void hft_on_channel_ready(uint32_t cHandle, const char* trader);
-    void hft_on_order(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool isBuy, double totalQty,
+    void hft_on_order(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool isBuy, double totalQty,
                       double leftQty, double price, bool isCanceled, const char* userTag);
-    void hft_on_trade(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool isBuy, double vol, double price,
+    void hft_on_trade(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool isBuy, double vol, double price,
                       const char* userTag);
-    void hft_on_entrust(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool bSuccess, const char* message,
+    void hft_on_entrust(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool bSuccess, const char* message,
                         const char* userTag);
 
     void init(const char* logProfile = "", bool isFile = true, const char* outDir = "./outputs_bt");
@@ -108,7 +108,7 @@ class WtBtRunner : public IBtDataLoader {
     void release();
     void stop();
 
-    void set_time_range(WtUInt64 stime, WtUInt64 etime);
+    void set_time_range(QtUInt64 stime, QtUInt64 etime);
 
     void enable_tick(bool bEnabled = true);
 

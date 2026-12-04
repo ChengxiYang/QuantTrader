@@ -2,11 +2,11 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
+#include "Includes/WTSVariant.hpp"
 
-#include "Common/Tools/WTSLogger.h"
 #include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "EventNotifier.h"
 
@@ -46,9 +46,9 @@ void WtFilterMgr::load_filters(const char* fileName) {
             QTVariant* cfgItem = filterStra->get(key.c_str());
             const char* action = cfgItem->getCString("action");
             FilterAction fAct = FA_None;
-            if (wt_stricmp(action, "ignore") == 0)
+            if (qt_stricmp(action, "ignore") == 0)
                 fAct = FA_Ignore;
-            else if (wt_stricmp(action, "redirect") == 0)
+            else if (qt_stricmp(action, "redirect") == 0)
                 fAct = FA_Redirect;
 
             if (fAct == FA_None) {
@@ -73,9 +73,9 @@ void WtFilterMgr::load_filters(const char* fileName) {
             QTVariant* cfgItem = filterCodes->get(stdCode.c_str());
             const char* action = cfgItem->getCString("action");
             FilterAction fAct = FA_None;
-            if (wt_stricmp(action, "ignore") == 0)
+            if (qt_stricmp(action, "ignore") == 0)
                 fAct = FA_Ignore;
-            else if (wt_stricmp(action, "redirect") == 0)
+            else if (qt_stricmp(action, "redirect") == 0)
                 fAct = FA_Redirect;
 
             if (fAct == FA_None) {

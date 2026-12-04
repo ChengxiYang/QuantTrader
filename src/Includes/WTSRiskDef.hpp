@@ -57,7 +57,7 @@ class WTSTradeStateInfo : public QTObject {
    public:
     static WTSTradeStateInfo* create(const char* code) {
         WTSTradeStateInfo* pRet = new WTSTradeStateInfo();
-        wt_strcpy(pRet->_trd_stat_info._code, code);
+        qt_strcpy(pRet->_trd_stat_info._code, code);
 
         return pRet;
     }

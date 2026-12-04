@@ -19,13 +19,14 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Common/SysUtils/WTSCfgLoader.h"
-
-#include "Includes/ILogHandler.h"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
+#include "Includes/ILogHandler.h"
+#include "Includes/WTSVariant.hpp"
+
+#include "Common/SysUtils/WTSCfgLoader.h"
+
 #include "WTSLogger.h"
 
 #include <spdlog/async.h>
@@ -47,15 +48,15 @@ thread_local char WTSLogger::m_buffer[];
 std::set<std::string> WTSLogger::m_setDynLoggers;
 
 inline spdlog::level::level_enum str_to_level(const char* slvl) {
-    if (wt_stricmp(slvl, "debug") == 0) {
+    if (qt_stricmp(slvl, "debug") == 0) {
         return spdlog::level::debug;
-    } else if (wt_stricmp(slvl, "info") == 0) {
+    } else if (qt_stricmp(slvl, "info") == 0) {
         return spdlog::level::info;
-    } else if (wt_stricmp(slvl, "warn") == 0) {
+    } else if (qt_stricmp(slvl, "warn") == 0) {
         return spdlog::level::warn;
-    } else if (wt_stricmp(slvl, "error") == 0) {
+    } else if (qt_stricmp(slvl, "error") == 0) {
         return spdlog::level::err;
-    } else if (wt_stricmp(slvl, "fatal") == 0) {
+    } else if (qt_stricmp(slvl, "fatal") == 0) {
         return spdlog::level::critical;
     } else {
         return spdlog::level::off;
@@ -63,15 +64,15 @@ inline spdlog::level::level_enum str_to_level(const char* slvl) {
 }
 
 inline QTLogLevel str_to_ll(const char* slvl) {
-    if (wt_stricmp(slvl, "debug") == 0) {
+    if (qt_stricmp(slvl, "debug") == 0) {
         return LL_DEBUG;
-    } else if (wt_stricmp(slvl, "info") == 0) {
+    } else if (qt_stricmp(slvl, "info") == 0) {
         return LL_INFO;
-    } else if (wt_stricmp(slvl, "warn") == 0) {
+    } else if (qt_stricmp(slvl, "warn") == 0) {
         return LL_WARN;
-    } else if (wt_stricmp(slvl, "error") == 0) {
+    } else if (qt_stricmp(slvl, "error") == 0) {
         return LL_ERROR;
-    } else if (wt_stricmp(slvl, "fatal") == 0) {
+    } else if (qt_stricmp(slvl, "fatal") == 0) {
         return LL_FATAL;
     } else {
         return LL_NONE;

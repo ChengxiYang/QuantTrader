@@ -9,11 +9,11 @@
  */
 #include "WtArbiExecuter.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/decimal.h"
 #include "Includes/IDataManager.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/decimal.h"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -91,7 +91,7 @@ bool WtArbiExecuter::init(QTVariant* params) {
             CodeGroupPtr& gpInfo = _groups[gpname];
             if (gpInfo == NULL) {
                 gpInfo.reset(new CodeGroup);
-                wt_strcpy(gpInfo->_name, gpname.c_str(), gpname.size());
+                qt_strcpy(gpInfo->_name, gpname.c_str(), gpname.size());
             }
 
             QTVariant* cfgGrp = cfgGroups->get(gpname.c_str());

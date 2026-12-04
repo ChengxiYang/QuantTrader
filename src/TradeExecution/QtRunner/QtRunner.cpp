@@ -1,16 +1,17 @@
 ﻿#include "QtRunner.h"
 
+#include "Common/Base/StrUtil.hpp"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/StrUtil.hpp"
+
+#include "Common/SysUtils/SignalHook.hpp"
+#include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "../../StrategyEngine/WtCore/WtDiffExecuter.h"
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
-#include "Common/Tools/WTSLogger.h"
-#include "Common/SysUtils/SignalHook.hpp"
-#include "Common/SysUtils/WTSCfgLoader.h"
 
 const char* getBinDir() {
     static std::string basePath;
@@ -275,9 +276,9 @@ bool QtRunner::initEngine() {
 
     const char* name = cfg->getCString("name");
 
-    if (strlen(name) == 0 || wt_stricmp(name, "cta") == 0) {
+    if (strlen(name) == 0 || qt_stricmp(name, "cta") == 0) {
         _is_hft = false;
-    } else  // if (wt_stricmp(name, "hft") == 0)
+    } else  // if (qt_stricmp(name, "hft") == 0)
     {
         _is_hft = true;
     }

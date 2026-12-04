@@ -93,7 +93,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
 
         _NotifyItem(const char* code, char period, uint32_t times, WTSBarStruct* newBar)
             : _times(times), _newBar(newBar) {
-            wt_strcpy(_code, code);
+            qt_strcpy(_code, code);
             _period[0] = period;
         }
     } NotifyItem;

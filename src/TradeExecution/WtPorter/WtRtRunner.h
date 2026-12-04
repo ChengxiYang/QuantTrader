@@ -159,11 +159,11 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     void hft_on_channel_ready(uint32_t cHandle, const char* trader);
     void hft_on_channel_lost(uint32_t cHandle, const char* trader);
-    void hft_on_order(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool isBuy, double totalQty,
+    void hft_on_order(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool isBuy, double totalQty,
                       double leftQty, double price, bool isCanceled, const char* userTag);
-    void hft_on_trade(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool isBuy, double vol, double price,
+    void hft_on_trade(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool isBuy, double vol, double price,
                       const char* userTag);
-    void hft_on_entrust(uint32_t cHandle, WtUInt32 localid, const char* stdCode, bool bSuccess, const char* message,
+    void hft_on_entrust(uint32_t cHandle, QtUInt32 localid, const char* stdCode, bool bSuccess, const char* message,
                         const char* userTag);
     void hft_on_position(uint32_t cHandle, const char* stdCode, bool isLong, double prevol, double preavail,
                          double newvol, double newavail);

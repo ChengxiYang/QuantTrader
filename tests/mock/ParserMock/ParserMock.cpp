@@ -21,6 +21,7 @@
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
+
 #include "MarketData/WtDataStorage/DataDefine.h"
 
 template <typename... Args>
@@ -65,9 +66,9 @@ bool ParserMock::init(QTVariant* config) {
     if (config == NULL) return true;
 
     std::string modeStr = config->getString("mode");
-    if (wt_stricmp(modeStr.c_str(), "csv") == 0) {
+    if (qt_stricmp(modeStr.c_str(), "csv") == 0) {
         _mode = MockMode::Csv;
-    } else if (wt_stricmp(modeStr.c_str(), "binary") == 0 || wt_stricmp(modeStr.c_str(), "bin") == 0) {
+    } else if (qt_stricmp(modeStr.c_str(), "binary") == 0 || qt_stricmp(modeStr.c_str(), "bin") == 0) {
         _mode = MockMode::Binary;
     } else {
         _mode = MockMode::Synthetic;
@@ -322,8 +323,8 @@ void ParserMock::runSyntheticLoop() {
         return;
     }
 
-    write_parser_log(_sink, LL_INFO, "[ParserMock] Synthetic feed started for {} symbols, interval={}ms",
-                     states.size(), _interval_ms);
+    write_parser_log(_sink, LL_INFO, "[ParserMock] Synthetic feed started for {} symbols, interval={}ms", states.size(),
+                     _interval_ms);
 
     std::mt19937 rng(_seed);
     std::normal_distribution<double> stepDist(0.0, _volatility);
@@ -359,8 +360,8 @@ void ParserMock::runSyntheticLoop() {
             st.total_turnover += turnover;
 
             WTSTickStruct ts;
-            wt_strcpy(ts.exchg, st.exchg.c_str());
-            wt_strcpy(ts.code, st.code.c_str());
+            qt_strcpy(ts.exchg, st.exchg.c_str());
+            qt_strcpy(ts.code, st.code.c_str());
             ts.price = st.last_price;
             ts.open = st.open;
             ts.high = st.high;
@@ -411,8 +412,8 @@ bool ParserMock::loadCsvTicks(const std::string& filepath, std::vector<WTSTickSt
         if (cols.size() < 6) continue;
 
         // Skip header row automatically
-        if (lineNo == 1 && (wt_stricmp(StrUtil::trim(cols[0].c_str()).c_str(), "exchg") == 0 ||
-                            wt_stricmp(StrUtil::trim(cols[0].c_str()).c_str(), "exchange") == 0)) {
+        if (lineNo == 1 && (qt_stricmp(StrUtil::trim(cols[0].c_str()).c_str(), "exchg") == 0 ||
+                            qt_stricmp(StrUtil::trim(cols[0].c_str()).c_str(), "exchange") == 0)) {
             continue;
         }
 
@@ -432,8 +433,8 @@ bool ParserMock::loadCsvTicks(const std::string& filepath, std::vector<WTSTickSt
         WTSTickStruct ts;
         std::string exchg = StrUtil::trim(cols[0].c_str());
         std::string code = StrUtil::trim(cols[1].c_str());
-        wt_strcpy(ts.exchg, exchg.c_str());
-        wt_strcpy(ts.code, code.c_str());
+        qt_strcpy(ts.exchg, exchg.c_str());
+        qt_strcpy(ts.code, code.c_str());
 
         ts.action_date = getUInt(2, 0);
         ts.action_time = getUInt(3, 0);

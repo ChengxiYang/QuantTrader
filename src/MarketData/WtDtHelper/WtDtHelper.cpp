@@ -128,7 +128,7 @@ uint32_t strToDate(const char* strDate) {
     return strtoul(ss.str().c_str(), NULL, 10);
 }
 
-void dump_bars(WtString binFolder, WtString csvFolder, WtString strFilter /* = "" */,
+void dump_bars(QtString binFolder, QtString csvFolder, QtString strFilter /* = "" */,
                FuncLogCallback cbLogger /* = NULL */) {
     std::string srcFolder = StrUtil::standardisePath(binFolder);
     if (!BoostFile::exists(srcFolder.c_str())) {
@@ -206,7 +206,7 @@ void dump_bars(WtString binFolder, WtString csvFolder, WtString strFilter /* = "
     if (cbLogger) cbLogger(StrUtil::printf("目录%s全部导出完成...", binFolder).c_str());
 }
 
-void dump_ticks(WtString binFolder, WtString csvFolder, WtString strFilter /* = "" */,
+void dump_ticks(QtString binFolder, QtString csvFolder, QtString strFilter /* = "" */,
                 FuncLogCallback cbLogger /* = NULL */) {
     std::string srcFolder = StrUtil::standardisePath(binFolder);
     if (!BoostFile::exists(srcFolder.c_str())) {
@@ -286,15 +286,15 @@ void dump_ticks(WtString binFolder, WtString csvFolder, WtString strFilter /* = 
     if (cbLogger) cbLogger(StrUtil::printf("目录%s全部导出完成...", binFolder).c_str());
 }
 
-void trans_csv_bars(WtString csvFolder, WtString binFolder, WtString period, FuncLogCallback cbLogger /* = NULL */) {
+void trans_csv_bars(QtString csvFolder, QtString binFolder, QtString period, FuncLogCallback cbLogger /* = NULL */) {
     if (!BoostFile::exists(csvFolder)) return;
 
     if (!BoostFile::exists(binFolder)) BoostFile::create_directories(binFolder);
 
     QTKlinePeriod kp = KP_DAY;
-    if (wt_stricmp(period, "m1") == 0)
+    if (qt_stricmp(period, "m1") == 0)
         kp = KP_Minute1;
-    else if (wt_stricmp(period, "m5") == 0)
+    else if (qt_stricmp(period, "m5") == 0)
         kp = KP_Minute5;
     else
         kp = KP_DAY;
@@ -375,7 +375,7 @@ void trans_csv_bars(WtString csvFolder, WtString binFolder, WtString period, Fun
     }
 }
 
-// bool trans_bars(WtString barFile, FuncGetBarItem getter, int count, WtString period, FuncLogCallback cbLogger /* =
+// bool trans_bars(QtString barFile, FuncGetBarItem getter, int count, QtString period, FuncLogCallback cbLogger /* =
 // NULL */)
 //{
 //	if (count == 0)
@@ -386,11 +386,11 @@ void trans_csv_bars(WtString csvFolder, WtString binFolder, WtString period, Fun
 //	}
 //
 //	BlockType bType = BT_HIS_Day;
-//	if (wt_stricmp(period, "m1") == 0)
+//	if (qt_stricmp(period, "m1") == 0)
 //		bType = BT_HIS_Minute1;
-//	else if (wt_stricmp(period, "m5") == 0)
+//	else if (qt_stricmp(period, "m5") == 0)
 //		bType = BT_HIS_Minute5;
-//	else if(wt_stricmp(period, "d") == 0)
+//	else if(qt_stricmp(period, "d") == 0)
 //		bType = BT_HIS_Day;
 //	else
 //	{
@@ -442,7 +442,7 @@ void trans_csv_bars(WtString csvFolder, WtString binFolder, WtString period, Fun
 //	return true;
 // }
 //
-// bool trans_ticks(WtString tickFile, FuncGetTickItem getter, int count, FuncLogCallback cbLogger/* = NULL*/)
+// bool trans_ticks(QtString tickFile, FuncGetTickItem getter, int count, FuncLogCallback cbLogger/* = NULL*/)
 //{
 //	if (count == 0)
 //	{
@@ -495,7 +495,7 @@ void trans_csv_bars(WtString csvFolder, WtString binFolder, WtString period, Fun
 //	return true;
 // }
 
-WtUInt32 read_dsb_ticks(WtString tickFile, FuncGetTicksCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dsb_ticks(QtString tickFile, FuncGetTicksCallback cb, FuncCountDataCallback cbCnt,
                         FuncLogCallback cbLogger /* = NULL */) {
     std::string path = tickFile;
 
@@ -522,10 +522,10 @@ WtUInt32 read_dsb_ticks(WtString tickFile, FuncGetTicksCallback cb, FuncCountDat
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条tick数据", tickFile, tcnt).c_str());
 
-    return (WtUInt32)tcnt;
+    return (QtUInt32)tcnt;
 }
 
-WtUInt32 read_dsb_order_details(WtString dataFile, FuncGetOrdDtlCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dsb_order_details(QtString dataFile, FuncGetOrdDtlCallback cb, FuncCountDataCallback cbCnt,
                                 FuncLogCallback cbLogger /* = NULL*/) {
     std::string path = dataFile;
 
@@ -552,10 +552,10 @@ WtUInt32 read_dsb_order_details(WtString dataFile, FuncGetOrdDtlCallback cb, Fun
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条order detail数据", dataFile, tcnt).c_str());
 
-    return (WtUInt32)tcnt;
+    return (QtUInt32)tcnt;
 }
 
-WtUInt32 read_dsb_order_queues(WtString dataFile, FuncGetOrdQueCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dsb_order_queues(QtString dataFile, FuncGetOrdQueCallback cb, FuncCountDataCallback cbCnt,
                                FuncLogCallback cbLogger /* = NULL*/) {
     std::string path = dataFile;
 
@@ -582,10 +582,10 @@ WtUInt32 read_dsb_order_queues(WtString dataFile, FuncGetOrdQueCallback cb, Func
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条order queue数据", dataFile, tcnt).c_str());
 
-    return (WtUInt32)tcnt;
+    return (QtUInt32)tcnt;
 }
 
-WtUInt32 read_dsb_transactions(WtString dataFile, FuncGetTransCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dsb_transactions(QtString dataFile, FuncGetTransCallback cb, FuncCountDataCallback cbCnt,
                                FuncLogCallback cbLogger /* = NULL*/) {
     std::string path = dataFile;
 
@@ -612,10 +612,10 @@ WtUInt32 read_dsb_transactions(WtString dataFile, FuncGetTransCallback cb, FuncC
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条transaction数据", dataFile, tcnt).c_str());
 
-    return (WtUInt32)tcnt;
+    return (QtUInt32)tcnt;
 }
 
-WtUInt32 read_dsb_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dsb_bars(QtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt,
                        FuncLogCallback cbLogger) {
     std::string path = barFile;
     if (cbLogger) cbLogger(StrUtil::printf("正在读取数据文件%s...", path.c_str()).c_str());
@@ -640,10 +640,10 @@ WtUInt32 read_dsb_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCa
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条bar", barFile, kcnt).c_str());
 
-    return (WtUInt32)kcnt;
+    return (QtUInt32)kcnt;
 }
 
-WtUInt32 read_dmb_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dmb_bars(QtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt,
                        FuncLogCallback cbLogger) {
     std::string path = barFile;
 
@@ -666,10 +666,10 @@ WtUInt32 read_dmb_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCa
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条bar", barFile, kcnt).c_str());
 
-    return (WtUInt32)kcnt;
+    return (QtUInt32)kcnt;
 }
 
-WtUInt32 read_dmb_ticks(WtString tickFile, FuncGetTicksCallback cb, FuncCountDataCallback cbCnt,
+QtUInt32 read_dmb_ticks(QtString tickFile, FuncGetTicksCallback cb, FuncCountDataCallback cbCnt,
                         FuncLogCallback cbLogger /* = NULL */) {
     std::string path = tickFile;
 
@@ -694,18 +694,18 @@ WtUInt32 read_dmb_ticks(WtString tickFile, FuncGetTicksCallback cb, FuncCountDat
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条tick数据", tickFile, tcnt).c_str());
 
-    return (WtUInt32)tcnt;
+    return (QtUInt32)tcnt;
 }
 
-WtUInt32 resample_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt, WtUInt64 fromTime,
-                       WtUInt64 endTime, WtString period, WtUInt32 times, WtString sessInfo,
+QtUInt32 resample_bars(QtString barFile, FuncGetBarsCallback cb, FuncCountDataCallback cbCnt, QtUInt64 fromTime,
+                       QtUInt64 endTime, QtString period, QtUInt32 times, QtString sessInfo,
                        FuncLogCallback cbLogger /* = NULL */, bool bAlignSec /* = false*/) {
     QTKlinePeriod kp;
-    if (wt_stricmp(period, "m1") == 0) {
+    if (qt_stricmp(period, "m1") == 0) {
         kp = KP_Minute1;
-    } else if (wt_stricmp(period, "m5") == 0) {
+    } else if (qt_stricmp(period, "m5") == 0) {
         kp = KP_Minute5;
-    } else if (wt_stricmp(period, "d") == 0) {
+    } else if (qt_stricmp(period, "d") == 0) {
         kp = KP_DAY;
     } else {
         if (cbLogger) cbLogger(StrUtil::printf("周期%s不是基础周期...", period).c_str());
@@ -848,10 +848,10 @@ WtUInt32 resample_bars(WtString barFile, FuncGetBarsCallback cb, FuncCountDataCa
     sInfo->release();
     slice->release();
 
-    return (WtUInt32)newCnt;
+    return (QtUInt32)newCnt;
 }
 
-bool store_bars(WtString barFile, WTSBarStruct* firstBar, int count, WtString period,
+bool store_bars(QtString barFile, WTSBarStruct* firstBar, int count, QtString period,
                 FuncLogCallback cbLogger /* = NULL */) {
     if (count == 0) {
         if (cbLogger) cbLogger("K线数据条数为0");
@@ -859,11 +859,11 @@ bool store_bars(WtString barFile, WTSBarStruct* firstBar, int count, WtString pe
     }
 
     BlockType bType = BT_HIS_Day;
-    if (wt_stricmp(period, "m1") == 0)
+    if (qt_stricmp(period, "m1") == 0)
         bType = BT_HIS_Minute1;
-    else if (wt_stricmp(period, "m5") == 0)
+    else if (qt_stricmp(period, "m5") == 0)
         bType = BT_HIS_Minute5;
-    else if (wt_stricmp(period, "d") == 0)
+    else if (qt_stricmp(period, "d") == 0)
         bType = BT_HIS_Day;
     else {
         if (cbLogger) cbLogger("周期只能为m1、m5或d");
@@ -897,7 +897,7 @@ bool store_bars(WtString barFile, WTSBarStruct* firstBar, int count, WtString pe
     return true;
 }
 
-bool store_ticks(WtString tickFile, WTSTickStruct* firstTick, int count, FuncLogCallback cbLogger /* = NULL*/) {
+bool store_ticks(QtString tickFile, WTSTickStruct* firstTick, int count, FuncLogCallback cbLogger /* = NULL*/) {
     if (count == 0) {
         if (cbLogger) cbLogger("Tick数据条数为0");
         return false;
@@ -931,7 +931,7 @@ bool store_ticks(WtString tickFile, WTSTickStruct* firstTick, int count, FuncLog
     return true;
 }
 
-bool store_order_details(WtString tickFile, WTSOrdDtlStruct* firstItem, int count,
+bool store_order_details(QtString tickFile, WTSOrdDtlStruct* firstItem, int count,
                          FuncLogCallback cbLogger /* = NULL*/) {
     if (count == 0) {
         if (cbLogger) cbLogger("Size of OrderDetail is 0");
@@ -966,7 +966,7 @@ bool store_order_details(WtString tickFile, WTSOrdDtlStruct* firstItem, int coun
     return true;
 }
 
-bool store_order_queues(WtString tickFile, WTSOrdQueStruct* firstItem, int count,
+bool store_order_queues(QtString tickFile, WTSOrdQueStruct* firstItem, int count,
                         FuncLogCallback cbLogger /* = NULL*/) {
     if (count == 0) {
         if (cbLogger) cbLogger("Size of order queues is 0");
@@ -1001,7 +1001,7 @@ bool store_order_queues(WtString tickFile, WTSOrdQueStruct* firstItem, int count
     return true;
 }
 
-bool store_transactions(WtString tickFile, WTSTransStruct* firstItem, int count, FuncLogCallback cbLogger /* = NULL*/) {
+bool store_transactions(QtString tickFile, WTSTransStruct* firstItem, int count, FuncLogCallback cbLogger /* = NULL*/) {
     if (count == 0) {
         if (cbLogger) cbLogger("Size of transations is 0");
         return false;
