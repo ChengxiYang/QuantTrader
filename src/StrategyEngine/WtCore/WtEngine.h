@@ -4,12 +4,12 @@
 #include <queue>
 #include <stdint.h>
 
-#include "Includes/FasterDefs.h"
-#include "Includes/RiskMonDefs.h"
 #include "Common/Base/BoostFile.hpp"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/FasterDefs.h"
+#include "Includes/RiskMonDefs.h"
 
 #include "ParserAdapter.h"
 #include "WtFilterMgr.h"
@@ -39,17 +39,17 @@ typedef std::function<void()> TaskItem;
 
 class WtRiskMonWrapper {
    public:
-    WtRiskMonWrapper(WtRiskMonitor* mon, IRiskMonitorFact* fact) : _mon(mon), _fact(fact) {}
+    WtRiskMonWrapper(QtRiskMonitor* mon, IRiskMonitorFact* fact) : _mon(mon), _fact(fact) {}
     ~WtRiskMonWrapper() {
         if (_mon) {
             _fact->deleteRiskMonotor(_mon);
         }
     }
 
-    WtRiskMonitor* self() { return _mon; }
+    QtRiskMonitor* self() { return _mon; }
 
    private:
-    WtRiskMonitor* _mon;
+    QtRiskMonitor* _mon;
     IRiskMonitorFact* _fact;
 };
 typedef std::shared_ptr<WtRiskMonWrapper> WtRiskMonPtr;
@@ -61,9 +61,9 @@ class IEngineEvtListener {
     virtual void on_session_event(uint32_t uDate, bool isBegin = true) {}
 };
 
-class WtEngine : public WtPortContext, public IParserStub {
+class QtEngine : public QtPortContext, public IParserStub {
    public:
-    WtEngine();
+    QtEngine();
 
     inline void set_adapter_mgr(TraderAdapterMgr* mgr) { _adapter_mgr = mgr; }
 
@@ -169,9 +169,9 @@ class WtEngine : public WtPortContext, public IParserStub {
                           double closepx, double qty, double profit, double totalprofit = 0);
 
    protected:
-    uint32_t _cur_date;  // 当前日期
-    uint32_t _cur_time;  // 当前时间, 是1分钟线时间, 比如0900, 这个时候的1分钟线是0901, _cur_time也就是0901,
-                         // 这个是为了CTA里面方便
+    uint32_t _cur_date;      // 当前日期
+    uint32_t _cur_time;      // 当前时间, 是1分钟线时间, 比如0900, 这个时候的1分钟线是0901, _cur_time也就是0901,
+                             // 这个是为了CTA里面方便
     uint32_t _cur_raw_time;  // 当前真实时间
     uint32_t _cur_secs;      // 当前秒数, 包含毫秒
     uint32_t _cur_tdate;     // 当前交易日

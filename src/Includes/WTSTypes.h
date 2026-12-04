@@ -13,7 +13,7 @@ NS_WTP_BEGIN
  *	合约分类
  */
 // 从CTP复制过来的
-typedef enum tagContractCategory {
+typedef enum TagContractCategory {
     CC_Stock = 0,        // 股票
     CC_ETF = 1,          // ETF
     CC_Future = 2,       // 保留兼容字段，仅用于旧代码兼容，不再参与 A 股 / ETF 流程
@@ -23,20 +23,12 @@ typedef enum tagContractCategory {
     CC_EFP = 6,          // 期转现
     CC_SpotOption = 7,   // 保留兼容字段
     CC_ETFOption = 8,    // 保留兼容字段
-
-    CC_DC_Spot = 20,  // 数币现货
-    CC_DC_Swap,       // 数币永续
-    CC_DC_Future,     // 数币期货
-    CC_DC_Margin,     // 数币杠杆
-    CC_DC_Option,     // 数币期权
-
-    CC_UserIndex = 90  // 自定义指数
 } ContractCategory;
 
 /*
  *	期权类型
  */
-typedef enum tagOptionType {
+typedef enum TagOptionType {
     OT_None = 0,
     OT_Call = '1',  // 看涨期权
     OT_Put = '2'    // 看跌期权
@@ -45,7 +37,7 @@ typedef enum tagOptionType {
 /*
  *	平仓类型
  */
-typedef enum tagCoverMode {
+typedef enum TagCoverMode {
     CM_OpenCover,   // 开平
     CM_CoverToday,  // 开平昨平今
     CM_UNFINISHED,  // 平未了结的
@@ -55,7 +47,7 @@ typedef enum tagCoverMode {
 /*
  *	交易模式
  */
-typedef enum tagTradingMode {
+typedef enum TagTradingMode {
     TM_Both,     // 多空都支持
     TM_Long,     // 只能做多
     TM_LongT1,   // 做多T+1
@@ -65,7 +57,7 @@ typedef enum tagTradingMode {
 /*
  *	价格模式
  */
-typedef enum tagPriceMode {
+typedef enum TagPriceMode {
     PM_Both,     // 市价限价都支持
     PM_Limit,    // 只支持限价
     PM_Market,   // 只支持市价
@@ -76,7 +68,7 @@ typedef enum tagPriceMode {
  *	K线数据类型
  *	开、高、低、收、量、额、日期、时间
  */
-typedef enum tagKlineFieldType {
+typedef enum TagKlineFieldType {
     KFT_OPEN,
     KFT_HIGH,
     KFT_LOW,
@@ -85,24 +77,24 @@ typedef enum tagKlineFieldType {
     KFT_TIME,
     KFT_VOLUME,
     KFT_SVOLUME
-} WTSKlineFieldType;
+} QTKlineFieldType;
 
 /*
  *	K线周期
  */
-typedef enum tagKlinePeriod { KP_Tick, KP_Minute1, KP_Minute5, KP_DAY, KP_Week, KP_Month } WTSKlinePeriod;
+typedef enum TagKlinePeriod { KP_Tick, KP_Minute1, KP_Minute5, KP_DAY, KP_Week, KP_Month } QTKlinePeriod;
 
 static const char* PERIOD_NAME[] = {"tick", "min1", "min5", "day", "week", "month"};
 
 /*
  *	日志级别
  */
-typedef enum tagLogLevel { LL_ALL = 100, LL_DEBUG, LL_INFO, LL_WARN, LL_ERROR, LL_FATAL, LL_NONE } QTLogLevel;
+typedef enum TagLogLevel { LL_ALL = 100, LL_DEBUG, LL_INFO, LL_WARN, LL_ERROR, LL_FATAL, LL_NONE } QTLogLevel;
 
 /*
  *	价格类型
  */
-typedef enum tagPriceType {
+typedef enum TagPriceType {
     WPT_ANYPRICE = 0,  // 市价单
     WPT_LIMITPRICE,    // 限价单
     WPT_BESTPRICE,     // 最优价
@@ -129,50 +121,50 @@ typedef enum tagPriceType {
     WPT_DC_FOK,             // 全部成交或立即取消
     WPT_DC_IOC,             // 立即成交并取消剩余
     WPT_DC_OPTLIMITIOC      // 市价委托立即成交并取消剩余
-} WTSPriceType;
+} QTPriceType;
 
 /*
  *	时间条件
  */
-typedef enum tagTimeCondition {
+typedef enum TagTimeCondition {
     WTC_IOC = '1',  // 立即完成,否则撤销
     WTC_GFS,        // 本节有效
     WTC_GFD,        // 当日有效
-} WTSTimeCondition;
+} QTTimeCondition;
 
 /*
  *	订单标志
  */
-typedef enum tagOrderFlag {
+typedef enum TagOrderFlag {
     WOF_NOR = '0',  // 普通订单
     WOF_FAK,        // fak
     WOF_FOK,        // fok
-} WTSOrderFlag;
+} QTOrderFlag;
 
 /*
  *	开平方向
  */
-typedef enum tagOffsetType {
+typedef enum TagOffsetType {
     WOT_OPEN = '0',      // 开仓
     WOT_CLOSE,           // 平仓,上期为平昨
     WOT_FORCECLOSE,      // 强平
     WOT_CLOSETODAY,      // 平今
     WOT_CLOSEYESTERDAY,  // 平昨
-} WTSOffsetType;
+} QTOffsetType;
 
 /*
  *	多空方向
  */
-typedef enum tagDirectionType {
+typedef enum TagDirectionType {
     WDT_LONG = '0',  // 做多
     WDT_SHORT,       // 做空
     WDT_NET          // 净
-} WTSDirectionType;
+} QTDirectionType;
 
 /*
  *	业务类型
  */
-typedef enum tagBusinessType {
+typedef enum TagBusinessType {
     BT_CASH = '0',      // 普通买卖,
     BT_ETF = '1',       // ETF申赎
     BT_EXECUTE = '2',   // 期权行权
@@ -181,20 +173,20 @@ typedef enum tagBusinessType {
     BT_FREEZE = '5',    // 期权对锁
     BT_CREDIT = '6',    // 融资融券
     BT_UNKNOWN          // 未知业务类型
-} WTSBusinessType;
+} QTBusinessType;
 
 /*
  *	订单操作类型
  */
-typedef enum tagActionFlag {
+typedef enum TagActionFlag {
     WAF_CANCEL = '0',  // 撤销
     WAF_MODIFY = '3',  // 修改
-} WTSActionFlag;
+} QTActionFlag;
 
 /*
  *	订单状态
  */
-typedef enum tagOrderState {
+typedef enum TagOrderState {
     WOS_AllTraded = '0',        // 全部成交
     WOS_PartTraded_Queuing,     // 部分成交,仍在队列中
     WOS_PartTraded_NotQueuing,  // 部分成交,未在队列
@@ -204,87 +196,87 @@ typedef enum tagOrderState {
     WOS_Submitting = 'a',       // 正在提交
     WOS_Cancelling,             // 在撤
     WOS_Nottouched,             // 未触发
-} WTSOrderState;
+} QTOrderState;
 
 /*
  *	订单类型
  */
-typedef enum tagOrderType {
+typedef enum TagOrderType {
     WORT_Normal = 0,  // 正常订单
     WORT_Exception,   // 异常订单
     WORT_System,      // 系统订单
     WORT_Hedge        // 对冲订单
-} WTSOrderType;
+} QTOrderType;
 
 /*
  *	成交类型
  */
-typedef enum tagTradeType {
+typedef enum TagTradeType {
     WTT_Common = '0',             // 普通
     WTT_OptionExecution = '1',    // 期权执行
     WTT_OTC = '2',                // OTC成交
     WTT_EFPDerived = '3',         // 期转现衍生成交
     WTT_CombinationDerived = '4'  // 组合衍生成交
-} WTSTradeType;
+} QTTradeType;
 
 /*
  *	错误代码
  */
-typedef enum tagErrorCode {
+typedef enum TagErrorCode {
     WEC_NONE = 0,       // 没有错误
     WEC_ORDERINSERT,    // 下单错误
     WEC_ORDERCANCEL,    // 撤单错误
     WEC_EXECINSERT,     // 行权指令错误
     WEC_EXECCANCEL,     // 行权撤销错误
     WEC_UNKNOWN = 9999  // 未知错误
-} WTSErroCode;
+} QTErroCode;
 
 /*
  *	比较字段
  */
-typedef enum tagCompareField {
+typedef enum TagCompareField {
     WCF_NEWPRICE = 0,  // 最新价
     WCF_BIDPRICE,      // 买一价
     WCF_ASKPRICE,      // 卖一价
     WCF_PRICEDIFF,     // 价差,止盈止损专用
     WCF_NONE = 9       // 不比较
-} WTSCompareField;
+} QTCompareField;
 
 /*
  *	比较类型
  */
-typedef enum tagCompareType {
+typedef enum TagCompareType {
     WCT_Equal = 0,      // 等于
     WCT_Larger,         // 大于
     WCT_Smaller,        // 小于
     WCT_LargerOrEqual,  // 大于等于
     WCT_SmallerOrEqual  // 小于等于
-} WTSCompareType;
+} QTCompareType;
 
 /*
  *	行情解析器事件
  */
-typedef enum tagParserEvent {
+typedef enum TagParserEvent {
     WPE_Connect = 0,  // 连接事件
     WPE_Close,        // 关闭事件
     WPE_Login,        // 登录
     WPE_Logout        // 注销
-} WTSParserEvent;
+} QTParserEvent;
 
 /*
  *	交易模块事件
  */
-typedef enum tagTraderEvent {
+typedef enum TagTraderEvent {
     WTE_Connect = 0,  // 连接事件
     WTE_Close,        // 关闭事件
     WTE_Login,        // 登录
     WTE_Logout        // 注销
-} WTSTraderEvent;
+} QTTraderEvent;
 
 /*
  *	交易状态
  */
-typedef enum tagTradeStatus {
+typedef enum TagTradeStatus {
     TS_BeforeTrading = '0',    // 开盘前
     TS_NotTrading = '1',       // 非交易
     TS_Continous = '2',        // 连续竞价
@@ -292,12 +284,12 @@ typedef enum tagTradeStatus {
     TS_AuctionBalance = '4',   // 集合竞价平衡
     TS_AuctionMatch = '5',     // 集合竞价撮合
     TS_Closed = '6'            // 收盘
-} WTSTradeStatus;
+} QTTradeStatus;
 
 /*
  *	买卖方向类型
  */
-typedef uint32_t WTSBSDirectType;
+typedef uint32_t QTBSDirectType;
 #define BDT_Buy 'B'      // 买入
 #define BDT_Sell 'S'     // 卖出
 #define BDT_Unknown ' '  // 未知
@@ -307,7 +299,7 @@ typedef uint32_t WTSBSDirectType;
 /*
  *	成交类型
  */
-typedef uint32_t WTSTransType;
+typedef uint32_t QTTransType;
 #define TT_Unknown 'U'  // 未知类型
 #define TT_Match 'M'    // 撮合成交
 #define TT_Cancel 'C'   // 撤单
@@ -315,7 +307,7 @@ typedef uint32_t WTSTransType;
 /*
  *	委托明细类型
  */
-typedef uint32_t WTSOrdDetailType;
+typedef uint32_t QTOrdDetailType;
 #define ODT_Unknown 0       // 未知类型
 #define ODT_BestPrice 'U'   // 本方最优
 #define ODT_AnyPrice '1'    // 市价

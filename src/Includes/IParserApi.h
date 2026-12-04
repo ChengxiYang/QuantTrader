@@ -27,7 +27,7 @@ class IParserSpi {
      *	@e	事件类型,如连接、断开、登录、登出
      *	@ec	错误码,0为没有错误
      */
-    virtual void handleEvent(WTSParserEvent e, int32_t ec) {}
+    virtual void handleEvent(QTParserEvent e, int32_t ec) {}
 
     /*
      *	处理合约列表

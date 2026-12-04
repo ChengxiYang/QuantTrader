@@ -2,12 +2,12 @@
 
 #include <boost/core/noncopyable.hpp>
 
-#include "Includes/ExecuteDefs.h"
-#include "Includes/FasterDefs.h"
-#include "Includes/ITraderApi.h"
 #include "Common/Base/BoostFile.hpp"
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/ExecuteDefs.h"
+#include "Includes/FasterDefs.h"
+#include "Includes/ITraderApi.h"
 
 NS_WTP_BEGIN
 class QTVariant;
@@ -162,7 +162,7 @@ class TraderAdapter : public ITraderSpi {
    public:
     //////////////////////////////////////////////////////////////////////////
     // ITraderSpi接口
-    virtual void handleEvent(WTSTraderEvent e, int32_t ec) override;
+    virtual void handleEvent(QTTraderEvent e, int32_t ec) override;
 
     virtual void onLoginResult(bool bSucc, const char* msg, uint32_t tradingdate) override;
 

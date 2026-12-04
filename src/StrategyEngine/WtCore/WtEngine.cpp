@@ -1,14 +1,9 @@
-﻿/*!
- * \file WtEngine.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "WtEngine.h"
+﻿#include "WtEngine.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSContractInfo.hpp"
@@ -16,13 +11,9 @@
 #include "Includes/WTSRiskDef.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/StrUtil.hpp"
-#include "Common/Base/TimeUtils.hpp"
-#include "Common/Base/decimal.h"
 
-#include "Common/Tools/WTSLogger.h"
 #include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "WtDtMgr.h"
 #include "WtHelper.h"
@@ -33,7 +24,7 @@ namespace rj = rapidjson;
 
 USING_NS_WTP;
 
-WtEngine::WtEngine()
+QtEngine::QtEngine()
     : _port_fund(NULL),
       _risk_volscale(1.0),
       _risk_date(0),
@@ -52,7 +43,7 @@ WtEngine::WtEngine()
     WtHelper::setTime(_cur_date, _cur_time, _cur_secs);
 }
 
-void WtEngine::set_date_time(uint32_t curDate, uint32_t curTime, uint32_t curSecs /* = 0 */,
+void QtEngine::set_date_time(uint32_t curDate, uint32_t curTime, uint32_t curSecs /* = 0 */,
                              uint32_t rawTime /* = 0 */) {
     _cur_date = curDate;
     _cur_time = curTime;
@@ -65,23 +56,23 @@ void WtEngine::set_date_time(uint32_t curDate, uint32_t curTime, uint32_t curSec
     WtHelper::setTime(_cur_date, _cur_raw_time, _cur_secs);
 }
 
-void WtEngine::set_trading_date(uint32_t curTDate) {
+void QtEngine::set_trading_date(uint32_t curTDate) {
     _cur_tdate = curTDate;
 
     WtHelper::setTDate(curTDate);
 }
 
-WTSCommodityInfo* WtEngine::get_commodity_info(const char* stdCode) {
+WTSCommodityInfo* QtEngine::get_commodity_info(const char* stdCode) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     return _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
 }
 
-WTSContractInfo* WtEngine::get_contract_info(const char* stdCode) {
+WTSContractInfo* QtEngine::get_contract_info(const char* stdCode) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     return _base_data_mgr->getContract(cInfo._code, cInfo._exchg);
 }
 
-std::string WtEngine::get_rawcode(const char* stdCode) {
+std::string QtEngine::get_rawcode(const char* stdCode) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     if (cInfo.hasRule()) {
         std::string code = _hot_mgr->getCustomRawCode(cInfo._ruletag, cInfo.stdCommID(), _cur_tdate);
@@ -91,7 +82,7 @@ std::string WtEngine::get_rawcode(const char* stdCode) {
     return "";
 }
 
-WTSSessionInfo* WtEngine::get_session_info(const char* sid, bool isCode /* = false */) {
+WTSSessionInfo* QtEngine::get_session_info(const char* sid, bool isCode /* = false */) {
     if (!isCode) return _base_data_mgr->getSession(sid);
 
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(sid, _hot_mgr);
@@ -101,7 +92,7 @@ WTSSessionInfo* WtEngine::get_session_info(const char* sid, bool isCode /* = fal
     return _base_data_mgr->getSession(cInfo->getSession());
 }
 
-void WtEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
+void QtEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
     _price_map[stdCode] = curTick->price();
 
     // 先检查是否要信号要触发
@@ -154,7 +145,7 @@ void WtEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
     push_task([this]() { update_fund_dynprofit(); });
 }
 
-void WtEngine::update_fund_dynprofit() {
+void QtEngine::update_fund_dynprofit() {
     WTSFundStruct& fundInfo = _port_fund->fundInfo();
     if (fundInfo._last_date == _cur_tdate) {
         // 上次结算日期等于当前交易日,说明已经结算,不再更新了
@@ -199,22 +190,22 @@ void WtEngine::update_fund_dynprofit() {
     fundInfo._update_time = now;
 }
 
-void WtEngine::writeRiskLog(const char* message) {
+void QtEngine::writeRiskLog(const char* message) {
     static thread_local char szBuf[2048] = {0};
     auto len = wt_strcpy(szBuf, "[RiskControl] ");
     wt_strcpy(szBuf + len, message);
     WTSLogger::log_raw_by_cat("risk", LL_INFO, szBuf);
 }
 
-uint32_t WtEngine::getCurDate() { return _cur_date; }
+uint32_t QtEngine::getCurDate() { return _cur_date; }
 
-uint32_t WtEngine::getCurTime() { return _cur_time; }
+uint32_t QtEngine::getCurTime() { return _cur_time; }
 
-uint32_t WtEngine::getTradingDate() { return _cur_tdate; }
+uint32_t QtEngine::getTradingDate() { return _cur_tdate; }
 
-bool WtEngine::isInTrading() { return false; }
+bool QtEngine::isInTrading() { return false; }
 
-void WtEngine::setVolScale(double scale) {
+void QtEngine::setVolScale(double scale) {
     double oldScale = _risk_volscale;
     _risk_volscale = scale;
     _risk_date = _cur_tdate;
@@ -223,14 +214,14 @@ void WtEngine::setVolScale(double scale) {
     save_datas();
 }
 
-WTSPortFundInfo* WtEngine::getFundInfo() {
+WTSPortFundInfo* QtEngine::getFundInfo() {
     update_fund_dynprofit();
     save_datas();
 
     return _port_fund;
 }
 
-void WtEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier) {
+void QtEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier) {
     _base_data_mgr = bdMgr;
     _data_mgr = dataMgr;
     _hot_mgr = hotMgr;
@@ -259,7 +250,7 @@ void WtEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotM
     }
 }
 
-void WtEngine::on_session_end() {
+void QtEngine::on_session_end() {
     // 资金结算
     WTSFundStruct& fundInfo = _port_fund->fundInfo();
     if (fundInfo._last_date < _cur_tdate) {
@@ -299,9 +290,9 @@ void WtEngine::on_session_end() {
     save_datas();
 }
 
-void WtEngine::on_session_begin() {}
+void QtEngine::on_session_begin() {}
 
-void WtEngine::save_datas() {
+void QtEngine::save_datas() {
     rj::Document root(rj::kObjectType);
     rj::Document::AllocatorType& allocator = root.GetAllocator();
 
@@ -401,7 +392,7 @@ void WtEngine::save_datas() {
     }
 }
 
-void WtEngine::load_datas() {
+void QtEngine::load_datas() {
     _port_fund = WTSPortFundInfo::create();
 
     std::string filename = WtHelper::getPortifolioDir();
@@ -506,13 +497,13 @@ void WtEngine::load_datas() {
     }
 }
 
-WTSTickSlice* WtEngine::get_tick_slice(uint32_t sid, const char* code, uint32_t count) {
+WTSTickSlice* QtEngine::get_tick_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_tick_slice(code, count);
 }
 
-WTSTickData* WtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
+WTSTickData* QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
 
-WTSKlineSlice* WtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
+WTSKlineSlice* QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
                                          uint32_t times /* = 1 */, uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     WTSCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
@@ -524,7 +515,7 @@ WTSKlineSlice* WtEngine::get_kline_slice(uint32_t sid, const char* stdCode, cons
     SubList& sids = _bar_sub_map[key];
     sids[sid] = std::make_pair(sid, 0);
 
-    WTSKlinePeriod kp;
+    QTKlinePeriod kp;
     if (period[0] == 'm') {
         if (times % 5 == 0) {
             kp = KP_Minute5;
@@ -538,7 +529,7 @@ WTSKlineSlice* WtEngine::get_kline_slice(uint32_t sid, const char* stdCode, cons
     return _data_mgr->get_kline_slice(stdCode, kp, times, count, etime);
 }
 
-void WtEngine::handle_push_quote(WTSTickData* curTick) {
+void QtEngine::handle_push_quote(WTSTickData* curTick) {
     std::string stdCode = curTick->code();
     _data_mgr->handle_push_quote(stdCode.c_str(), curTick);
     on_tick(stdCode.c_str(), curTick);
@@ -572,7 +563,7 @@ void WtEngine::handle_push_quote(WTSTickData* curTick) {
     //}
 }
 
-double WtEngine::get_cur_price(const char* stdCode) {
+double QtEngine::get_cur_price(const char* stdCode) {
     auto len = strlen(stdCode);
     char lastChar = stdCode[len - 1];
     // 前复权直接读取标准合约代码
@@ -603,7 +594,7 @@ double WtEngine::get_cur_price(const char* stdCode) {
     }
 }
 
-double WtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
+double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
     auto len = strlen(stdCode);
     char lastChar = stdCode[len - 1];
     // 前复权直接读取标准合约代码
@@ -645,7 +636,7 @@ double WtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
     return ret;
 }
 
-double WtEngine::get_exright_factor(const char* stdCode, WTSCommodityInfo* commInfo /* = NULL */) {
+double QtEngine::get_exright_factor(const char* stdCode, WTSCommodityInfo* commInfo /* = NULL */) {
     if (commInfo == NULL) commInfo = get_commodity_info(stdCode);
 
     if (commInfo == NULL) return 1.0;
@@ -660,13 +651,13 @@ double WtEngine::get_exright_factor(const char* stdCode, WTSCommodityInfo* commI
     return 1.0;
 }
 
-uint32_t WtEngine::get_adjusting_flag() {
+uint32_t QtEngine::get_adjusting_flag() {
     if (_data_mgr) _data_mgr->get_adjusting_flag();
 
     return 0;
 }
 
-void WtEngine::sub_tick(uint32_t sid, const char* stdCode) {
+void QtEngine::sub_tick(uint32_t sid, const char* stdCode) {
     // 如果是主力合约代码, 如SHFE.ag.HOT, 那么要转换成原合约代码, SHFE.ag.1912
     // 因为执行器只识别原合约代码
     const char* ruleTag = _hot_mgr->getRuleTag(stdCode);
@@ -725,7 +716,7 @@ void WtEngine::sub_tick(uint32_t sid, const char* stdCode) {
     }
 }
 
-void WtEngine::load_fees(const char* filename) {
+void QtEngine::load_fees(const char* filename) {
     if (strlen(filename) == 0) return;
 
     if (!StdFile::exists(filename)) {
@@ -756,7 +747,7 @@ void WtEngine::load_fees(const char* filename) {
     WTSLogger::info("{} fee templates loaded", _fee_map.size());
 }
 
-double WtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_t offset) {
+double QtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_t offset) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     const char* stdPID = codeInfo.stdCommID();
     auto it = _fee_map.find(stdPID);
@@ -804,7 +795,7 @@ double WtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_
     return (int32_t)(ret * 100 + 0.5) / 100.0;
 }
 
-void WtEngine::append_signal(const char* stdCode, double qty, bool bStandBy /* = true */) {
+void QtEngine::append_signal(const char* stdCode, double qty, bool bStandBy /* = true */) {
     /*
      *	By Wesley @ 2021.12.16
      *	这里发现一个问题，就是组合的理论成交价和策略的理论成交价不一致
@@ -838,7 +829,7 @@ void WtEngine::append_signal(const char* stdCode, double qty, bool bStandBy /* =
     */
 }
 
-void WtEngine::do_set_position(const char* stdCode, double qty, double curPx /* = -1 */) {
+void QtEngine::do_set_position(const char* stdCode, double qty, double curPx /* = -1 */) {
     PosInfoPtr& pInfo = _pos_map[stdCode];
     if (pInfo == NULL) pInfo.reset(new PosInfo);
 
@@ -947,7 +938,7 @@ void WtEngine::do_set_position(const char* stdCode, double qty, double curPx /* 
     }
 }
 
-void WtEngine::push_task(TaskItem task) {
+void QtEngine::push_task(TaskItem task) {
     {
         StdUniqueLock lock(_mtx_task);
         _task_queue.push(task);
@@ -960,7 +951,7 @@ void WtEngine::push_task(TaskItem task) {
     _cond_task.notify_all();
 }
 
-void WtEngine::task_loop() {
+void QtEngine::task_loop() {
     while (!_terminated) {
         TaskQueue temp;
         {
@@ -983,7 +974,7 @@ void WtEngine::task_loop() {
     }
 }
 
-bool WtEngine::init_riskmon(QTVariant* cfg) {
+bool QtEngine::init_riskmon(QTVariant* cfg) {
     if (cfg == NULL) return false;
 
     if (!cfg->getBoolean("active")) return false;
@@ -1021,7 +1012,7 @@ bool WtEngine::init_riskmon(QTVariant* cfg) {
     return true;
 }
 
-void WtEngine::init_outputs() {
+void QtEngine::init_outputs() {
     std::string folder = WtHelper::getPortifolioDir();
     std::string filename = folder + "trades.csv";
     _trade_logs.reset(new BoostFile());
@@ -1048,7 +1039,7 @@ void WtEngine::init_outputs() {
     }
 }
 
-void WtEngine::log_trade(const char* stdCode, bool isLong, bool isOpen, uint64_t curTime, double price, double qty,
+void QtEngine::log_trade(const char* stdCode, bool isLong, bool isOpen, uint64_t curTime, double price, double qty,
                          double fee /* = 0.0 */) {
     if (_trade_logs) {
         std::stringstream ss;
@@ -1058,7 +1049,7 @@ void WtEngine::log_trade(const char* stdCode, bool isLong, bool isOpen, uint64_t
     }
 }
 
-void WtEngine::log_close(const char* stdCode, bool isLong, uint64_t openTime, double openpx, uint64_t closeTime,
+void QtEngine::log_close(const char* stdCode, bool isLong, uint64_t openTime, double openpx, uint64_t closeTime,
                          double closepx, double qty, double profit, double totalprofit /* = 0 */) {
     if (_close_logs) {
         std::stringstream ss;

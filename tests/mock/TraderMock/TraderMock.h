@@ -50,11 +50,7 @@ class TraderMock : public ITraderApi {
     int queryTrades() override;
 
    private:
-    enum class FillMode {
-        Instant = 0,
-        Delayed = 1,
-        Partial = 2
-    };
+    enum class FillMode { Instant = 0, Delayed = 1, Partial = 2 };
 
     struct PositionRecord {
         std::string exchg;
@@ -73,12 +69,12 @@ class TraderMock : public ITraderApi {
         std::string user_tag;
         std::string exchg;
         std::string code;
-        WTSDirectionType direction = WDT_LONG;
-        WTSOffsetType offset = WOT_OPEN;
-        WTSPriceType price_type = WPT_LIMITPRICE;
-        WTSOrderFlag order_flag = WOF_NOR;
-        WTSBusinessType biz_type = BT_CASH;
-        WTSOrderState state = WOS_NotTraded_Queuing;
+        QTDirectionType direction = WDT_LONG;
+        QTOffsetType offset = WOT_OPEN;
+        QTPriceType price_type = WPT_LIMITPRICE;
+        QTOrderFlag order_flag = WOF_NOR;
+        QTBusinessType biz_type = BT_CASH;
+        QTOrderState state = WOS_NotTraded_Queuing;
         double price = 0.0;
         double volume = 0.0;
         double vol_traded = 0.0;
@@ -95,9 +91,9 @@ class TraderMock : public ITraderApi {
         std::string user_tag;
         std::string exchg;
         std::string code;
-        WTSDirectionType direction = WDT_LONG;
-        WTSOffsetType offset = WOT_OPEN;
-        WTSBusinessType biz_type = BT_CASH;
+        QTDirectionType direction = WDT_LONG;
+        QTOffsetType offset = WOT_OPEN;
+        QTBusinessType biz_type = BT_CASH;
         double price = 0.0;
         double volume = 0.0;
         double amount = 0.0;

@@ -11,13 +11,13 @@
 
 #include <iomanip>
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/ModuleHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
+#include "Includes/WTSVariant.hpp"
 
-#include "Common/Tools/WTSLogger.h"
 #include "Common/SysUtils/SignalHook.hpp"
 #include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "../WtBtCore/ExecMocker.h"
 #include "../WtBtCore/WtHelper.h"
@@ -35,8 +35,6 @@ WtBtRunner::WtBtRunner()
       _cb_cta_bar(NULL),
       _cb_cta_sessevt(NULL),
       _cb_cta_cond_trigger(NULL)
-
-      
 
       ,
       _cb_hft_init(NULL),
@@ -70,7 +68,7 @@ WtBtRunner::WtBtRunner()
 
 WtBtRunner::~WtBtRunner() {}
 
-bool WtBtRunner::loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) {
+bool WtBtRunner::loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) {
     StdUniqueLock lock(_feed_mtx);
     if (_ext_raw_bar_loader == NULL) return false;
 
@@ -91,7 +89,7 @@ bool WtBtRunner::loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod p
     }
 }
 
-bool WtBtRunner::loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) {
+bool WtBtRunner::loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) {
     StdUniqueLock lock(_feed_mtx);
     if (_ext_fnl_bar_loader == NULL) return false;
 
@@ -185,7 +183,6 @@ void WtBtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
     WTSLogger::info("Callbacks of CTA engine registration done");
 }
 
-
 void WtBtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
                                       FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
@@ -238,7 +235,6 @@ uint32_t WtBtRunner::initHftMocker(const char* name, bool hook /* = false*/) {
     _replayer.register_sink(_hft_mocker, name);
     return _hft_mocker->id();
 }
-
 
 void WtBtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
                             EngineType eType /*= ET_CTA*/) {

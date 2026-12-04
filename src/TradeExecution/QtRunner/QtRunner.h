@@ -5,6 +5,9 @@
 
 #include "Includes/ILogHandler.h"
 
+#include "Common/Tools/WTSBaseDataMgr.h"
+#include "Common/Tools/WTSHotMgr.h"
+
 #include "../../StrategyEngine/WtCore/ActionPolicyMgr.h"
 #include "../../StrategyEngine/WtCore/EventNotifier.h"
 #include "../../StrategyEngine/WtCore/ParserAdapter.h"
@@ -16,8 +19,6 @@
 #include "../../StrategyEngine/cta/WtCtaEngine.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/WtHftEngine.h"
-#include "Common/Tools/WTSBaseDataMgr.h"
-#include "Common/Tools/WTSHotMgr.h"
 
 NS_WTP_BEGIN
 class QTVariant;
@@ -62,7 +63,7 @@ class QtRunner : public ILogHandler {
 
     WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
-    WtEngine* _engine;
+    QtEngine* _engine;
 
     WtDtMgr _data_mgr;
 

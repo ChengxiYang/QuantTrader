@@ -3,11 +3,11 @@
 #include <string>
 #include <unordered_map>
 
-#include "Includes/FasterDefs.h"
-#include "Includes/IRdmDtReader.h"
 #include "Common/Base/BoostMappingFile.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/fmtlib.h"
+#include "Includes/FasterDefs.h"
+#include "Includes/IRdmDtReader.h"
 
 #include "DataDefine.h"
 
@@ -191,7 +191,7 @@ class WtRdmDtReader : public IRdmDtReader {
     HisTransBlockMap _his_trans_map;
 
    private:
-    RTKlineBlockPair* getRTKilneBlock(const char* exchg, const char* code, WTSKlinePeriod period);
+    RTKlineBlockPair* getRTKilneBlock(const char* exchg, const char* code, QTKlinePeriod period);
     TickBlockPair* getRTTickBlock(const char* exchg, const char* code);
     OrdQueBlockPair* getRTOrdQueBlock(const char* exchg, const char* code);
     OrdDtlBlockPair* getRTOrdDtlBlock(const char* exchg, const char* code);
@@ -200,7 +200,7 @@ class WtRdmDtReader : public IRdmDtReader {
     /*
      *	将历史数据放入缓存
      */
-    bool cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period);
+    bool cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period);
 
     uint32_t readBarsFromCacheByRange(const std::string& key, uint64_t stime, uint64_t etime,
                                       std::vector<WTSBarStruct>& ayBars, bool isDay = false);
@@ -221,11 +221,11 @@ class WtRdmDtReader : public IRdmDtReader {
     virtual WTSTransSlice* readTransSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) override;
 
     virtual WTSTickSlice* readTickSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) override;
-    virtual WTSKlineSlice* readKlineSliceByRange(const char* stdCode, WTSKlinePeriod period, uint64_t stime,
+    virtual WTSKlineSlice* readKlineSliceByRange(const char* stdCode, QTKlinePeriod period, uint64_t stime,
                                                  uint64_t etime = 0) override;
 
     virtual WTSTickSlice* readTickSliceByCount(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSKlineSlice* readKlineSliceByCount(const char* stdCode, WTSKlinePeriod period, uint32_t count,
+    virtual WTSKlineSlice* readKlineSliceByCount(const char* stdCode, QTKlinePeriod period, uint32_t count,
                                                  uint64_t etime = 0) override;
 
     virtual WTSTickSlice* readTickSliceByDate(const char* stdCode, uint32_t uDate = 0) override;
@@ -244,7 +244,7 @@ class WtRdmDtReader : public IRdmDtReader {
     typedef struct _BarsList {
         std::string _exchg;
         std::string _code;
-        WTSKlinePeriod _period;
+        QTKlinePeriod _period;
         std::string _raw_code;
         double _factor;
 

@@ -77,7 +77,7 @@ class IOptTraderApi {
     /*
      *	查询期权订单
      */
-    virtual int queryOrdersOpt(WTSBusinessType bType) { return -1; }
+    virtual int queryOrdersOpt(QTBusinessType bType) { return -1; }
 };
 #pragma endregion
 
@@ -108,7 +108,7 @@ class ITraderSpi {
     /*
      *	处理交易接口事件
      */
-    virtual void handleEvent(WTSTraderEvent e, int32_t ec) = 0;
+    virtual void handleEvent(QTTraderEvent e, int32_t ec) = 0;
 
     /*
      *	登录回报
@@ -168,7 +168,7 @@ class ITraderSpi {
     /*
      *	合约状态推送
      */
-    virtual void onPushInstrumentStatus(const char* exchg, const char* code, WTSTradeStatus state) {}
+    virtual void onPushInstrumentStatus(const char* exchg, const char* code, QTTradeStatus state) {}
 };
 
 // 下单接口管理接口

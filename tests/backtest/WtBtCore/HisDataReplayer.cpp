@@ -13,20 +13,20 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSDataDef.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSDataDef.hpp"
+#include "Includes/WTSSessionInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
+#include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/SysUtils/WTSCmpHelper.hpp"
 #include "Common/Tools/CsvHelper.h"
 #include "Common/Tools/WTSDataFactory.h"
 #include "Common/Tools/WTSLogger.h"
-#include "Common/SysUtils/WTSCfgLoader.h"
-#include "Common/SysUtils/WTSCmpHelper.hpp"
 
 #include "EventNotifier.h"
 #include "WtHelper.h"
@@ -439,7 +439,7 @@ void HisDataReplayer::reset() {
     _tick_simulated = true;
 }
 
-void HisDataReplayer::dump_btstate(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint64_t stime,
+void HisDataReplayer::dump_btstate(const char* stdCode, QTKlinePeriod period, uint32_t times, uint64_t stime,
                                    uint64_t etime, double progress, int64_t elapse) {
     std::string output;
     {
@@ -478,7 +478,7 @@ void HisDataReplayer::dump_btstate(const char* stdCode, WTSKlinePeriod period, u
     StdFile::write_file_content(filename.c_str(), output.c_str(), output.size());
 }
 
-void HisDataReplayer::notify_state(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint64_t stime,
+void HisDataReplayer::notify_state(const char* stdCode, QTKlinePeriod period, uint32_t times, uint64_t stime,
                                    uint64_t etime, double progress) {
     if (!_notifier) return;
 
@@ -592,7 +592,7 @@ void HisDataReplayer::run(bool bNeedDump /* = false*/) {
 
         // 如果没有确定主K线,则确定一个周期最短的主K线
         if (_main_key.empty() && !_bars_cache.empty()) {
-            WTSKlinePeriod minPeriod = KP_DAY;
+            QTKlinePeriod minPeriod = KP_DAY;
             uint32_t minTimes = 1;
             for (auto& m : _bars_cache) {
                 const BarsListPtr& barsList = m.second;
@@ -1816,7 +1816,7 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
         }
     }
 
-    WTSKlinePeriod kp;
+    QTKlinePeriod kp;
     uint32_t realTimes = times;
     uint32_t baseTimes = 1;
     if (strcmp(period, "m") == 0) {
@@ -2620,7 +2620,7 @@ void HisDataReplayer::checkUnbars() {
         bool bHasHisData = false;
         std::string key = fmt::format("{}#{}", stdCode, _main_period);
 
-        WTSKlinePeriod kp;
+        QTKlinePeriod kp;
         uint32_t realTimes = strtoul(_main_period.c_str() + 2, NULL, 10);
         if (_main_period[0] == 'm') {
             if (realTimes % 5 == 0) {
@@ -2976,7 +2976,7 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
     return true;
 }
 
-bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const char* stdCode, WTSKlinePeriod period,
+bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                                bool bSubbed /* = true */) {
     if (NULL == _bt_loader) return false;
 
@@ -3130,7 +3130,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
     return true;
 }
 
-bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* stdCode, WTSKlinePeriod period,
+bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                           bool bSubbed /* = true*/) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
     WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
@@ -3296,7 +3296,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
 }
 
 bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::string& key, const char* stdCode,
-                                                    WTSKlinePeriod period, bool bSubbed /* = true */) {
+                                                    QTKlinePeriod period, bool bSubbed /* = true */) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
     const char* stdPID = cInfo->stdCommID();
 
@@ -3604,7 +3604,7 @@ const HisDataReplayer::AdjFactorList& HisDataReplayer::getAdjFactors(const char*
 }
 
 bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::string& key, const char* stdCode,
-                                                  WTSKlinePeriod period, bool bSubbed /* = true */) {
+                                                  QTKlinePeriod period, bool bSubbed /* = true */) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
     const char* stdPID = cInfo->stdCommID();
 
@@ -3821,7 +3821,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
     return true;
 }
 
-bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* stdCode, WTSKlinePeriod period,
+bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                           bool bSubbed /* = true*/) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
     WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);

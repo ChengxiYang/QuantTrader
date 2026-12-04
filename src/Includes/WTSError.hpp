@@ -19,7 +19,7 @@ class WTSError : public QTObject {
     virtual ~WTSError() {}
 
    public:
-    static WTSError* create(WTSErroCode ec, const char* errmsg) {
+    static WTSError* create(QTErroCode ec, const char* errmsg) {
         WTSError* pRet = new WTSError;
         pRet->m_errCode = ec;
         pRet->m_strMsg = errmsg;
@@ -28,10 +28,10 @@ class WTSError : public QTObject {
     }
 
     const char* getMessage() const { return m_strMsg.c_str(); }
-    WTSErroCode getErrorCode() const { return m_errCode; }
+    QTErroCode getErrorCode() const { return m_errCode; }
 
    protected:
-    WTSErroCode m_errCode;
+    QTErroCode m_errCode;
     std::string m_strMsg;
 };
 

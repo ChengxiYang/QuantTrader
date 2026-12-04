@@ -1,13 +1,13 @@
 ﻿#include "WtDataReader.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/StdUtils.hpp"
-#include "Common/Base/TimeUtils.hpp"
 
 #include "Common/SysUtils/WTSCfgLoader.h"
 #include "Common/SysUtils/WTSCmpHelper.hpp"
@@ -738,7 +738,7 @@ WTSTransSlice* WtDataReader::readTransSlice(const char* stdCode, uint32_t count,
 }
 
 bool WtDataReader::cacheFinalBarsFromLoader(void* codeInfo, const std::string& key, const char* stdCode,
-                                            WTSKlinePeriod period) {
+                                            QTKlinePeriod period) {
     if (NULL == _loader) return false;
 
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
@@ -782,7 +782,7 @@ bool WtDataReader::cacheFinalBarsFromLoader(void* codeInfo, const std::string& k
 }
 
 bool WtDataReader::cacheIntegratedBars(void* codeInfo, const std::string& key, const char* stdCode,
-                                       WTSKlinePeriod period) {
+                                       QTKlinePeriod period) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
 
     uint32_t curDate = TimeUtils::getCurDate();
@@ -1043,7 +1043,7 @@ bool WtDataReader::cacheIntegratedBars(void* codeInfo, const std::string& key, c
 }
 
 bool WtDataReader::cacheAdjustedStkBars(void* codeInfo, const std::string& key, const char* stdCode,
-                                        WTSKlinePeriod period) {
+                                        QTKlinePeriod period) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
 
     uint32_t curDate = TimeUtils::getCurDate();
@@ -1271,7 +1271,7 @@ bool WtDataReader::cacheAdjustedStkBars(void* codeInfo, const std::string& key, 
 }
 
 bool WtDataReader::cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode,
-                                        WTSKlinePeriod period) {
+                                        QTKlinePeriod period) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
     WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(cInfo->_exchg, cInfo->_product);
     const char* stdPID = commInfo->getFullPid();
@@ -1383,7 +1383,7 @@ bool WtDataReader::cacheHisBarsFromFile(void* codeInfo, const std::string& key, 
     return true;
 }
 
-WTSKlineSlice* WtDataReader::readKlineSlice(const char* stdCode, WTSKlinePeriod period, uint32_t count,
+WTSKlineSlice* WtDataReader::readKlineSlice(const char* stdCode, QTKlinePeriod period, uint32_t count,
                                             uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     const char* stdPID = cInfo.stdCommID();
@@ -1734,7 +1734,7 @@ WtDataReader::TransBlockPair* WtDataReader::getRTTransBlock(const char* exchg, c
 }
 
 WtDataReader::RTKlineBlockPair* WtDataReader::getRTKilneBlock(const char* exchg, const char* code,
-                                                              WTSKlinePeriod period) {
+                                                              QTKlinePeriod period) {
     if (period != KP_Minute1 && period != KP_Minute5) return NULL;
 
     thread_local static char key[64] = {0};

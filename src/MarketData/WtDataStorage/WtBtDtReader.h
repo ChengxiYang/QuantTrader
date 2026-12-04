@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include <string>
 
-#include "Includes/FasterDefs.h"
-#include "Includes/IBtDtReader.h"
 #include "Common/Base/BoostMappingFile.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/FasterDefs.h"
+#include "Includes/IBtDtReader.h"
 
 #include "DataDefine.h"
 
@@ -32,8 +32,7 @@ class WtBtDtReader : public IBtDtReader {
    public:
     virtual void init(QTVariant* cfg, IBtDtReaderSink* sink);
 
-    virtual bool read_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period,
-                               std::string& buffer) override;
+    virtual bool read_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, std::string& buffer) override;
     virtual bool read_raw_ticks(const char* exchg, const char* code, uint32_t uDate, std::string& buffer) override;
 
     virtual bool read_raw_order_details(const char* exchg, const char* code, uint32_t uDate,

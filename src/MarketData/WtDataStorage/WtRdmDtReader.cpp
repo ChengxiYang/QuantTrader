@@ -1,14 +1,14 @@
 ﻿#include "WtRdmDtReader.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/DLLHelper.hpp"
-#include "Common/Base/TimeUtils.hpp"
 
 #include "Common/SysUtils/WTSCfgLoader.h"
 #include "Common/SysUtils/WTSCmpHelper.hpp"
@@ -993,7 +993,7 @@ WTSTransSlice* WtRdmDtReader::readTransSliceByRange(const char* stdCode, uint64_
 }
 
 bool WtRdmDtReader::cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode,
-                                         WTSKlinePeriod period) {
+                                         QTKlinePeriod period) {
     CodeHelper::CodeInfo* cInfo = (CodeHelper::CodeInfo*)codeInfo;
     WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(cInfo->_exchg, cInfo->_product);
     const char* stdPID = cInfo->stdCommID();
@@ -1587,7 +1587,7 @@ uint32_t WtRdmDtReader::readBarsFromCacheByRange(const std::string& key, uint64_
     return curCnt;
 }
 
-WTSKlineSlice* WtRdmDtReader::readKlineSliceByRange(const char* stdCode, WTSKlinePeriod period, uint64_t stime,
+WTSKlineSlice* WtRdmDtReader::readKlineSliceByRange(const char* stdCode, QTKlinePeriod period, uint64_t stime,
                                                     uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(cInfo._exchg, cInfo._product);
@@ -1920,7 +1920,7 @@ WtRdmDtReader::TransBlockPair* WtRdmDtReader::getRTTransBlock(const char* exchg,
 }
 
 WtRdmDtReader::RTKlineBlockPair* WtRdmDtReader::getRTKilneBlock(const char* exchg, const char* code,
-                                                                WTSKlinePeriod period) {
+                                                                QTKlinePeriod period) {
     if (period != KP_Minute1 && period != KP_Minute5) return NULL;
 
     char key[64] = {0};
@@ -1969,7 +1969,7 @@ WtRdmDtReader::RTKlineBlockPair* WtRdmDtReader::getRTKilneBlock(const char* exch
     return &block;
 }
 
-WTSKlineSlice* WtRdmDtReader::readKlineSliceByCount(const char* stdCode, WTSKlinePeriod period, uint32_t count,
+WTSKlineSlice* WtRdmDtReader::readKlineSliceByCount(const char* stdCode, QTKlinePeriod period, uint32_t count,
                                                     uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     pipe_rdmreader_log(_sink, LL_INFO, "CodeInfo of {}: {},{},{}", stdCode, cInfo._exchg, cInfo._product, cInfo._code);

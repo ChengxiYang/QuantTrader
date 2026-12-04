@@ -1,13 +1,5 @@
-﻿/*!
- * \file RiskMonDefs.h
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#pragma once
+﻿#pragma once
+
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +22,7 @@ class WTSPortFundInfo;
 /*
  *	组合上下文
  */
-class WtPortContext {
+class QtPortContext {
    public:
     /*
      *	获取组合资金数据
@@ -79,10 +71,10 @@ class WtPortContext {
 /*
  *	组合风控模块
  */
-class WtRiskMonitor {
+class QtRiskMonitor {
    public:
-    WtRiskMonitor() : _ctx(NULL) {}
-    virtual ~WtRiskMonitor() {}
+    QtRiskMonitor() : _ctx(NULL) {}
+    virtual ~QtRiskMonitor() {}
 
    public:
     /*
@@ -100,7 +92,7 @@ class WtRiskMonitor {
      *	ctx		执行单元运行环境
      *	code	管理的合约代码
      */
-    virtual void init(WtPortContext* ctx, QTVariant* cfg) { _ctx = ctx; }
+    virtual void init(QtPortContext* ctx, QTVariant* cfg) { _ctx = ctx; }
 
     /*
      *	启动风控模块
@@ -113,7 +105,7 @@ class WtRiskMonitor {
     virtual void stop() {}
 
    protected:
-    WtPortContext* _ctx;
+    QtPortContext* _ctx;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -139,12 +131,12 @@ class IRiskMonitorFact {
     /*
      *	根据名称创建交易通道风控模块
      */
-    virtual WtRiskMonitor* createRiskMonotor(const char* name) = 0;
+    virtual QtRiskMonitor* createRiskMonotor(const char* name) = 0;
 
     /*
      *	删除交易通道风控模块
      */
-    virtual bool deleteRiskMonotor(WtRiskMonitor* unit) = 0;
+    virtual bool deleteRiskMonotor(QtRiskMonitor* unit) = 0;
 };
 
 // 创建执行工厂

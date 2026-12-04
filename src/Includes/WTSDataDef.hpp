@@ -169,7 +169,7 @@ class WTSValueArray : public QTObject {
 class WTSKlineSlice : public QTObject {
    private:
     char _code[MAX_INSTRUMENT_LENGTH];
-    WTSKlinePeriod _period;
+    QTKlinePeriod _period;
     uint32_t _times;
     typedef std::pair<WTSBarStruct*, uint32_t> BarBlock;
     std::vector<BarBlock> _blocks;
@@ -188,7 +188,7 @@ class WTSKlineSlice : public QTObject {
     }
 
    public:
-    static WTSKlineSlice* create(const char* code, WTSKlinePeriod period, uint32_t times, WTSBarStruct* bars = NULL,
+    static WTSKlineSlice* create(const char* code, QTKlinePeriod period, uint32_t times, WTSBarStruct* bars = NULL,
                                  int32_t count = 0) {
         WTSKlineSlice* pRet = new WTSKlineSlice;
         wt_strcpy(pRet->_code, code);
@@ -312,7 +312,7 @@ class WTSKlineSlice : public QTObject {
      *	如果超出范围,则返回NULL
      *	@type 支持的类型有KT_OPEN、KT_HIGH、KT_LOW、KT_CLOSE,KFT_VOLUME、KT_DATE
      */
-    WTSValueArray* extractData(WTSKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
+    WTSValueArray* extractData(QTKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
         if (_count == 0) return NULL;
 
         head = translateIdx(head);
@@ -374,7 +374,7 @@ class WTSKlineData : public QTObject {
 
    protected:
     char m_strCode[32];
-    WTSKlinePeriod m_kpPeriod;
+    QTKlinePeriod m_kpPeriod;
     uint32_t m_uTimes;
     bool m_bUnixTime;  // 是否是时间戳格式,目前只在秒线上有效
     WTSBarList m_vecBarData;
@@ -413,14 +413,14 @@ class WTSKlineData : public QTObject {
      *	@period	基础周期
      *	@times 倍数
      */
-    inline void setPeriod(WTSKlinePeriod period, uint32_t times = 1) {
+    inline void setPeriod(QTKlinePeriod period, uint32_t times = 1) {
         m_kpPeriod = period;
         m_uTimes = times;
     }
 
     inline void setUnixTime(bool bEnabled = true) { m_bUnixTime = bEnabled; }
 
-    inline WTSKlinePeriod period() const { return m_kpPeriod; }
+    inline QTKlinePeriod period() const { return m_kpPeriod; }
     inline uint32_t times() const { return m_uTimes; }
     inline bool isUnixTime() const { return m_bUnixTime; }
 
@@ -632,7 +632,7 @@ class WTSKlineData : public QTObject {
      *	如果超出范围,则返回NULL
      *	@type 支持的类型有KT_OPEN、KT_HIGH、KT_LOW、KT_CLOSE,KFT_VOLUME、KT_DATE
      */
-    WTSValueArray* extractData(WTSKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
+    WTSValueArray* extractData(QTKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
         head = translateIdx(head);
         tail = translateIdx(tail);
 

@@ -1,7 +1,7 @@
 ﻿#include "HisDataMgr.h"
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/DLLHelper.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -37,7 +37,7 @@ bool HisDataMgr::init(QTVariant* cfg) {
     return true;
 }
 
-bool HisDataMgr::load_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period, FuncLoadDataCallback cb) {
+bool HisDataMgr::load_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
         WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;

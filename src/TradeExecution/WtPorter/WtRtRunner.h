@@ -50,9 +50,9 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
    public:
     //////////////////////////////////////////////////////////////////////////
     // IBtDataLoader
-    virtual bool loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) override;
+    virtual bool loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) override;
 
-    virtual bool loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) override;
+    virtual bool loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) override;
 
     virtual bool loadAllAdjFactors(void* obj, FuncReadFactors cb) override;
 
@@ -105,7 +105,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     uint32_t createHftContext(const char* name, const char* trader, bool bAgent, int32_t slippage);
     CtaContextPtr getCtaContext(uint32_t id);
     HftContextPtr getHftContext(uint32_t id);
-    WtEngine* getEngine() { return _engine; }
+    QtEngine* getEngine() { return _engine; }
 
     const char* get_raw_stdcode(const char* stdCode);
 
@@ -196,7 +196,6 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     FuncStraBarCallback _cb_cta_bar;
     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
 
-
     FuncStraInitCallback _cb_hft_init;
     FuncSessionEvtCallback _cb_hft_sessevt;
     FuncStraTickCallback _cb_hft_tick;
@@ -226,8 +225,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
 
     WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
-    WtEngine* _engine;
-
+    QtEngine* _engine;
 
     WtDtMgr _data_mgr;
 

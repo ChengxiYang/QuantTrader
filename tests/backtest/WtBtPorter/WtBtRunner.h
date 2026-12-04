@@ -38,9 +38,9 @@ class WtBtRunner : public IBtDataLoader {
 
     //////////////////////////////////////////////////////////////////////////
     // IBtDataLoader
-    virtual bool loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) override;
+    virtual bool loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) override;
 
-    virtual bool loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) override;
+    virtual bool loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) override;
 
     virtual bool loadAllAdjFactors(void* obj, FuncReadFactors cb) override;
 
@@ -149,7 +149,6 @@ class WtBtRunner : public IBtDataLoader {
     FuncStraCalcCallback _cb_cta_calc_done;
     FuncStraBarCallback _cb_cta_bar;
     FuncStraCondTriggerCallback _cb_cta_cond_trigger;
-
 
     FuncStraInitCallback _cb_hft_init;
     FuncSessionEvtCallback _cb_hft_sessevt;

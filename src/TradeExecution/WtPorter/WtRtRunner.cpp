@@ -9,14 +9,14 @@
  */
 #include "WtRtRunner.h"
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/ModuleHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
-#include "Common/Tools/WTSLogger.h"
 #include "Common/SysUtils/SignalHook.hpp"
 #include "Common/SysUtils/WTSCfgLoader.h"
+#include "Common/Tools/WTSLogger.h"
 
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"
@@ -33,8 +33,6 @@ WtRtRunner::WtRtRunner()
       _cb_cta_bar(NULL),
       _cb_cta_cond_trigger(NULL),
       _cb_cta_sessevt(NULL)
-
-      
 
       ,
       _cb_hft_init(NULL),
@@ -122,7 +120,6 @@ void WtRtRunner::registerCtaCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
     WTSLogger::info("Callbacks of CTA engine registration done");
 }
 
-
 void WtRtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickCallback cbTick,
                                       FuncStraBarCallback cbBar, FuncHftChannelCallback cbChnl,
                                       FuncHftOrdCallback cbOrd, FuncHftTrdCallback cbTrd,
@@ -149,7 +146,7 @@ void WtRtRunner::registerHftCallbacks(FuncStraInitCallback cbInit, FuncStraTickC
     WTSLogger::info("Callbacks of HFT engine registration done");
 }
 
-bool WtRtRunner::loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) {
+bool WtRtRunner::loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) {
     StdUniqueLock lock(_feed_mtx);
     if (_ext_fnl_bar_loader == NULL) return false;
 
@@ -170,7 +167,7 @@ bool WtRtRunner::loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod
     }
 }
 
-bool WtRtRunner::loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) {
+bool WtRtRunner::loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) {
     StdUniqueLock lock(_feed_mtx);
     if (_ext_raw_bar_loader == NULL) return false;
 
@@ -260,7 +257,6 @@ uint32_t WtRtRunner::createHftContext(const char* name, const char* trader, bool
     return ctx->id();
 }
 
-
 const char* WtRtRunner::get_raw_stdcode(const char* stdCode) {
     static thread_local std::string s;
     s = _engine->get_rawcode(stdCode);
@@ -270,7 +266,6 @@ const char* WtRtRunner::get_raw_stdcode(const char* stdCode) {
 CtaContextPtr WtRtRunner::getCtaContext(uint32_t id) { return _cta_engine.getContext(id); }
 
 HftContextPtr WtRtRunner::getHftContext(uint32_t id) { return _hft_engine.getContext(id); }
-
 
 void WtRtRunner::ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
                             EngineType eType /* = ET_CTA */) {
@@ -568,7 +563,6 @@ bool WtRtRunner::initCtaStrategies() {
     return true;
 }
 
-
 bool WtRtRunner::initHftStrategies() {
     QTVariant* cfg = _config->get("strategies");
     if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
@@ -838,7 +832,6 @@ bool WtRtRunner::initActionPolicy() {
 }
 
 bool WtRtRunner::addCtaFactories(const char* folder) { return _cta_mgr.loadFactories(folder); }
-
 
 bool WtRtRunner::addExeFactories(const char* folder) { return _exe_factory.loadFactories(folder); }
 

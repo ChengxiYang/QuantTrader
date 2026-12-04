@@ -40,7 +40,7 @@ class IBtDtReader {
    public:
     virtual void init(QTVariant* cfg, IBtDtReaderSink* sink) { _sink = sink; }
 
-    virtual bool read_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period, std::string& buffer) = 0;
+    virtual bool read_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, std::string& buffer) = 0;
     virtual bool read_raw_ticks(const char* exchg, const char* code, uint32_t uDate, std::string& buffer) = 0;
 
     virtual bool read_raw_order_details(const char* exchg, const char* code, uint32_t uDate, std::string& buffer) {

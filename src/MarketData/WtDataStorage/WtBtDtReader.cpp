@@ -1,7 +1,7 @@
 ﻿#include "WtBtDtReader.h"
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StrUtil.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/SysUtils/WTSCmpHelper.hpp"
 
@@ -51,7 +51,7 @@ void WtBtDtReader::init(QTVariant* cfg, IBtDtReaderSink* sink) {
     pipe_btreader_log(_sink, LL_INFO, "WtBtDtReader initialized, root data dir is {}", _base_dir);
 }
 
-bool WtBtDtReader::read_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period, std::string& buffer) {
+bool WtBtDtReader::read_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, std::string& buffer) {
     std::stringstream ss;
     ss << _base_dir << "his/" << PERIOD_NAME[period] << "/" << exchg << "/" << code << ".dsb";
     std::string filename = ss.str();

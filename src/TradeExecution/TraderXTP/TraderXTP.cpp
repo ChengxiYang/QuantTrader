@@ -11,13 +11,13 @@
 
 #include <boost/filesystem.hpp>
 
+#include "Common/Base/ModuleHelper.hpp"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSError.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/ModuleHelper.hpp"
 
 // By Wesley @ 2022.01.05
 #include "Common/Base/fmtlib.h"
@@ -53,7 +53,7 @@ inline bool IsErrorInfo(XTPRI* error_info) {
     return false;
 }
 
-inline WTSDirectionType wrapPosDirection(XTP_POSITION_DIRECTION_TYPE dirType) {
+inline QTDirectionType wrapPosDirection(XTP_POSITION_DIRECTION_TYPE dirType) {
     switch (dirType) {
         case XTP_POSITION_DIRECTION_SHORT:
             return WDT_SHORT;
@@ -62,7 +62,7 @@ inline WTSDirectionType wrapPosDirection(XTP_POSITION_DIRECTION_TYPE dirType) {
     }
 }
 
-inline XTP_SIDE_TYPE wrapDirectionType(WTSDirectionType dirType, WTSOffsetType offsetType) {
+inline XTP_SIDE_TYPE wrapDirectionType(QTDirectionType dirType, QTOffsetType offsetType) {
     if (WDT_LONG == dirType)
         if (offsetType == WOT_OPEN)
             return XTP_SIDE_BUY;
@@ -74,7 +74,7 @@ inline XTP_SIDE_TYPE wrapDirectionType(WTSDirectionType dirType, WTSOffsetType o
         return XTP_SIDE_BUY;
 }
 
-inline WTSDirectionType wrapDirectionType(XTP_SIDE_TYPE side, XTP_POSITION_EFFECT_TYPE pe = 0) {
+inline QTDirectionType wrapDirectionType(XTP_SIDE_TYPE side, XTP_POSITION_EFFECT_TYPE pe = 0) {
     if (XTP_SIDE_BUY == side)
         if (pe == XTP_POSITION_EFFECT_OPEN)
             return WDT_LONG;
@@ -86,7 +86,7 @@ inline WTSDirectionType wrapDirectionType(XTP_SIDE_TYPE side, XTP_POSITION_EFFEC
         return WDT_LONG;
 }
 
-inline XTP_POSITION_EFFECT_TYPE wrapOffsetType(WTSOffsetType offType) {
+inline XTP_POSITION_EFFECT_TYPE wrapOffsetType(QTOffsetType offType) {
     if (WOT_OPEN == offType)
         return XTP_POSITION_EFFECT_OPEN;
     else if (WOT_CLOSE == offType)
@@ -99,7 +99,7 @@ inline XTP_POSITION_EFFECT_TYPE wrapOffsetType(WTSOffsetType offType) {
         return XTP_POSITION_EFFECT_FORCECLOSE;
 }
 
-inline WTSOffsetType wrapOffsetType(XTP_SIDE_TYPE side, XTP_POSITION_EFFECT_TYPE offType = 0) {
+inline QTOffsetType wrapOffsetType(XTP_SIDE_TYPE side, XTP_POSITION_EFFECT_TYPE offType = 0) {
     if (XTP_POSITION_EFFECT_OPEN == offType)
         return WOT_OPEN;
     else if (XTP_POSITION_EFFECT_CLOSE == offType)
@@ -112,14 +112,14 @@ inline WTSOffsetType wrapOffsetType(XTP_SIDE_TYPE side, XTP_POSITION_EFFECT_TYPE
         return WOT_FORCECLOSE;
 }
 
-inline WTSPriceType wrapPriceType(XTP_PRICE_TYPE priceType) {
+inline QTPriceType wrapPriceType(XTP_PRICE_TYPE priceType) {
     if (XTP_PRICE_LIMIT == priceType)
         return WPT_LIMITPRICE;
     else
         return WPT_ANYPRICE;
 }
 
-inline WTSOrderState wrapOrderState(XTP_ORDER_STATUS_TYPE orderState) {
+inline QTOrderState wrapOrderState(XTP_ORDER_STATUS_TYPE orderState) {
     switch (orderState) {
         case XTP_ORDER_STATUS_INIT:
             return WOS_NotTraded_NotQueuing;

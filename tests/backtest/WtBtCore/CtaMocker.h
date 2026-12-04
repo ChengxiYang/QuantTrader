@@ -12,14 +12,14 @@
 #include <sstream>
 #include <unordered_map>
 
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Base/fmtlib.h"
 #include "Includes/CtaStrategyDefs.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/ICtaStraCtx.h"
 #include "Includes/WTSCollection.hpp"
 #include "Includes/WTSDataDef.hpp"
-#include "Common/Base/DLLHelper.hpp"
-#include "Common/Base/StdUtils.hpp"
-#include "Common/Base/fmtlib.h"
 
 #include "HisDataReplayer.h"
 
@@ -39,8 +39,8 @@ const char COND_ACTION_CS = 3;  // 平空
 const char COND_ACTION_SP = 4;  // 直接设置仓位
 
 typedef struct _CondEntrust {
-    WTSCompareField _field;
-    WTSCompareType _alg;
+    QTCompareField _field;
+    QTCompareType _alg;
     double _target;
 
     double _qty;

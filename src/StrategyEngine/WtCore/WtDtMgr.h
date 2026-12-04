@@ -22,7 +22,7 @@ class WTSKlineSlice;
 class WTSTickSlice;
 class IBaseDataMgr;
 class IBaseDataMgr;
-class WtEngine;
+class QtEngine;
 
 class WtDtMgr : public IDataReaderSink, public IDataManager {
    public:
@@ -33,7 +33,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     bool initStore(QTVariant* cfg);
 
    public:
-    bool init(QTVariant* cfg, WtEngine* engine, bool bForceCache = false);
+    bool init(QTVariant* cfg, QtEngine* engine, bool bForceCache = false);
 
     void regsiter_loader(IHisDataLoader* loader) { _loader = loader; }
 
@@ -45,7 +45,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     virtual WTSOrdQueSlice* get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
     virtual WTSOrdDtlSlice* get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
     virtual WTSTransSlice* get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSKlineSlice* get_kline_slice(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint32_t count,
+    virtual WTSKlineSlice* get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times, uint32_t count,
                                            uint64_t etime = 0) override;
     virtual WTSTickData* grab_last_tick(const char* stdCode) override;
     virtual double get_adjusting_factor(const char* stdCode, uint32_t uDate) override;
@@ -54,7 +54,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
 
     //////////////////////////////////////////////////////////////////////////
     // IDataReaderSink
-    virtual void on_bar(const char* code, WTSKlinePeriod period, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBar) override;
     virtual void on_all_bar_updated(uint32_t updateTime) override;
 
     virtual IBaseDataMgr* get_basedata_mgr() override;
@@ -71,7 +71,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
    private:
     IDataReader* _reader;
     IHisDataLoader* _loader;
-    WtEngine* _engine;
+    QtEngine* _engine;
 
     bool _align_by_section;  // 强制小节对齐
     bool _force_cache;       // 强制缓存K线

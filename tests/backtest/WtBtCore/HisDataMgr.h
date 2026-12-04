@@ -22,7 +22,7 @@ class HisDataMgr : public IBtDtReaderSink {
    public:
     bool init(QTVariant* cfg);
 
-    bool load_raw_bars(const char* exchg, const char* code, WTSKlinePeriod period, FuncLoadDataCallback cb);
+    bool load_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, FuncLoadDataCallback cb);
 
     bool load_raw_ticks(const char* exchg, const char* code, uint32_t uDate, FuncLoadDataCallback cb);
 

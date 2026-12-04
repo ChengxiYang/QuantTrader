@@ -9,10 +9,10 @@
  */
 #include "WtDtMgr.h"
 
-#include "Includes/WTSDataDef.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
+#include "Includes/WTSDataDef.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSDataFactory.h"
 #include "Common/Tools/WTSLogger.h"
@@ -74,7 +74,7 @@ bool WtDtMgr::initStore(QTVariant* cfg) {
     return true;
 }
 
-bool WtDtMgr::init(QTVariant* cfg, WtEngine* engine, bool bForceCache /* = false */) {
+bool WtDtMgr::init(QTVariant* cfg, QtEngine* engine, bool bForceCache /* = false */) {
     _engine = engine;
 
     _align_by_section = cfg->getBoolean("align_by_section");
@@ -112,7 +112,7 @@ uint32_t WtDtMgr::get_secs() { return _engine->get_secs(); }
 
 void WtDtMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
 
-void WtDtMgr::on_bar(const char* code, WTSKlinePeriod period, WTSBarStruct* newBar) {
+void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBar) {
     std::string key_pattern = fmt::format("{}-{}", code, period);
 
     char speriod;
@@ -322,7 +322,7 @@ WTSTransSlice* WtDtMgr::get_transaction_slice(const char* stdCode, uint32_t coun
     return _reader->readTransSlice(stdCode, count, etime);
 }
 
-WTSKlineSlice* WtDtMgr::get_kline_slice(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint32_t count,
+WTSKlineSlice* WtDtMgr::get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times, uint32_t count,
                                         uint64_t etime /* = 0 */) {
     if (_reader == NULL) return NULL;
 

@@ -11,14 +11,14 @@
 
 #include "WtCtaEngine.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSRiskDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/TimeUtils.hpp"
-#include "Common/Base/decimal.h"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -94,7 +94,7 @@ void WtCtaEngine::run() {
 
 void WtCtaEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
                        EventNotifier* notifier /* = NULL */) {
-    WtEngine::init(cfg, bdMgr, dataMgr, hotMgr, notifier);
+    QtEngine::init(cfg, bdMgr, dataMgr, hotMgr, notifier);
 
     _cfg = cfg;
     _cfg->retain();
@@ -197,7 +197,7 @@ void WtCtaEngine::on_session_begin() {
 }
 
 void WtCtaEngine::on_session_end() {
-    WtEngine::on_session_end();
+    QtEngine::on_session_end();
 
     for (auto it = _ctx_map.begin(); it != _ctx_map.end(); it++) {
         CtaContextPtr& ctx = (CtaContextPtr&)it->second;
@@ -413,7 +413,7 @@ void WtCtaEngine::handle_pos_change(const char* straName, const char* stdCode, d
 }
 
 void WtCtaEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
-    WtEngine::on_tick(stdCode, curTick);
+    QtEngine::on_tick(stdCode, curTick);
 
     _data_mgr->handle_push_quote(stdCode, curTick);
 

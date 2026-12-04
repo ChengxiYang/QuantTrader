@@ -114,7 +114,7 @@ class IBtDataLoader {
      *	@period	K线周期
      *	@cb		回调函数
      */
-    virtual bool loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) = 0;
+    virtual bool loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) = 0;
 
     /*
      *	加载原始历史K线数据
@@ -124,7 +124,7 @@ class IBtDataLoader {
      *	@period	K线周期
      *	@cb		回调函数
      */
-    virtual bool loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) = 0;
+    virtual bool loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) = 0;
 
     /*
      *	加载全部除权因子
@@ -176,7 +176,7 @@ class HisDataReplayer {
 
     typedef struct _BarsList {
         std::string _code;
-        WTSKlinePeriod _period;
+        QTKlinePeriod _period;
         /*
          * By Wesley @ 2022.03.21
          * 游标，用于标记下一条数据的位置，或者说已经回放过的条数
@@ -225,7 +225,7 @@ class HisDataReplayer {
         char _name[16];     // 任务名
         char _trdtpl[16];   // 交易日模板
         char _session[16];  // 交易时间模板
-        uint32_t _day;  // 日期,根据周期变化,每日为0,每周为0~6,对应周日到周六,每月为1~31,每年为0101~1231
+        uint32_t _day;      // 日期,根据周期变化,每日为0,每周为0~6,对应周日到周六,每月为1~31,每年为0101~1231
         uint32_t _time;     // 时间,精确到分钟
         bool _strict_time;  // 是否是严格时间,严格时间即只有时间相等才会执行,不是严格时间,则大于等于触发时间都会执行
 
@@ -244,12 +244,12 @@ class HisDataReplayer {
     /*
      *	从自定义数据文件缓存历史数据
      */
-    bool cacheRawBarsFromBin(const std::string& key, const char* stdCode, WTSKlinePeriod period, bool bForBars = true);
+    bool cacheRawBarsFromBin(const std::string& key, const char* stdCode, QTKlinePeriod period, bool bForBars = true);
 
     /*
      *	从csv文件缓存历史数据
      */
-    bool cacheRawBarsFromCSV(const std::string& key, const char* stdCode, WTSKlinePeriod period, bool bSubbed = true);
+    bool cacheRawBarsFromCSV(const std::string& key, const char* stdCode, QTKlinePeriod period, bool bSubbed = true);
 
     /*
      *	从自定义数据文件缓存历史tick数据
@@ -279,7 +279,7 @@ class HisDataReplayer {
     /*
      *	从外部加载器缓存历史数据
      */
-    bool cacheFinalBarsFromLoader(const std::string& key, const char* stdCode, WTSKlinePeriod period,
+    bool cacheFinalBarsFromLoader(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                   bool bSubbed = true);
 
     /*
@@ -291,12 +291,12 @@ class HisDataReplayer {
      *	缓存整合的期货合约历史K线（针对.HOT//2ND）
      */
     bool cacheIntegratedFutBarsFromBin(void* codeInfo, const std::string& key, const char* stdCode,
-                                       WTSKlinePeriod period, bool bSubbed = true);
+                                       QTKlinePeriod period, bool bSubbed = true);
 
     /*
      *	缓存复权股票K线数据
      */
-    bool cacheAdjustedStkBarsFromBin(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period,
+    bool cacheAdjustedStkBarsFromBin(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period,
                                      bool bSubbed = true);
 
     void onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTDate = 0, bool tickSimulated = true);
@@ -334,9 +334,9 @@ class HisDataReplayer {
 
     void reset();
 
-    void dump_btstate(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint64_t stime, uint64_t etime,
+    void dump_btstate(const char* stdCode, QTKlinePeriod period, uint32_t times, uint64_t stime, uint64_t etime,
                       double progress, int64_t elapse);
-    void notify_state(const char* stdCode, WTSKlinePeriod period, uint32_t times, uint64_t stime, uint64_t etime,
+    void notify_state(const char* stdCode, QTKlinePeriod period, uint32_t times, uint64_t stime, uint64_t etime,
                       double progress);
 
     uint32_t locate_barindex(const std::string& key, uint64_t curTime, bool bUpperBound = false);

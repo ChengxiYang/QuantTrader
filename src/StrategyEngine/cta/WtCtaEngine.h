@@ -1,8 +1,8 @@
 ﻿
 #pragma once
 
-#include "Includes/ICtaStraCtx.h"
 #include "Common/Base/threadpool.hpp"
+#include "Includes/ICtaStraCtx.h"
 
 #include "StrategyEngine/WtCore/WtEngine.h"
 #include "StrategyEngine/WtCore/WtExecMgr.h"
@@ -13,7 +13,7 @@ typedef std::shared_ptr<ICtaStraCtx> CtaContextPtr;
 
 class WtCtaRtTicker;
 
-class WtCtaEngine : public WtEngine, public IExecuterStub {
+class WtCtaEngine : public QtEngine, public IExecuterStub {
    public:
     WtCtaEngine();
     virtual ~WtCtaEngine();

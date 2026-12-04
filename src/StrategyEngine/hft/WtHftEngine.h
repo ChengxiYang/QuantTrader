@@ -83,7 +83,7 @@ struct alignas(64) HftMarketEvent {
     ~HftMarketEvent() noexcept {}
 };
 
-class WtHftEngine : public WtEngine {
+class WtHftEngine : public QtEngine {
    public:
     WtHftEngine();
     virtual ~WtHftEngine();

@@ -2,11 +2,11 @@
 
 #include "WtHftEngine.h"
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/CpuAffinity.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -38,7 +38,7 @@ WtHftEngine::~WtHftEngine() {
 
 void WtHftEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
                        EventNotifier* notifier /* = NULL */) {
-    WtEngine::init(cfg, bdMgr, dataMgr, hotMgr, notifier);
+    QtEngine::init(cfg, bdMgr, dataMgr, hotMgr, notifier);
 
     _cfg = cfg;
     _cfg->retain();
@@ -246,7 +246,7 @@ void WtHftEngine::sub_transaction(uint32_t sid, const char* stdCode) {
 }
 
 void WtHftEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
-    WtEngine::on_tick(stdCode, curTick);
+    QtEngine::on_tick(stdCode, curTick);
 
     _data_mgr->handle_push_quote(stdCode, curTick);
 
@@ -318,7 +318,7 @@ void WtHftEngine::on_bar(const char* stdCode, const char* period, uint32_t times
 
 void WtHftEngine::on_session_begin() {
     WTSLogger::info("Trading day {} begun", _cur_tdate);
-    WtEngine::on_session_begin();
+    QtEngine::on_session_begin();
 
     for (auto it = _ctx_map.begin(); it != _ctx_map.end(); it++) {
         HftContextPtr& ctx = (HftContextPtr&)it->second;
@@ -331,7 +331,7 @@ void WtHftEngine::on_session_begin() {
 }
 
 void WtHftEngine::on_session_end() {
-    WtEngine::on_session_end();
+    QtEngine::on_session_end();
 
     for (auto it = _ctx_map.begin(); it != _ctx_map.end(); it++) {
         HftContextPtr& ctx = (HftContextPtr&)it->second;

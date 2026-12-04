@@ -2,9 +2,9 @@
 #include <stdint.h>
 #include <string>
 
+#include "Common/Base/BoostMappingFile.hpp"
 #include "Includes/FasterDefs.h"
 #include "Includes/IDataReader.h"
-#include "Common/Base/BoostMappingFile.hpp"
 
 #include "DataDefine.h"
 
@@ -160,20 +160,20 @@ class WtDataReader : public IDataReader {
     HisTransBlockMap _his_trans_map;
 
    private:
-    RTKlineBlockPair* getRTKilneBlock(const char* exchg, const char* code, WTSKlinePeriod period);
+    RTKlineBlockPair* getRTKilneBlock(const char* exchg, const char* code, QTKlinePeriod period);
     TickBlockPair* getRTTickBlock(const char* exchg, const char* code);
     OrdQueBlockPair* getRTOrdQueBlock(const char* exchg, const char* code);
     OrdDtlBlockPair* getRTOrdDtlBlock(const char* exchg, const char* code);
     TransBlockPair* getRTTransBlock(const char* exchg, const char* code);
 
-    bool cacheIntegratedBars(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period);
-    bool cacheAdjustedStkBars(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period);
+    bool cacheIntegratedBars(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period);
+    bool cacheAdjustedStkBars(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period);
 
     /*
      *	将历史数据放入缓存
      */
-    bool cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period);
-    bool cacheFinalBarsFromLoader(void* codeInfo, const std::string& key, const char* stdCode, WTSKlinePeriod period);
+    bool cacheHisBarsFromFile(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period);
+    bool cacheFinalBarsFromLoader(void* codeInfo, const std::string& key, const char* stdCode, QTKlinePeriod period);
 
     bool loadStkAdjFactorsFromFile(const char* adjfile);
     bool loadStkAdjFactorsFromLoader();
@@ -187,7 +187,7 @@ class WtDataReader : public IDataReader {
     virtual WTSOrdDtlSlice* readOrdDtlSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
     virtual WTSOrdQueSlice* readOrdQueSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
     virtual WTSTransSlice* readTransSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSKlineSlice* readKlineSlice(const char* stdCode, WTSKlinePeriod period, uint32_t count,
+    virtual WTSKlineSlice* readKlineSlice(const char* stdCode, QTKlinePeriod period, uint32_t count,
                                           uint64_t etime = 0) override;
 
     virtual double getAdjFactorByDate(const char* stdCode, uint32_t date = 0) override;
@@ -207,7 +207,7 @@ class WtDataReader : public IDataReader {
     typedef struct _BarsList {
         std::string _exchg;
         std::string _code;
-        WTSKlinePeriod _period;
+        QTKlinePeriod _period;
         uint32_t _rt_cursor;
         std::string _raw_code;
 

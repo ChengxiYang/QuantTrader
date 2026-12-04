@@ -38,7 +38,7 @@ class IDataReaderSink {
      *	@param period	K线周期
      *	@param newBar	闭合的K线结构指针
      */
-    virtual void on_bar(const char* stdCode, WTSKlinePeriod period, WTSBarStruct* newBar) = 0;
+    virtual void on_bar(const char* stdCode, QTKlinePeriod period, WTSBarStruct* newBar) = 0;
 
     /*
      *	@brief	所有缓存的K线全部更新的事件回调
@@ -113,7 +113,7 @@ class IHisDataLoader {
      *	@period	K线周期
      *	@cb		回调函数
      */
-    virtual bool loadFinalHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) = 0;
+    virtual bool loadFinalHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) = 0;
 
     /*
      *	加载原始历史K线数据
@@ -124,7 +124,7 @@ class IHisDataLoader {
      *	@period	K线周期
      *	@cb		回调函数
      */
-    virtual bool loadRawHisBars(void* obj, const char* stdCode, WTSKlinePeriod period, FuncReadBars cb) = 0;
+    virtual bool loadRawHisBars(void* obj, const char* stdCode, QTKlinePeriod period, FuncReadBars cb) = 0;
 
     /*
      *	加载全部除权因子
@@ -216,7 +216,7 @@ class IDataReader {
      *	@param	count	要读取的K线条数
      *	@param	etime	结束时间,格式yyyyMMddhhmm
      */
-    virtual WTSKlineSlice* readKlineSlice(const char* stdCode, WTSKlinePeriod period, uint32_t count,
+    virtual WTSKlineSlice* readKlineSlice(const char* stdCode, QTKlinePeriod period, uint32_t count,
                                           uint64_t etime = 0) = 0;
 
     /*

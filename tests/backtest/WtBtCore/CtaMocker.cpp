@@ -14,12 +14,12 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSSessionInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -542,8 +542,8 @@ void CtaMocker::load_incremental_data(const char* incremental_backtest_base) {
                     const rj::Value& conditionItemStkCondEntry = itr->value[i];
                     CondEntrust condEntrust;
                     strcpy(condEntrust._usertag, conditionItemStkCondEntry["usertag"].GetString());
-                    condEntrust._field = (WTSCompareField)conditionItemStkCondEntry["field"].GetInt();
-                    condEntrust._alg = (WTSCompareType)conditionItemStkCondEntry["alg"].GetInt();
+                    condEntrust._field = (QTCompareField)conditionItemStkCondEntry["field"].GetInt();
+                    condEntrust._alg = (QTCompareType)conditionItemStkCondEntry["alg"].GetInt();
                     condEntrust._target = conditionItemStkCondEntry["target"].GetDouble();
                     condEntrust._qty = conditionItemStkCondEntry["qty"].GetDouble();
                     condEntrust._action = (char)conditionItemStkCondEntry["action"].GetUint();

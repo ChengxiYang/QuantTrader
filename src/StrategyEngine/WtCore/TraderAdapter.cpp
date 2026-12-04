@@ -12,6 +12,9 @@
 #include <atomic>
 #include <exception>
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/RiskMonDefs.h"
 #include "Includes/WTSContractInfo.hpp"
@@ -21,9 +24,6 @@
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVariant.hpp"
 #include "Includes/WTSVersion.h"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/TimeUtils.hpp"
-#include "Common/Base/decimal.h"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -48,7 +48,7 @@ uint32_t makeLocalOrderID() {
     return _auto_order_id.fetch_add(1);
 }
 
-inline const char* formatAction(WTSDirectionType dType, WTSOffsetType oType) {
+inline const char* formatAction(QTDirectionType dType, QTOffsetType oType) {
     if (dType == WDT_LONG) {
         if (oType == WOT_OPEN)
             return "OL";
@@ -1180,7 +1180,7 @@ uint32_t TraderAdapter::openLong(const char* stdCode, double price, double qty, 
         entrust->setPriceType(WPT_ANYPRICE);
     else
         entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((WTSOrderFlag)(WOF_NOR + flag));
+    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
     entrust->setDirection(WDT_LONG);
     entrust->setOffsetType(WOT_OPEN);
@@ -1198,7 +1198,7 @@ uint32_t TraderAdapter::openShort(const char* stdCode, double price, double qty,
         entrust->setPriceType(WPT_ANYPRICE);
     else
         entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((WTSOrderFlag)(WOF_NOR + flag));
+    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
     entrust->setDirection(WDT_SHORT);
     entrust->setOffsetType(WOT_OPEN);
@@ -1216,7 +1216,7 @@ uint32_t TraderAdapter::closeLong(const char* stdCode, double price, double qty,
         entrust->setPriceType(WPT_ANYPRICE);
     else
         entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((WTSOrderFlag)(WOF_NOR + flag));
+    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
     entrust->setDirection(WDT_LONG);
     entrust->setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
@@ -1234,7 +1234,7 @@ uint32_t TraderAdapter::closeShort(const char* stdCode, double price, double qty
         entrust->setPriceType(WPT_ANYPRICE);
     else
         entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((WTSOrderFlag)(WOF_NOR + flag));
+    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
     entrust->setDirection(WDT_SHORT);
     entrust->setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
@@ -1245,7 +1245,7 @@ uint32_t TraderAdapter::closeShort(const char* stdCode, double price, double qty
 }
 
 #pragma region "ITraderSpi接口"
-void TraderAdapter::handleEvent(WTSTraderEvent e, int32_t ec) {
+void TraderAdapter::handleEvent(QTTraderEvent e, int32_t ec) {
     if (e == WTE_Connect) {
         if (ec == 0) {
             _trader_api->login(_cfg->getCString("user"), _cfg->getCString("pass"), WT_PRODUCT);
@@ -1612,7 +1612,7 @@ bool TraderAdapter::checkSelfMatch(const char* stdCode, WTSTradeInfo* tInfo) {
     return false;
 }
 
-inline const char* stateToName(WTSOrderState woState) {
+inline const char* stateToName(QTOrderState woState) {
     if (woState == WOS_AllTraded)
         return "AllTrd";
     else if (woState == WOS_PartTraded_NotQueuing || woState == WOS_PartTraded_Queuing)
