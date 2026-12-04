@@ -333,6 +333,37 @@ public:
 	 *	原始常规代码转标准代码
 	 *	这种主要针对非分月合约而言
 	 */
+	static inline const char* rawFlatCodeToStdCodeCStr(const char* code, const char* exchg, const char* pid)
+	{
+		thread_local static char buffer[64] = { 0 };
+		auto len = strlen(exchg);
+		memcpy(buffer, exchg, len);
+		buffer[len] = '.';
+		len += 1;
+
+		auto plen = strlen(pid);
+		auto clen = strlen(code);
+
+		if (strcmp(code, pid) == 0 || plen == 0)
+		{
+			memcpy(buffer + len, code, clen);
+			len += clen;
+			buffer[len] = '\0';
+		}
+		else
+		{
+			memcpy(buffer + len, pid, plen);
+			len += plen;
+			buffer[len] = '.';
+			len += 1;
+			memcpy(buffer + len, code, clen);
+			len += clen;
+			buffer[len] = '\0';
+		}
+
+		return buffer;
+	}
+
 	static inline std::string rawFlatCodeToStdCode(const char* code, const char* exchg, const char* pid)
 	{
 		thread_local static char buffer[64] = { 0 };

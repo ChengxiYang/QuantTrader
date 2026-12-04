@@ -1,13 +1,4 @@
-﻿/*!
- * \file HftStraBaseCtx.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "HftStraBaseCtx.h"
+﻿#include "HftStraBaseCtx.h"
 #include "WtHftEngine.h"
 #include "StrategyEngine/WtCore/TraderAdapter.h"
 #include "StrategyEngine/WtCore/WtHelper.h"
@@ -530,16 +521,13 @@ void HftStraBaseCtx::stra_log_error(const char* message)
 
 void HftStraBaseCtx::on_trade(uint32_t localid, const char* stdCode, bool isBuy, double vol, double price)
 {
-	if (_ud_modified)
-	{
-		save_userdata();
-		_ud_modified = false;
-	}
-
 	if(_sig_logs && _data_agent)
 	{
 		double curPos = stra_get_position(stdCode);
-		_sig_logs->write_file(fmt::format("{}.{}.{},{}{},{},{}\n", stra_get_date(), stra_get_time(), stra_get_secs(), isBuy ? "+" : "-", vol, curPos, price));
+		char logBuf[160];
+		int n = std::snprintf(logBuf, sizeof(logBuf), "%u.%u.%u,%s%.4f,%.4f,%.4f\n",
+		                      stra_get_date(), stra_get_time(), stra_get_secs(), isBuy ? "+" : "-", vol, curPos, price);
+		if (n > 0) _sig_logs->write_file(logBuf, static_cast<std::size_t>(n));
 	}
 
 	const PosInfo& posInfo = _pos_map[stdCode];
@@ -549,11 +537,6 @@ void HftStraBaseCtx::on_trade(uint32_t localid, const char* stdCode, bool isBuy,
 
 void HftStraBaseCtx::on_order(uint32_t localid, const char* stdCode, bool isBuy, double totalQty, double leftQty, double price, bool isCanceled /* = false */)
 {
-	if (_ud_modified)
-	{
-		save_userdata();
-		_ud_modified = false;
-	}
 
 	if(isCanceled || decimal::eq(leftQty, 0))
 	{

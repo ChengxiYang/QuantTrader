@@ -1,4 +1,15 @@
 ﻿#pragma once
+#include <atomic>
+#include <thread>
+
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 12
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winterference-size"
+#endif
+#include "Common/ThirdParty/rigtorp/SPSCQueue.h"
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 12
+#pragma GCC diagnostic pop
+#endif
 #include "Includes/IHftStraCtx.h"
 
 #include "StrategyEngine/WtCore/WtEngine.h"
@@ -10,6 +21,67 @@ class QTVariant;
 class WtHftRtTicker;
 
 typedef std::shared_ptr<IHftStraCtx> HftContextPtr;
+
+enum class HftEventType : uint8_t {
+    Quote = 0,
+    OrderDetail = 1,
+    OrderQueue = 2,
+    Transaction = 3,
+};
+
+struct alignas(64) HftMarketEvent {
+    HftEventType type;
+    WTSContractInfo* contract;
+    union {
+        WTSTickStruct tick;
+        WTSOrdDtlStruct orddtl;
+        WTSOrdQueStruct ordque;
+        WTSTransStruct trans;
+    };
+
+    HftMarketEvent() noexcept : type(HftEventType::Quote), contract(nullptr), tick() {}
+
+    HftMarketEvent(const HftMarketEvent& rhs) noexcept : type(rhs.type), contract(rhs.contract) {
+        switch (type) {
+            case HftEventType::Quote:
+                tick = rhs.tick;
+                break;
+            case HftEventType::OrderDetail:
+                orddtl = rhs.orddtl;
+                break;
+            case HftEventType::OrderQueue:
+                ordque = rhs.ordque;
+                break;
+            case HftEventType::Transaction:
+                trans = rhs.trans;
+                break;
+        }
+    }
+
+    HftMarketEvent& operator=(const HftMarketEvent& rhs) noexcept {
+        if (this != &rhs) {
+            type = rhs.type;
+            contract = rhs.contract;
+            switch (type) {
+                case HftEventType::Quote:
+                    tick = rhs.tick;
+                    break;
+                case HftEventType::OrderDetail:
+                    orddtl = rhs.orddtl;
+                    break;
+                case HftEventType::OrderQueue:
+                    ordque = rhs.ordque;
+                    break;
+                case HftEventType::Transaction:
+                    trans = rhs.trans;
+                    break;
+            }
+        }
+        return *this;
+    }
+
+    ~HftMarketEvent() noexcept {}
+};
 
 class WtHftEngine : public WtEngine {
    public:
@@ -54,6 +126,12 @@ class WtHftEngine : public WtEngine {
     void sub_transaction(uint32_t sid, const char* stdCode);
 
    private:
+    void spsc_consumer_loop();
+    void process_quote(WTSTickData* newTick);
+    void process_order_detail(WTSOrdDtlData* curOrdDtl);
+    void process_order_queue(WTSOrdQueData* curOrdQue);
+    void process_transaction(WTSTransData* curTrans);
+
     typedef wt_hashmap<uint32_t, HftContextPtr> ContextMap;
     ContextMap _ctx_map;
 
@@ -63,6 +141,15 @@ class WtHftEngine : public WtEngine {
     StraSubMap _ordque_sub_map;  // 委托队列订阅表
     StraSubMap _orddtl_sub_map;  // 委托明细订阅表
     StraSubMap _trans_sub_map;   // 成交明细订阅表
+
+    // Low-latency SPSC RingBuffer & pinned consumer thread
+    rigtorp::SPSCQueue<HftMarketEvent> _spsc_queue{65536};
+    std::thread _spsc_thread;
+    std::atomic<bool> _spsc_running{false};
+    bool _spsc_enabled{true};
+    bool _busy_spin{false};
+    int32_t _engine_core{-1};
+    std::atomic<uint64_t> _spsc_drops{0};
 };
 
 NS_WTP_END

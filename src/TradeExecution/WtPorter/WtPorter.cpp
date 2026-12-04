@@ -1,13 +1,4 @@
-﻿/*!
- * \file WtPorter.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "WtPorter.h"
+﻿#include "WtPorter.h"
 
 #include "Includes/WTSTradeDef.hpp"
 #include "Includes/WTSVersion.h"

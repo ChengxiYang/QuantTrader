@@ -7,6 +7,7 @@
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/CpuAffinity.hpp"
 #include "Common/Base/TimeUtils.hpp"
 
 #include "Common/Tools/WTSLogger.h"
@@ -74,6 +75,7 @@ bool ParserAdapter::init(const char* id, QTVariant* cfg, IParserStub* stub, IBas
     _cfg->retain();
 
     _check_time = cfg->getBoolean("check_time");
+    _pin_core = cfg->has("core") ? cfg->getInt32("core") : -1;
 
     {
         // 加载模块
@@ -228,6 +230,14 @@ bool ParserAdapter::run() {
 // 合理毫秒数时间差
 const int RESONABLE_MILLISECS = 60 * 60 * 1000;
 void ParserAdapter::handleQuote(WTSTickData* quote, uint32_t procFlag) {
+    if (_pin_core >= 0) {
+        thread_local bool s_pinned = false;
+        if (!s_pinned) {
+            s_pinned = true;
+            CpuAffinity::pinCurrentThread(_pin_core);
+            CpuAffinity::setThreadName("wt_parser");
+        }
+    }
     if (quote == NULL || _stopped || quote->actiondate() == 0 || quote->tradingdate() == 0) return;
 
     if (!_exchg_filter.empty() && (_exchg_filter.find(quote->exchg()) == _exchg_filter.end())) return;
@@ -260,11 +270,7 @@ void ParserAdapter::handleQuote(WTSTickData* quote, uint32_t procFlag) {
         }
     }
 
-    std::string stdCode;
-    // A-share/ETF-only project: futures/options raw-code translation is disabled.
-    // Keep the normalization path in the flat stock/ETF format used by the XTP feed.
-    stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), cInfo->getProduct());
-    quote->setCode(stdCode.c_str());
+    quote->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), cInfo->getProduct()));
 
     _stub->handle_push_quote(quote);
 }
@@ -280,8 +286,7 @@ void ParserAdapter::handleOrderQueue(WTSOrdQueData* ordQueData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    std::string stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
-    ordQueData->setCode(stdCode.c_str());
+    ordQueData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_order_queue(ordQueData);
 }
@@ -297,8 +302,7 @@ void ParserAdapter::handleOrderDetail(WTSOrdDtlData* ordDtlData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    std::string stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
-    ordDtlData->setCode(stdCode.c_str());
+    ordDtlData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_order_detail(ordDtlData);
 }
@@ -314,8 +318,7 @@ void ParserAdapter::handleTransaction(WTSTransData* transData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    std::string stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
-    transData->setCode(stdCode.c_str());
+    transData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_transaction(transData);
 }

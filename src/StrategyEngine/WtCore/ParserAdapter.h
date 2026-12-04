@@ -81,6 +81,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
      *	该选项默认为false
      */
     bool _check_time;
+    int32_t _pin_core;
 
     typedef wt_hashset<std::string> ExchgFilter;
     ExchgFilter _exchg_filter;

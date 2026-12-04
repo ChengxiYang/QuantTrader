@@ -1,19 +1,11 @@
-﻿/*!
- * \file WtHftEngine.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#define WIN32_LEAN_AND_MEAN
+﻿#define WIN32_LEAN_AND_MEAN
 
 #include "WtHftEngine.h"
 
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/CpuAffinity.hpp"
 #include "Common/Base/decimal.h"
 
 #include "Common/Tools/WTSLogger.h"
@@ -32,6 +24,9 @@ USING_NS_WTP;
 WtHftEngine::WtHftEngine() : _cfg(NULL), _tm_ticker(NULL) {}
 
 WtHftEngine::~WtHftEngine() {
+    if (_spsc_running.exchange(false, std::memory_order_acq_rel)) {
+        if (_spsc_thread.joinable()) _spsc_thread.join();
+    }
     if (_tm_ticker) {
         _tm_ticker->stop();
         delete _tm_ticker;
@@ -47,6 +42,12 @@ void WtHftEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IH
 
     _cfg = cfg;
     _cfg->retain();
+
+    if (_cfg) {
+        _spsc_enabled = _cfg->has("spsc_enabled") ? _cfg->getBoolean("spsc_enabled") : true;
+        _engine_core = _cfg->has("engine_core") ? _cfg->getInt32("engine_core") : -1;
+        _busy_spin = _cfg->has("busy_spin") ? _cfg->getBoolean("busy_spin") : (_engine_core >= 0);
+    }
 }
 
 void WtHftEngine::run() {
@@ -92,13 +93,48 @@ void WtHftEngine::run() {
     }
 
     _tm_ticker->run();
+
+    if (_spsc_enabled && !_spsc_running.load(std::memory_order_acquire)) {
+        _spsc_running.store(true, std::memory_order_release);
+        _spsc_thread = std::thread(&WtHftEngine::spsc_consumer_loop, this);
+    }
 }
 
 void WtHftEngine::handle_push_quote(WTSTickData* newTick) {
+    if (!newTick) return;
+    if (_spsc_enabled && _spsc_running.load(std::memory_order_acquire)) {
+        HftMarketEvent ev;
+        ev.type = HftEventType::Quote;
+        ev.contract = newTick->getContractInfo();
+        ev.tick = newTick->getTickStruct();
+        if (!_spsc_queue.try_push(ev)) {
+            _spsc_drops.fetch_add(1, std::memory_order_relaxed);
+        }
+        return;
+    }
+    process_quote(newTick);
+}
+
+void WtHftEngine::process_quote(WTSTickData* newTick) {
     if (_tm_ticker) _tm_ticker->on_tick(newTick);
 }
 
 void WtHftEngine::handle_push_order_detail(WTSOrdDtlData* curOrdDtl) {
+    if (!curOrdDtl) return;
+    if (_spsc_enabled && _spsc_running.load(std::memory_order_acquire)) {
+        HftMarketEvent ev;
+        ev.type = HftEventType::OrderDetail;
+        ev.contract = NULL;
+        ev.orddtl = curOrdDtl->getOrdDtlStruct();
+        if (!_spsc_queue.try_push(ev)) {
+            _spsc_drops.fetch_add(1, std::memory_order_relaxed);
+        }
+        return;
+    }
+    process_order_detail(curOrdDtl);
+}
+
+void WtHftEngine::process_order_detail(WTSOrdDtlData* curOrdDtl) {
     const char* stdCode = curOrdDtl->code();
     auto sit = _orddtl_sub_map.find(stdCode);
     if (sit != _orddtl_sub_map.end()) {
@@ -118,6 +154,21 @@ void WtHftEngine::handle_push_order_detail(WTSOrdDtlData* curOrdDtl) {
 }
 
 void WtHftEngine::handle_push_order_queue(WTSOrdQueData* curOrdQue) {
+    if (!curOrdQue) return;
+    if (_spsc_enabled && _spsc_running.load(std::memory_order_acquire)) {
+        HftMarketEvent ev;
+        ev.type = HftEventType::OrderQueue;
+        ev.contract = NULL;
+        ev.ordque = curOrdQue->getOrdQueStruct();
+        if (!_spsc_queue.try_push(ev)) {
+            _spsc_drops.fetch_add(1, std::memory_order_relaxed);
+        }
+        return;
+    }
+    process_order_queue(curOrdQue);
+}
+
+void WtHftEngine::process_order_queue(WTSOrdQueData* curOrdQue) {
     const char* stdCode = curOrdQue->code();
     auto sit = _ordque_sub_map.find(stdCode);
     if (sit != _ordque_sub_map.end()) {
@@ -137,6 +188,21 @@ void WtHftEngine::handle_push_order_queue(WTSOrdQueData* curOrdQue) {
 }
 
 void WtHftEngine::handle_push_transaction(WTSTransData* curTrans) {
+    if (!curTrans) return;
+    if (_spsc_enabled && _spsc_running.load(std::memory_order_acquire)) {
+        HftMarketEvent ev;
+        ev.type = HftEventType::Transaction;
+        ev.contract = NULL;
+        ev.trans = curTrans->getTransStruct();
+        if (!_spsc_queue.try_push(ev)) {
+            _spsc_drops.fetch_add(1, std::memory_order_relaxed);
+        }
+        return;
+    }
+    process_transaction(curTrans);
+}
+
+void WtHftEngine::process_transaction(WTSTransData* curTrans) {
     const char* stdCode = curTrans->code();
     auto sit = _trans_sub_map.find(stdCode);
     if (sit != _trans_sub_map.end()) {
@@ -307,4 +373,55 @@ WTSOrdDtlSlice* WtHftEngine::get_order_detail_slice(uint32_t sid, const char* co
 
 WTSTransSlice* WtHftEngine::get_transaction_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_transaction_slice(code, count);
+}
+void WtHftEngine::spsc_consumer_loop() {
+    CpuAffinity::setThreadName("wt_hft_engine");
+    if (_engine_core >= 0) {
+        if (CpuAffinity::pinCurrentThread(_engine_core)) {
+            WTSLogger::info("HFT SPSC consumer thread pinned to CPU core {}", _engine_core);
+        } else {
+            WTSLogger::warn("Failed to pin HFT SPSC consumer thread to CPU core {}", _engine_core);
+        }
+    }
+
+    while (_spsc_running.load(std::memory_order_acquire)) {
+        if (HftMarketEvent* ev = _spsc_queue.front()) {
+            do {
+                switch (ev->type) {
+                    case HftEventType::Quote: {
+                        WTSTickData* tick = WTSTickData::create(ev->tick);
+                        tick->setContractInfo(ev->contract);
+                        process_quote(tick);
+                        tick->release();
+                        break;
+                    }
+                    case HftEventType::OrderDetail: {
+                        WTSOrdDtlData* dtl = WTSOrdDtlData::create(ev->orddtl);
+                        process_order_detail(dtl);
+                        dtl->release();
+                        break;
+                    }
+                    case HftEventType::OrderQueue: {
+                        WTSOrdQueData* que = WTSOrdQueData::create(ev->ordque);
+                        process_order_queue(que);
+                        que->release();
+                        break;
+                    }
+                    case HftEventType::Transaction: {
+                        WTSTransData* tr = WTSTransData::create(ev->trans);
+                        process_transaction(tr);
+                        tr->release();
+                        break;
+                    }
+                }
+                _spsc_queue.pop();
+            } while ((ev = _spsc_queue.front()) != nullptr);
+        } else {
+            if (_busy_spin) {
+                CpuAffinity::cpuRelax();
+            } else {
+                std::this_thread::yield();
+            }
+        }
+    }
 }
