@@ -781,7 +781,7 @@ void CtaMocker::proc_tick(const char* stdCode, double last_px, double cur_px) {
     }
 }
 
-void CtaMocker::handle_tick(const char* stdCode, WTSTickData* newTick, uint32_t pxType /* = 0 */) {
+void CtaMocker::handle_tick(const char* stdCode, QTTickData* newTick, uint32_t pxType /* = 0 */) {
     double cur_px = newTick->price();
 
     /*
@@ -883,7 +883,7 @@ void CtaMocker::update_dyn_profit(const char* stdCode, double price) {
     _fund_info._total_dynprofit = total_dynprofit;
 }
 
-void CtaMocker::on_tick(const char* stdCode, WTSTickData* newTick, bool bEmitStrategy /* = true */) {
+void CtaMocker::on_tick(const char* stdCode, QTTickData* newTick, bool bEmitStrategy /* = true */) {
     // 这个逻辑全部迁移到handle_tick里去了
 }
 
@@ -891,7 +891,7 @@ void CtaMocker::on_bar_close(const char* code, const char* period, WTSBarStruct*
     if (_strategy) _strategy->on_bar(this, code, period, newBar);
 }
 
-void CtaMocker::on_tick_updated(const char* code, WTSTickData* newTick) {
+void CtaMocker::on_tick_updated(const char* code, QTTickData* newTick) {
     auto it = _tick_subs.find(code);
     if (it == _tick_subs.end()) return;
 
@@ -1582,10 +1582,10 @@ WTSTickSlice* CtaMocker::stra_get_ticks(const char* stdCode, uint32_t count) {
     return _replayer->get_tick_slice(stdCode, count);
 }
 
-WTSTickData* CtaMocker::stra_get_last_tick(const char* stdCode) {
+QTTickData* CtaMocker::stra_get_last_tick(const char* stdCode) {
     auto it = _ticks.find(stdCode);
     if (it != _ticks.end()) {
-        WTSTickData* lastTick = WTSTickData::create((WTSTickStruct&)it->second);
+        QTTickData* lastTick = QTTickData::create((QTTickStruct&)it->second);
         return lastTick;
     }
 

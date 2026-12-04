@@ -86,8 +86,8 @@ bool proc_block_data(std::string& content, bool isBar, bool bKeepHead /* = true 
         } else {
             uint32_t tick_cnt = buffer.size() / sizeof(WTSTickStructOld);
             std::string bufv2;
-            bufv2.resize(sizeof(WTSTickStruct) * tick_cnt);
-            WTSTickStruct* newTick = (WTSTickStruct*)bufv2.data();
+            bufv2.resize(sizeof(QTTickStruct) * tick_cnt);
+            QTTickStruct* newTick = (QTTickStruct*)bufv2.data();
             WTSTickStructOld* oldTick = (WTSTickStructOld*)buffer.data();
             for (uint32_t i = 0; i < tick_cnt; i++) {
                 newTick[i] = oldTick[i];
@@ -274,7 +274,7 @@ WTSTickSlice* WtDataReader::readTickSlice(const char* stdCode, uint32_t count, u
     }
 
     // 比较时间的对象
-    WTSTickStruct eTick;
+    QTTickStruct eTick;
     eTick.action_date = curDate;
     eTick.action_time = curTime * 100000 + curSecs;
 
@@ -284,13 +284,13 @@ WTSTickSlice* WtDataReader::readTickSlice(const char* stdCode, uint32_t count, u
 
         RTTickBlock* tBlock = tPair->_block;
 
-        WTSTickStruct* pTick = std::lower_bound(tBlock->_ticks, tBlock->_ticks + (tBlock->_size - 1), eTick,
-                                                [](const WTSTickStruct& a, const WTSTickStruct& b) {
-                                                    if (a.action_date != b.action_date)
-                                                        return a.action_date < b.action_date;
-                                                    else
-                                                        return a.action_time < b.action_time;
-                                                });
+        QTTickStruct* pTick = std::lower_bound(tBlock->_ticks, tBlock->_ticks + (tBlock->_size - 1), eTick,
+                                               [](const QTTickStruct& a, const QTTickStruct& b) {
+                                                   if (a.action_date != b.action_date)
+                                                       return a.action_date < b.action_date;
+                                                   else
+                                                       return a.action_time < b.action_time;
+                                               });
 
         uint32_t eIdx = pTick - tBlock->_ticks;
 
@@ -332,16 +332,16 @@ WTSTickSlice* WtDataReader::readTickSlice(const char* stdCode, uint32_t count, u
 
         HisTickBlock* tBlock = tBlkPair._block;
 
-        uint32_t tcnt = (tBlkPair._buffer.size() - sizeof(HisTickBlock)) / sizeof(WTSTickStruct);
+        uint32_t tcnt = (tBlkPair._buffer.size() - sizeof(HisTickBlock)) / sizeof(QTTickStruct);
         if (tcnt <= 0) return NULL;
 
-        WTSTickStruct* pTick = std::lower_bound(tBlock->_ticks, tBlock->_ticks + (tcnt - 1), eTick,
-                                                [](const WTSTickStruct& a, const WTSTickStruct& b) {
-                                                    if (a.action_date != b.action_date)
-                                                        return a.action_date < b.action_date;
-                                                    else
-                                                        return a.action_time < b.action_time;
-                                                });
+        QTTickStruct* pTick = std::lower_bound(tBlock->_ticks, tBlock->_ticks + (tcnt - 1), eTick,
+                                               [](const QTTickStruct& a, const QTTickStruct& b) {
+                                                   if (a.action_date != b.action_date)
+                                                       return a.action_date < b.action_date;
+                                                   else
+                                                       return a.action_time < b.action_time;
+                                               });
 
         uint32_t eIdx = pTick - tBlock->_ticks;
         if (pTick->action_date > eTick.action_date || pTick->action_time >= eTick.action_time) {

@@ -9,7 +9,7 @@
 #include "WTSTypes.h"
 
 NS_WTP_BEGIN
-class WTSTickData;
+class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
@@ -40,7 +40,7 @@ class IParserSpi {
      *	@quote		实时行情
      *	@procFlag	处理标记，0-切片行情；1-完整快照，需要切片；2-极简快照，需要缓存累加
      */
-    virtual void handleQuote(WTSTickData* quote, uint32_t procFlag) = 0;
+    virtual void handleQuote(QTTickData* quote, uint32_t procFlag) = 0;
 
     /*
      *	处理委托队列数据（股票level2）

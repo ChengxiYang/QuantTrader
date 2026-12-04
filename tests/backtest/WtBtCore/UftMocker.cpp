@@ -13,11 +13,11 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -147,7 +147,7 @@ bool UftMocker::init_uft_factory(QTVariant* cfg) {
     return true;
 }
 
-void UftMocker::handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) { on_tick(stdCode, curTick); }
+void UftMocker::handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) { on_tick(stdCode, curTick); }
 
 void UftMocker::handle_order_detail(const char* stdCode, WTSOrdDtlData* curOrdDtl) {
     on_order_detail(stdCode, curOrdDtl);
@@ -186,7 +186,7 @@ void UftMocker::on_bar(const char* stdCode, const char* period, uint32_t times, 
     if (_strategy) _strategy->on_bar(this, stdCode, period, times, newBar);
 }
 
-void UftMocker::on_tick(const char* stdCode, WTSTickData* newTick) {
+void UftMocker::on_tick(const char* stdCode, QTTickData* newTick) {
     _price_map[stdCode] = newTick->price();
     {
         std::unique_lock<std::recursive_mutex> lck(_mtx_control);
@@ -240,7 +240,7 @@ void UftMocker::on_tick(const char* stdCode, WTSTickData* newTick) {
     }
 }
 
-void UftMocker::on_tick_updated(const char* stdCode, WTSTickData* newTick) {
+void UftMocker::on_tick_updated(const char* stdCode, QTTickData* newTick) {
     auto it = _tick_subs.find(stdCode);
     if (it == _tick_subs.end()) return;
 
@@ -694,7 +694,7 @@ void UftMocker::on_channel_ready() {
     if (_strategy) _strategy->on_channel_ready(this);
 }
 
-void UftMocker::update_dyn_profit(const char* stdCode, WTSTickData* newTick) {
+void UftMocker::update_dyn_profit(const char* stdCode, QTTickData* newTick) {
     auto it = _pos_map.find(stdCode);
     if (it != _pos_map.end()) {
         WTSCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
@@ -764,7 +764,7 @@ bool UftMocker::procOrder(uint32_t localid) {
                  ordInfo._price, false);
     }
 
-    WTSTickData* curTick = stra_get_last_tick(ordInfo._code);
+    QTTickData* curTick = stra_get_last_tick(ordInfo._code);
     if (curTick == NULL) return false;
 
     double curPx = curTick->price();
@@ -842,7 +842,7 @@ WTSTransSlice* UftMocker::stra_get_transaction(const char* stdCode, uint32_t cou
     return _replayer->get_transaction_slice(stdCode, count);
 }
 
-WTSTickData* UftMocker::stra_get_last_tick(const char* stdCode) { return _replayer->get_last_tick(stdCode); }
+QTTickData* UftMocker::stra_get_last_tick(const char* stdCode) { return _replayer->get_last_tick(stdCode); }
 
 double UftMocker::stra_get_position(const char* stdCode, bool bOnlyValid /* = false */, int32_t iFlag /* = 3 */) {
     const PosInfo& posInfo = _pos_map[stdCode];

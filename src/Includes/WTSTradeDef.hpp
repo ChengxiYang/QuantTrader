@@ -22,7 +22,7 @@ class WTSContractInfo;
 
 //////////////////////////////////////////////////////////////////////////
 // 委托数据结构,用户客户端向服务端发起
-class WTSEntrust : public WTSPoolObject<WTSEntrust> {
+class WTSEntrust : public QTPoolObject<WTSEntrust> {
    public:
     WTSEntrust()
         : m_iPrice(0),
@@ -131,7 +131,7 @@ class WTSEntrust : public WTSPoolObject<WTSEntrust> {
 
 //////////////////////////////////////////////////////////////////////////
 // 委托操作: 撤单、改单
-class WTSEntrustAction : public WTSPoolObject<WTSEntrustAction> {
+class WTSEntrustAction : public QTPoolObject<WTSEntrustAction> {
    public:
     WTSEntrustAction() : m_actionFlag(WAF_CANCEL), m_businessType(BT_CASH) {}
 
@@ -215,7 +215,7 @@ class WTSEntrustAction : public WTSPoolObject<WTSEntrustAction> {
 
 //////////////////////////////////////////////////////////////////////////
 // 订单信息,查看订单状态变化等
-class WTSOrderInfo : public WTSPoolObject<WTSOrderInfo> {
+class WTSOrderInfo : public QTPoolObject<WTSOrderInfo> {
    public:
     WTSOrderInfo()
         : m_orderState(WOS_Submitting),
@@ -380,7 +380,7 @@ class WTSOrderInfo : public WTSPoolObject<WTSOrderInfo> {
 };
 
 //////////////////////////////////////////////////////////////////////////
-class WTSTradeInfo : public WTSPoolObject<WTSTradeInfo> {
+class WTSTradeInfo : public QTPoolObject<WTSTradeInfo> {
    public:
     WTSTradeInfo()
         : m_orderType(WORT_Normal),
@@ -482,7 +482,7 @@ class WTSTradeInfo : public WTSPoolObject<WTSTradeInfo> {
 
 //////////////////////////////////////////////////////////////////////////
 // 持仓信息
-class WTSPositionItem : public WTSPoolObject<WTSPositionItem> {
+class WTSPositionItem : public QTPoolObject<WTSPositionItem> {
    public:
     static inline WTSPositionItem* create(const char* code, const char* currency = "CNY", const char* exchg = "",
                                           QTBusinessType bType = BT_CASH) {
@@ -569,7 +569,7 @@ class WTSPositionItem : public WTSPoolObject<WTSPositionItem> {
 
 //////////////////////////////////////////////////////////////////////////
 // 账户信息
-class WTSAccountInfo : public WTSPoolObject<WTSAccountInfo> {
+class WTSAccountInfo : public QTPoolObject<WTSAccountInfo> {
    public:
     WTSAccountInfo()
         : m_strCurrency("CNY"),

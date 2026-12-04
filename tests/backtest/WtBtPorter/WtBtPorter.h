@@ -32,7 +32,7 @@ EXPORT_FLAG void register_ext_data_loader(FuncLoadFnlBars fnlBarLoader, FuncLoad
 
 EXPORT_FLAG void feed_raw_bars(WTSBarStruct* bars, QtUInt32 count);
 
-EXPORT_FLAG void feed_raw_ticks(WTSTickStruct* ticks, QtUInt32 count);
+EXPORT_FLAG void feed_raw_ticks(QTTickStruct* ticks, QtUInt32 count);
 
 EXPORT_FLAG void feed_adj_factors(QtString stdCode, QtUInt32* dates, double* factors, QtUInt32 count);
 

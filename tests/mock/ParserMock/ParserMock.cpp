@@ -229,7 +229,7 @@ void ParserMock::getSimTimestamp(uint32_t& outDate, uint32_t& outTime, uint32_t&
     }
 }
 
-void ParserMock::emitTick(WTSTickStruct& tick) {
+void ParserMock::emitTick(QTTickStruct& tick) {
     if (_sink == NULL || _stopped.load()) return;
 
     if (_rewrite_time) {
@@ -243,7 +243,7 @@ void ParserMock::emitTick(WTSTickStruct& tick) {
 
     if (tick.trading_date == 0) tick.trading_date = tick.action_date;
 
-    WTSTickData* quote = WTSTickData::create(tick);
+    QTTickData* quote = QTTickData::create(tick);
     if (quote != NULL) {
         _sink->handleQuote(quote, 1);
         quote->release();
@@ -359,7 +359,7 @@ void ParserMock::runSyntheticLoop() {
             st.total_volume += vol;
             st.total_turnover += turnover;
 
-            WTSTickStruct ts;
+            QTTickStruct ts;
             qt_strcpy(ts.exchg, st.exchg.c_str());
             qt_strcpy(ts.code, st.code.c_str());
             ts.price = st.last_price;
@@ -394,7 +394,7 @@ void ParserMock::runSyntheticLoop() {
     }
 }
 
-bool ParserMock::loadCsvTicks(const std::string& filepath, std::vector<WTSTickStruct>& outTicks) {
+bool ParserMock::loadCsvTicks(const std::string& filepath, std::vector<QTTickStruct>& outTicks) {
     std::ifstream ifs(filepath);
     if (!ifs.is_open()) {
         write_parser_log(_sink, LL_ERROR, "[ParserMock] Failed to open CSV file: {}", filepath.c_str());
@@ -430,7 +430,7 @@ bool ParserMock::loadCsvTicks(const std::string& filepath, std::vector<WTSTickSt
             return static_cast<uint32_t>(std::strtoul(v.c_str(), NULL, 10));
         };
 
-        WTSTickStruct ts;
+        QTTickStruct ts;
         std::string exchg = StrUtil::trim(cols[0].c_str());
         std::string code = StrUtil::trim(cols[1].c_str());
         qt_strcpy(ts.exchg, exchg.c_str());
@@ -469,7 +469,7 @@ void ParserMock::runCsvLoop() {
         return;
     }
 
-    std::vector<WTSTickStruct> ticks;
+    std::vector<QTTickStruct> ticks;
     if (!loadCsvTicks(_file_path, ticks)) {
         write_parser_log(_sink, LL_ERROR, "[ParserMock] No valid ticks loaded from CSV: {}", _file_path.c_str());
         return;
@@ -479,11 +479,11 @@ void ParserMock::runCsvLoop() {
                      ticks.size(), _file_path.c_str(), _interval_ms, _loop ? "true" : "false");
 
     do {
-        for (const WTSTickStruct& src : ticks) {
+        for (const QTTickStruct& src : ticks) {
             if (_stopped.load()) break;
             if (!isCodeSubscribed(src.exchg, src.code)) continue;
 
-            WTSTickStruct copy = src;
+            QTTickStruct copy = src;
             emitTick(copy);
             sleepInterruptible(_interval_ms);
         }
@@ -492,7 +492,7 @@ void ParserMock::runCsvLoop() {
     write_parser_log(_sink, LL_INFO, "[ParserMock] CSV replay finished");
 }
 
-bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<WTSTickStruct>& outTicks) {
+bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<QTTickStruct>& outTicks) {
     std::ifstream ifs(filepath, std::ios::binary | std::ios::ate);
     if (!ifs.is_open()) {
         write_parser_log(_sink, LL_ERROR, "[ParserMock] Failed to open binary file: {}", filepath.c_str());
@@ -515,7 +515,7 @@ bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<WTSTic
         if (hdr->is_compressed()) {
             write_parser_log(_sink, LL_ERROR,
                              "[ParserMock] Compressed .dsb block is not directly supported in binary replay; "
-                             "please supply uncompressed RT/His tick block or raw WTSTickStruct stream");
+                             "please supply uncompressed RT/His tick block or raw QTTickStruct stream");
             return false;
         }
         isOldStruct = hdr->is_old_version();
@@ -535,14 +535,14 @@ bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<WTSTic
         outTicks.reserve(cnt);
         const WTSTickStructOld* arr = reinterpret_cast<const WTSTickStructOld*>(dataPtr);
         for (std::size_t i = 0; i < cnt; ++i) {
-            WTSTickStruct ts;
+            QTTickStruct ts;
             ts = arr[i];
             if (ts.code[0] != '\0') outTicks.emplace_back(ts);
         }
     } else {
-        std::size_t cnt = payloadBytes / sizeof(WTSTickStruct);
+        std::size_t cnt = payloadBytes / sizeof(QTTickStruct);
         outTicks.reserve(cnt);
-        const WTSTickStruct* arr = reinterpret_cast<const WTSTickStruct*>(dataPtr);
+        const QTTickStruct* arr = reinterpret_cast<const QTTickStruct*>(dataPtr);
         for (std::size_t i = 0; i < cnt; ++i) {
             if (arr[i].code[0] != '\0') outTicks.emplace_back(arr[i]);
         }
@@ -557,7 +557,7 @@ void ParserMock::runBinaryLoop() {
         return;
     }
 
-    std::vector<WTSTickStruct> ticks;
+    std::vector<QTTickStruct> ticks;
     if (!loadBinaryTicks(_file_path, ticks)) {
         write_parser_log(_sink, LL_ERROR, "[ParserMock] No valid ticks loaded from binary file: {}",
                          _file_path.c_str());
@@ -568,11 +568,11 @@ void ParserMock::runBinaryLoop() {
                      ticks.size(), _file_path.c_str(), _interval_ms, _loop ? "true" : "false");
 
     do {
-        for (const WTSTickStruct& src : ticks) {
+        for (const QTTickStruct& src : ticks) {
             if (_stopped.load()) break;
             if (!isCodeSubscribed(src.exchg, src.code)) continue;
 
-            WTSTickStruct copy = src;
+            QTTickStruct copy = src;
             emitTick(copy);
             sleepInterruptible(_interval_ms);
         }

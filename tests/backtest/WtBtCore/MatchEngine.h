@@ -10,7 +10,7 @@
 #include "Includes/WTSMarcos.h"
 
 NS_WTP_BEGIN
-class WTSTickData;
+class QTTickData;
 class QTVariant;
 NS_WTP_END
 
@@ -59,10 +59,10 @@ class MatchEngine {
 
    private:
     void fire_orders(const char* stdCode, OrderIDs& to_erase);
-    void match_orders(WTSTickData* curTick, OrderIDs& to_erase);
-    void update_lob(WTSTickData* curTick);
+    void match_orders(QTTickData* curTick, OrderIDs& to_erase);
+    void update_lob(QTTickData* curTick);
 
-    inline WTSTickData* grab_last_tick(const char* stdCode);
+    inline QTTickData* grab_last_tick(const char* stdCode);
 
    public:
     void init(QTVariant* cfg);
@@ -71,7 +71,7 @@ class MatchEngine {
 
     void clear();
 
-    void handle_tick(const char* stdCode, WTSTickData* curTick);
+    void handle_tick(const char* stdCode, QTTickData* curTick);
 
     OrderIDs buy(const char* stdCode, double price, double qty, uint64_t curTime);
     OrderIDs sell(const char* stdCode, double price, double qty, uint64_t curTime);

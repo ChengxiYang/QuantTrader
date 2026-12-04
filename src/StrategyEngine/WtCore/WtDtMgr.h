@@ -17,7 +17,7 @@
 
 NS_WTP_BEGIN
 class QTVariant;
-class WTSTickData;
+class QTTickData;
 class WTSKlineSlice;
 class WTSTickSlice;
 class IBaseDataMgr;
@@ -37,7 +37,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
 
     void regsiter_loader(IHisDataLoader* loader) { _loader = loader; }
 
-    void handle_push_quote(const char* stdCode, WTSTickData* newTick);
+    void handle_push_quote(const char* stdCode, QTTickData* newTick);
 
     //////////////////////////////////////////////////////////////////////////
     // IDataManager 接口
@@ -47,7 +47,7 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     virtual WTSTransSlice* get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
     virtual WTSKlineSlice* get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times, uint32_t count,
                                            uint64_t etime = 0) override;
-    virtual WTSTickData* grab_last_tick(const char* stdCode) override;
+    virtual QTTickData* grab_last_tick(const char* stdCode) override;
     virtual double get_adjusting_factor(const char* stdCode, uint32_t uDate) override;
 
     virtual uint32_t get_adjusting_flag() override;

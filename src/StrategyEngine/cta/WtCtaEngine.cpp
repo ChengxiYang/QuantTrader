@@ -361,7 +361,7 @@ void WtCtaEngine::on_schedule(uint32_t curDate, uint32_t curTime) {
     if (_evt_listener) _evt_listener->on_schedule_event(curDate, curTime);
 }
 
-void WtCtaEngine::handle_push_quote(WTSTickData* newTick) {
+void WtCtaEngine::handle_push_quote(QTTickData* newTick) {
     if (_tm_ticker) _tm_ticker->on_tick(newTick);
 }
 
@@ -412,7 +412,7 @@ void WtCtaEngine::handle_pos_change(const char* straName, const char* stdCode, d
     for (auto& execid : exec_ids) _exec_mgr.handle_pos_change(realCode.c_str(), targetPos, diffPos, execid.c_str());
 }
 
-void WtCtaEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
+void WtCtaEngine::on_tick(const char* stdCode, QTTickData* curTick) {
     QtEngine::on_tick(stdCode, curTick);
 
     _data_mgr->handle_push_quote(stdCode, curTick);
@@ -440,7 +440,7 @@ void WtCtaEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
         if (sit == _tick_sub_map.end()) return;
 
         uint32_t flag = get_adjusting_flag();
-        WTSTickData* adjTick = nullptr;
+        QTTickData* adjTick = nullptr;
 
         // By Wesley
         // 这里做一个拷贝，虽然有点开销，但是可以规避掉一些问题，比如ontick的时候订阅tick
@@ -473,8 +473,8 @@ void WtCtaEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
                     } else  //(opt == 2)
                     {
                         if (adjTick == nullptr) {
-                            WTSTickData* adjTick = WTSTickData::create(curTick->getTickStruct());
-                            WTSTickStruct& adjTS = adjTick->getTickStruct();
+                            QTTickData* adjTick = QTTickData::create(curTick->getTickStruct());
+                            QTTickStruct& adjTS = adjTick->getTickStruct();
                             adjTick->setContractInfo(curTick->getContractInfo());
 
                             // 这里做一个复权因子的处理

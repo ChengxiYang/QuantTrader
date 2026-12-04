@@ -164,7 +164,7 @@ void WtStockMinImpactExeUnit::check_unmanager_order() {
     }
 }
 
-void WtStockMinImpactExeUnit::on_tick(WTSTickData* newTick) {
+void WtStockMinImpactExeUnit::on_tick(QTTickData* newTick) {
     _now = TimeUtils::getLocalTimeNow();
     if (newTick == NULL || _code.compare(newTick->code()) != 0) return;
 
@@ -272,7 +272,7 @@ void WtStockMinImpactExeUnit::set_position(const char* stdCode, double newVol) {
 
     _is_finish = false;
     _start_time = TimeUtils::getLocalTimeNow();
-    WTSTickData* tick = _ctx->grabLastTick(_code.c_str());
+    QTTickData* tick = _ctx->grabLastTick(_code.c_str());
     if (tick) {
         _start_price = tick->price();
         tick->release();

@@ -12,7 +12,7 @@
 #include "../Includes/WTSDataDef.hpp"
 
 NS_WTP_BEGIN
-class WTSTickData;
+class QTTickData;
 class WTSHisTickData;
 class QTVariant;
 class WTSCommodityInfo;
@@ -45,7 +45,7 @@ class ExecuteContext {
      *
      *	返回值	WTSTickData指针
      */
-    virtual WTSTickData* grabLastTick(const char* stdCode) = 0;
+    virtual QTTickData* grabLastTick(const char* stdCode) = 0;
 
     /*
      *	获取仓位
@@ -188,7 +188,7 @@ class ExecuteUnit {
      *	tick数据回调
      *	newTick	最新的tick数据
      */
-    virtual void on_tick(WTSTickData* newTick) = 0;
+    virtual void on_tick(QTTickData* newTick) = 0;
 
     /*
      *	成交回报

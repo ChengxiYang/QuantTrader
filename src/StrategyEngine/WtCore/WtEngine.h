@@ -24,7 +24,7 @@ class IHotMgr;
 
 class QTVariant;
 
-class WTSTickData;
+class QTTickData;
 struct WTSBarStruct;
 class WTSTickSlice;
 class WTSKlineSlice;
@@ -84,7 +84,7 @@ class QtEngine : public QtPortContext, public IParserStub {
     WTSContractInfo* get_contract_info(const char* stdCode);
     std::string get_rawcode(const char* stdCode);
 
-    WTSTickData* get_last_tick(uint32_t sid, const char* stdCode);
+    QTTickData* get_last_tick(uint32_t sid, const char* stdCode);
     WTSTickSlice* get_tick_slice(uint32_t sid, const char* stdCode, uint32_t count);
     WTSKlineSlice* get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
                                    uint32_t times = 1, uint64_t etime = 0);
@@ -127,14 +127,14 @@ class QtEngine : public QtPortContext, public IParserStub {
 
     //////////////////////////////////////////////////////////////////////////
     /// IParserStub接口
-    virtual void handle_push_quote(WTSTickData* newTick) override;
+    virtual void handle_push_quote(QTTickData* newTick) override;
 
    public:
     virtual void init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier);
 
     virtual void run() = 0;
 
-    virtual void on_tick(const char* stdCode, WTSTickData* curTick);
+    virtual void on_tick(const char* stdCode, QTTickData* curTick);
 
     virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) = 0;
 

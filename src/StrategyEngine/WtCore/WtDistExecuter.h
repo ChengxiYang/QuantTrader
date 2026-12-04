@@ -23,7 +23,7 @@ class WtDistExecuter : public IExecCommand {
 
     virtual void on_position_changed(const char* stdCode, double targetPos) override;
 
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick) override;
 
    private:
     QTVariant* _config;

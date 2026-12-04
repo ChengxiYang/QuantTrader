@@ -11,9 +11,9 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -100,7 +100,7 @@ void ExecMocker::handle_session_end(uint32_t curTDate) {
                     _ord_cnt, _ord_qty, _cacl_cnt, _cacl_qty, _sig_cnt);
 }
 
-void ExecMocker::handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) {
+void ExecMocker::handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) {
     if (_last_tick) {
         _last_tick->release();
         _last_tick = NULL;
@@ -164,7 +164,7 @@ WTSTickSlice* ExecMocker::getTicks(const char* stdCode, uint32_t count, uint64_t
     return _replayer->get_tick_slice(stdCode, count, etime);
 }
 
-WTSTickData* ExecMocker::grabLastTick(const char* stdCode) { return _replayer->get_last_tick(stdCode); }
+QTTickData* ExecMocker::grabLastTick(const char* stdCode) { return _replayer->get_last_tick(stdCode); }
 
 double ExecMocker::getPosition(const char* stdCode, bool validOnly /* = true */, int32_t flag /* = 3 */) {
     return _position;

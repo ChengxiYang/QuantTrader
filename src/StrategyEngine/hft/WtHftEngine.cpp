@@ -100,7 +100,7 @@ void WtHftEngine::run() {
     }
 }
 
-void WtHftEngine::handle_push_quote(WTSTickData* newTick) {
+void WtHftEngine::handle_push_quote(QTTickData* newTick) {
     if (!newTick) return;
     if (_spsc_enabled && _spsc_running.load(std::memory_order_acquire)) {
         HftMarketEvent ev;
@@ -115,7 +115,7 @@ void WtHftEngine::handle_push_quote(WTSTickData* newTick) {
     process_quote(newTick);
 }
 
-void WtHftEngine::process_quote(WTSTickData* newTick) {
+void WtHftEngine::process_quote(QTTickData* newTick) {
     if (_tm_ticker) _tm_ticker->on_tick(newTick);
 }
 
@@ -245,7 +245,7 @@ void WtHftEngine::sub_transaction(uint32_t sid, const char* stdCode) {
     sids[sid] = std::make_pair(sid, 0);
 }
 
-void WtHftEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
+void WtHftEngine::on_tick(const char* stdCode, QTTickData* curTick) {
     QtEngine::on_tick(stdCode, curTick);
 
     _data_mgr->handle_push_quote(stdCode, curTick);
@@ -278,8 +278,8 @@ void WtHftEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
                             ctx->on_tick(wCode.c_str(), curTick);
                         } else  //(opt == 2)
                         {
-                            WTSTickData* newTick = WTSTickData::create(curTick->getTickStruct());
-                            WTSTickStruct& newTS = newTick->getTickStruct();
+                            QTTickData* newTick = QTTickData::create(curTick->getTickStruct());
+                            QTTickStruct& newTS = newTick->getTickStruct();
                             newTick->setContractInfo(curTick->getContractInfo());
 
                             // 这里做一个复权因子的处理
@@ -389,7 +389,7 @@ void WtHftEngine::spsc_consumer_loop() {
             do {
                 switch (ev->type) {
                     case HftEventType::Quote: {
-                        WTSTickData* tick = WTSTickData::create(ev->tick);
+                        QTTickData* tick = QTTickData::create(ev->tick);
                         tick->setContractInfo(ev->contract);
                         process_quote(tick);
                         tick->release();

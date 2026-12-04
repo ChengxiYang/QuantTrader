@@ -19,7 +19,7 @@ class WTSAccountInfo;
 class WTSPositionItem;
 class WTSContractInfo;
 class WTSError;
-class WTSTickData;
+class QTTickData;
 class WTSNotify;
 class WTSArray;
 class IBaseDataMgr;

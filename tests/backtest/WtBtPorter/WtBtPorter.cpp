@@ -57,7 +57,7 @@ void register_ext_data_loader(FuncLoadFnlBars fnlBarLoader, FuncLoadRawBars rawB
 
 void feed_raw_bars(WTSBarStruct* bars, QtUInt32 count) { getRunner().feedRawBars(bars, count); }
 
-void feed_raw_ticks(WTSTickStruct* ticks, QtUInt32 count) { getRunner().feedRawTicks(ticks, count); }
+void feed_raw_ticks(QTTickStruct* ticks, QtUInt32 count) { getRunner().feedRawTicks(ticks, count); }
 
 void init_backtest(const char* logProfile, bool isFile, const char* outDir) {
     static bool inited = false;
@@ -187,7 +187,7 @@ QtUInt32 cta_get_ticks(CtxHandler cHandle, const char* stdCode, QtUInt32 tickCnt
         if (tData) {
             uint32_t thisCnt = min(tickCnt, (QtUInt32)tData->size());
             if (thisCnt != 0)
-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+                cb(cHandle, stdCode, (QTTickStruct*)tData->at(0), thisCnt, true);
             else
                 cb(cHandle, stdCode, NULL, 0, true);
 
@@ -491,7 +491,7 @@ QtUInt32 hft_get_ticks(CtxHandler cHandle, const char* stdCode, QtUInt32 tickCnt
         if (tData) {
             uint32_t thisCnt = min(tickCnt, (QtUInt32)tData->size());
             if (thisCnt != 0)
-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+                cb(cHandle, stdCode, (QTTickStruct*)tData->at(0), thisCnt, true);
             else
                 cb(cHandle, stdCode, NULL, 0, true);
             tData->release();

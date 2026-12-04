@@ -55,7 +55,7 @@ class WtMinImpactExeUnit : public ExecuteUnit {
      *	tick数据回调
      *	newTick	最新的tick数据
      */
-    virtual void on_tick(WTSTickData* newTick) override;
+    virtual void on_tick(QTTickData* newTick) override;
 
     /*
      *	成交回报
@@ -95,8 +95,8 @@ class WtMinImpactExeUnit : public ExecuteUnit {
     virtual void on_channel_lost() override;
 
    private:
-    WTSTickData* _last_tick;  // 上一笔行情
-    double _target_pos;       // 目标仓位
+    QTTickData* _last_tick;  // 上一笔行情
+    double _target_pos;      // 目标仓位
     StdUniqueMutex _mtx_calc;
 
     WTSCommodityInfo* _comm_info;

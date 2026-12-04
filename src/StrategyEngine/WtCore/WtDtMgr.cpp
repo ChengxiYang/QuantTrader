@@ -167,7 +167,7 @@ void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBa
     }
 }
 
-void WtDtMgr::handle_push_quote(const char* stdCode, WTSTickData* newTick) {
+void WtDtMgr::handle_push_quote(const char* stdCode, QTTickData* newTick) {
     if (newTick == NULL) return;
 
     if (_rt_tick_map == NULL) _rt_tick_map = DataCacheMap::create();
@@ -184,10 +184,10 @@ void WtDtMgr::handle_push_quote(const char* stdCode, WTSTickData* newTick) {
     }
 }
 
-WTSTickData* WtDtMgr::grab_last_tick(const char* code) {
+QTTickData* WtDtMgr::grab_last_tick(const char* code) {
     if (_rt_tick_map == NULL) return NULL;
 
-    WTSTickData* curTick = (WTSTickData*)_rt_tick_map->get(code);
+    QTTickData* curTick = (QTTickData*)_rt_tick_map->get(code);
     if (curTick == NULL) return NULL;
 
     curTick->retain();
@@ -237,17 +237,17 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
         // 先读取全部tick数据
         double factor = _engine->get_exright_factor(stdCode, NULL);
         WTSTickSlice* slice = _reader->readTickSlice(pureStdCode.c_str(), 999999, etime);
-        std::vector<WTSTickStruct> ayTicks;
+        std::vector<QTTickStruct> ayTicks;
         ayTicks.resize(slice->size());
         std::size_t offset = 0;
         for (std::size_t bIdx = 0; bIdx < slice->get_block_counts(); bIdx++) {
             memcpy(&ayTicks[0] + offset, slice->get_block_addr(bIdx),
-                   slice->get_block_size(bIdx) * sizeof(WTSTickStruct));
+                   slice->get_block_size(bIdx) * sizeof(QTTickStruct));
             offset += slice->get_block_size(bIdx);
         }
 
         // 缓存的数据做一个复权处理
-        for (WTSTickStruct& tick : ayTicks) {
+        for (QTTickStruct& tick : ayTicks) {
             tick.price *= factor;
             tick.open *= factor;
             tick.high *= factor;
@@ -276,14 +276,14 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
     }
 
     // 比较时间的对象
-    WTSTickStruct eTick;
+    QTTickStruct eTick;
     eTick.action_date = curDate;
     eTick.action_time = curTime * 100000 + curSecs;
 
     auto& ticks = hisTick->getDataRef();
 
-    WTSTickStruct* pTick =
-        std::lower_bound(&ticks.front(), &ticks.back(), eTick, [](const WTSTickStruct& a, const WTSTickStruct& b) {
+    QTTickStruct* pTick =
+        std::lower_bound(&ticks.front(), &ticks.back(), eTick, [](const QTTickStruct& a, const QTTickStruct& b) {
             if (a.action_date != b.action_date)
                 return a.action_date < b.action_date;
             else

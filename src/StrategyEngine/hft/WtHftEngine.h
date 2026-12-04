@@ -33,7 +33,7 @@ struct alignas(64) HftMarketEvent {
     HftEventType type;
     WTSContractInfo* contract;
     union {
-        WTSTickStruct tick;
+        QTTickStruct tick;
         WTSOrdDtlStruct orddtl;
         WTSOrdQueStruct ordque;
         WTSTransStruct trans;
@@ -96,12 +96,12 @@ class WtHftEngine : public QtEngine {
 
     virtual void run() override;
 
-    virtual void handle_push_quote(WTSTickData* newTick) override;
+    virtual void handle_push_quote(QTTickData* newTick) override;
     virtual void handle_push_order_detail(WTSOrdDtlData* curOrdDtl) override;
     virtual void handle_push_order_queue(WTSOrdQueData* curOrdQue) override;
     virtual void handle_push_transaction(WTSTransData* curTrans) override;
 
-    virtual void on_tick(const char* stdCode, WTSTickData* curTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* curTick) override;
 
     virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
 
@@ -127,7 +127,7 @@ class WtHftEngine : public QtEngine {
 
    private:
     void spsc_consumer_loop();
-    void process_quote(WTSTickData* newTick);
+    void process_quote(QTTickData* newTick);
     void process_order_detail(WTSOrdDtlData* curOrdDtl);
     void process_order_queue(WTSOrdQueData* curOrdQue);
     void process_transaction(WTSTransData* curTrans);

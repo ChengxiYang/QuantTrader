@@ -694,7 +694,7 @@ void CtaStraBaseCtx::update_dyn_profit(const char* stdCode, double price) {
     _fund_info._total_dynprofit = total_dynprofit;
 }
 
-void CtaStraBaseCtx::on_tick(const char* stdCode, WTSTickData* newTick, bool bEmitStrategy /* = true */) {
+void CtaStraBaseCtx::on_tick(const char* stdCode, QTTickData* newTick, bool bEmitStrategy /* = true */) {
     _price_map[stdCode] = newTick->price();
 
     // 先检查是否要信号要触发
@@ -1438,7 +1438,7 @@ WTSTickSlice* CtaStraBaseCtx::stra_get_ticks(const char* stdCode, uint32_t count
     return ret;
 }
 
-WTSTickData* CtaStraBaseCtx::stra_get_last_tick(const char* stdCode) {
+QTTickData* CtaStraBaseCtx::stra_get_last_tick(const char* stdCode) {
     return _engine->get_last_tick(_context_id, stdCode);
 }
 

@@ -128,7 +128,7 @@ struct WTSBarStruct {
     }
 };
 
-struct WTSTickStruct {
+struct QTTickStruct {
     char exchg[MAX_EXCHANGE_LENGTH];
     char code[MAX_INSTRUMENT_LENGTH];
 
@@ -161,9 +161,9 @@ struct WTSTickStruct {
     double ask_prices[10];  // 委卖价格
     double bid_qty[10];     // 委买量
     double ask_qty[10];     // 委卖量
-    WTSTickStruct() { memset(this, 0, sizeof(WTSTickStruct)); }
+    QTTickStruct() { memset(this, 0, sizeof(QTTickStruct)); }
 
-    WTSTickStruct& operator=(const WTSTickStructOld& tick) {
+    QTTickStruct& operator=(const WTSTickStructOld& tick) {
         strncpy(exchg, tick.exchg, MAX_EXCHANGE_LENGTH);
         strncpy(code, tick.code, MAX_INSTRUMENT_LENGTH);
 

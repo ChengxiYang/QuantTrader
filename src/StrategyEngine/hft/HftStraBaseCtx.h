@@ -37,7 +37,7 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
 
     virtual void on_init() override;
 
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick) override;
 
     virtual void on_order_queue(const char* stdCode, WTSOrdQueData* newOrdQue) override;
 
@@ -135,7 +135,7 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
 
     virtual WTSTransSlice* stra_get_transaction(const char* stdCode, uint32_t count) override;
 
-    virtual WTSTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
 
     /*
      *	获取分月合约代码
@@ -209,7 +209,7 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
     void init_outputs();
 
     void do_set_position(const char* stdCode, double qty, double price = 0.0, const char* userTag = "");
-    void update_dyn_profit(const char* stdCode, WTSTickData* newTick);
+    void update_dyn_profit(const char* stdCode, QTTickData* newTick);
 
     inline void log_trade(const char* stdCode, bool isLong, bool isOpen, uint64_t curTime, double price, double qty,
                           double fee, const char* userTag);

@@ -20,7 +20,7 @@ class WTSDataFactory : public IDataFactory {
      *	@tick		tick数据
      *	@sInfo		交易时间模板
      */
-    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, WTSTickData* tick, WTSSessionInfo* sInfo,
+    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
                                           bool bAlignSec = false);
 
     /*
@@ -63,12 +63,12 @@ class WTSDataFactory : public IDataFactory {
     virtual bool mergeKlineData(WTSKlineData* klineData, WTSKlineData* newKline);
 
    protected:
-    WTSBarStruct* updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick,
+    WTSBarStruct* updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                  bool bAlignSec = false);
-    WTSBarStruct* updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick,
+    WTSBarStruct* updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                  bool bAlignSec = false);
-    WTSBarStruct* updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick);
-    WTSBarStruct* updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick);
+    WTSBarStruct* updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
+    WTSBarStruct* updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
 
     WTSBarStruct* updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSBarStruct* newBasicBar,
                                  bool bAlignSec = false);

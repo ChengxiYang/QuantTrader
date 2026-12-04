@@ -153,7 +153,7 @@ WTSTickSlice* WtLocalExecuter::getTicks(const char* stdCode, uint32_t count, uin
     return _data_mgr->get_tick_slice(stdCode, count);
 }
 
-WTSTickData* WtLocalExecuter::grabLastTick(const char* stdCode) {
+QTTickData* WtLocalExecuter::grabLastTick(const char* stdCode) {
     if (_data_mgr == NULL) return NULL;
 
     return _data_mgr->grab_last_tick(stdCode);
@@ -353,7 +353,7 @@ void WtLocalExecuter::set_position(const wt_hashmap<std::string, double>& target
     }
 }
 
-void WtLocalExecuter::on_tick(const char* stdCode, WTSTickData* newTick) {
+void WtLocalExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
 

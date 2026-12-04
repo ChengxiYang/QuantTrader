@@ -13,12 +13,12 @@
 
 #include <boost/filesystem.hpp>
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -221,7 +221,7 @@ bool HftMocker::init_hft_factory(QTVariant* cfg) {
     return true;
 }
 
-void HftMocker::handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) { on_tick(stdCode, curTick); }
+void HftMocker::handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) { on_tick(stdCode, curTick); }
 
 void HftMocker::handle_order_detail(const char* stdCode, WTSOrdDtlData* curOrdDtl) {
     on_order_detail(stdCode, curOrdDtl);
@@ -286,7 +286,7 @@ void HftMocker::step_tick() {
     }
 }
 
-void HftMocker::on_tick(const char* stdCode, WTSTickData* newTick) {
+void HftMocker::on_tick(const char* stdCode, QTTickData* newTick) {
     _price_map[stdCode] = newTick->price();
     {
         std::unique_lock<std::recursive_mutex> lck(_mtx_control);
@@ -357,7 +357,7 @@ void HftMocker::on_tick(const char* stdCode, WTSTickData* newTick) {
     }
 }
 
-void HftMocker::on_tick_updated(const char* stdCode, WTSTickData* newTick) {
+void HftMocker::on_tick_updated(const char* stdCode, QTTickData* newTick) {
     auto it = _tick_subs.find(stdCode);
     if (it == _tick_subs.end()) return;
 
@@ -547,7 +547,7 @@ void HftMocker::on_channel_ready() {
     if (_strategy) _strategy->on_channel_ready(this);
 }
 
-void HftMocker::update_dyn_profit(const char* stdCode, WTSTickData* newTick) {
+void HftMocker::update_dyn_profit(const char* stdCode, QTTickData* newTick) {
     auto it = _pos_map.find(stdCode);
     if (it != _pos_map.end()) {
         PosInfo& pInfo = (PosInfo&)it->second;
@@ -595,7 +595,7 @@ bool HftMocker::procOrder(uint32_t localid) {
         ordInfo->_proced_after_placed = true;
     }
 
-    WTSTickData* curTick = stra_get_last_tick(ordInfo->_code);
+    QTTickData* curTick = stra_get_last_tick(ordInfo->_code);
     if (curTick == NULL) return false;
 
     double curPx = curTick->price();
@@ -728,11 +728,11 @@ WTSTransSlice* HftMocker::stra_get_transaction(const char* stdCode, uint32_t cou
     return _replayer->get_transaction_slice(stdCode, count);
 }
 
-WTSTickData* HftMocker::stra_get_last_tick(const char* stdCode) {
+QTTickData* HftMocker::stra_get_last_tick(const char* stdCode) {
     if (_ticks != NULL) {
         auto it = _ticks->find(stdCode);
         if (it != _ticks->end()) {
-            WTSTickData* lastTick = (WTSTickData*)it->second;
+            QTTickData* lastTick = (QTTickData*)it->second;
             if (lastTick) lastTick->retain();
             return lastTick;
         }

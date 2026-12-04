@@ -92,7 +92,7 @@ WTSSessionInfo* QtEngine::get_session_info(const char* sid, bool isCode /* = fal
     return _base_data_mgr->getSession(cInfo->getSession());
 }
 
-void QtEngine::on_tick(const char* stdCode, WTSTickData* curTick) {
+void QtEngine::on_tick(const char* stdCode, QTTickData* curTick) {
     _price_map[stdCode] = curTick->price();
 
     // 先检查是否要信号要触发
@@ -501,7 +501,7 @@ WTSTickSlice* QtEngine::get_tick_slice(uint32_t sid, const char* code, uint32_t 
     return _data_mgr->get_tick_slice(code, count);
 }
 
-WTSTickData* QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
+QTTickData* QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
 
 WTSKlineSlice* QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
                                          uint32_t times /* = 1 */, uint64_t etime /* = 0 */) {
@@ -529,7 +529,7 @@ WTSKlineSlice* QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, cons
     return _data_mgr->get_kline_slice(stdCode, kp, times, count, etime);
 }
 
-void QtEngine::handle_push_quote(WTSTickData* curTick) {
+void QtEngine::handle_push_quote(QTTickData* curTick) {
     std::string stdCode = curTick->code();
     _data_mgr->handle_push_quote(stdCode.c_str(), curTick);
     on_tick(stdCode.c_str(), curTick);
@@ -540,7 +540,7 @@ void QtEngine::handle_push_quote(WTSTickData* curTick) {
     // if(hotFlag == 1)
     if (!cInfo->isFlat()) {
         const char* hotCode = cInfo->getHotCode();
-        WTSTickData* hotTick = WTSTickData::create(curTick->getTickStruct());
+        QTTickData* hotTick = QTTickData::create(curTick->getTickStruct());
         hotTick->setCode(hotCode);
         hotTick->setContractInfo(curTick->getContractInfo());
 
@@ -552,7 +552,7 @@ void QtEngine::handle_push_quote(WTSTickData* curTick) {
     // else if (hotFlag == 2)
     //{
     //	std::string scndCode = CodeHelper::stdCodeToStd2ndCode(stdCode.c_str());
-    //	WTSTickData* scndTick = WTSTickData::create(curTick->getTickStruct());
+    //	QTTickData* scndTick = QTTickData::create(curTick->getTickStruct());
     //	scndTick->setCode(scndCode.c_str());
     //	scndTick->setContractInfo(curTick->getContractInfo());
 
@@ -574,7 +574,7 @@ double QtEngine::get_cur_price(const char* stdCode) {
     if (it == _price_map.end()) {
         // 找不到的时候，先读取未复权的tick数据
         std::string fCode = bAdjusted ? std::string(stdCode, len - 1) : stdCode;
-        WTSTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
+        QTTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
         if (lastTick == NULL) return 0.0;
 
         WTSContractInfo* cInfo = lastTick->getContractInfo();
@@ -604,7 +604,7 @@ double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
 
     // 找不到的时候，先读取未复权的tick数据
     std::string fCode = bAdjusted ? std::string(stdCode, len - 1) : stdCode;
-    WTSTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
+    QTTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
     if (lastTick == NULL) return 0.0;
 
     WTSCommodityInfo* commInfo = get_commodity_info(fCode.c_str());

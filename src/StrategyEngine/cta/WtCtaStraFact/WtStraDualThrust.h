@@ -17,7 +17,7 @@ class WtStraDualThrust : public CtaStrategy {
 
     virtual void on_init(ICtaStraCtx* ctx) override;
 
-    virtual void on_tick(ICtaStraCtx* ctx, const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick(ICtaStraCtx* ctx, const char* stdCode, QTTickData* newTick) override;
 
     virtual void on_session_begin(ICtaStraCtx* ctx, uint32_t uTDate) override;
 

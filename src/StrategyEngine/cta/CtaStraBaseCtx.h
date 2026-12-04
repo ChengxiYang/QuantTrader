@@ -104,7 +104,7 @@ class CtaStraBaseCtx : public ICtaStraCtx {
     virtual void on_init() override;
     virtual void on_session_begin(uint32_t uTDate) override;
     virtual void on_session_end(uint32_t uTDate) override;
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick, bool bEmitStrategy = true) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick, bool bEmitStrategy = true) override;
     virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
     virtual bool on_schedule(uint32_t curDate, uint32_t curTime) override;
 
@@ -152,7 +152,7 @@ class CtaStraBaseCtx : public ICtaStraCtx {
     virtual WTSKlineSlice* stra_get_bars(const char* stdCode, const char* period, uint32_t count,
                                          bool isMain = false) override;
     virtual WTSTickSlice* stra_get_ticks(const char* stdCode, uint32_t count) override;
-    virtual WTSTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
 
     /*
      *	获取分月合约代码

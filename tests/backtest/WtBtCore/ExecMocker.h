@@ -10,9 +10,9 @@
 #pragma once
 #include <sstream>
 
-#include "Includes/ExecuteDefs.h"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/ExecuteDefs.h"
 
 #include "HisDataReplayer.h"
 #include "MatchEngine.h"
@@ -36,7 +36,7 @@ class ExecMocker : public ExecuteContext, public IDataSink, public IMatchSink {
 
     //////////////////////////////////////////////////////////////////////////
     // IDataSink
-    virtual void handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) override;
+    virtual void handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) override;
     virtual void handle_schedule(uint32_t uDate, uint32_t uTime) override;
     virtual void handle_init() override;
 
@@ -53,7 +53,7 @@ class ExecMocker : public ExecuteContext, public IDataSink, public IMatchSink {
     // ExecuteContext
     virtual WTSTickSlice* getTicks(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
 
-    virtual WTSTickData* grabLastTick(const char* stdCode) override;
+    virtual QTTickData* grabLastTick(const char* stdCode) override;
 
     virtual double getPosition(const char* stdCode, bool validOnly = true, int32_t flag = 3) override;
 
@@ -110,7 +110,7 @@ class ExecMocker : public ExecuteContext, public IDataSink, public IMatchSink {
 
     double _position;
     double _undone;
-    WTSTickData* _last_tick;
+    QTTickData* _last_tick;
     double _sig_px;
     uint64_t _sig_time;
 

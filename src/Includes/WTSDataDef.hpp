@@ -727,16 +727,16 @@ class WTSKlineData : public QTObject {
  *	内部封装WTSTickStruct
  *	封装的主要目的是出于跨语言的考虑
  */
-class WTSTickData : public WTSPoolObject<WTSTickData> {
+class QTTickData : public QTPoolObject<QTTickData> {
    public:
-    WTSTickData() : m_pContract(NULL) {}
+    QTTickData() : m_pContract(NULL) {}
 
     /*
      *	创建一个tick数据对象
      *	@stdCode 合约代码
      */
-    static inline WTSTickData* create(const char* stdCode) {
-        WTSTickData* pRet = WTSTickData::allocate();
+    static inline QTTickData* create(const char* stdCode) {
+        QTTickData* pRet = QTTickData::allocate();
         auto len = strlen(stdCode);
         memcpy(pRet->m_tickStruct.code, stdCode, len);
         pRet->m_tickStruct.code[len] = 0;
@@ -748,9 +748,9 @@ class WTSTickData : public WTSPoolObject<WTSTickData> {
      *	根据tick结构体创建一个tick数据对象
      *	@tickData tick结构体
      */
-    static inline WTSTickData* create(WTSTickStruct& tickData) {
-        WTSTickData* pRet = allocate();
-        memcpy(&pRet->m_tickStruct, &tickData, sizeof(WTSTickStruct));
+    static inline QTTickData* create(QTTickStruct& tickData) {
+        QTTickData* pRet = allocate();
+        memcpy(&pRet->m_tickStruct, &tickData, sizeof(QTTickStruct));
 
         return pRet;
     }
@@ -868,13 +868,13 @@ class WTSTickData : public WTSPoolObject<WTSTickData> {
     /*
      *	返回tick结构体的引用
      */
-    inline WTSTickStruct& getTickStruct() { return m_tickStruct; }
+    inline QTTickStruct& getTickStruct() { return m_tickStruct; }
 
     inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
-    WTSTickStruct m_tickStruct;
+    QTTickStruct m_tickStruct;
     WTSContractInfo* m_pContract;
 };
 
@@ -984,7 +984,7 @@ class WTSTransData : public QTObject {
 class WTSHisTickData : public QTObject {
    protected:
     char m_strCode[32];
-    std::vector<WTSTickStruct> m_ayTicks;
+    std::vector<QTTickStruct> m_ayTicks;
     bool m_bValidOnly;
     double m_dFactor;
 
@@ -1035,20 +1035,20 @@ class WTSHisTickData : public QTObject {
      *	获取指定位置的tick数据
      *
      */
-    inline WTSTickStruct* at(uint32_t idx) {
+    inline QTTickStruct* at(uint32_t idx) {
         if (m_ayTicks.empty() || idx >= m_ayTicks.size()) return NULL;
 
         return &m_ayTicks[idx];
     }
 
-    inline std::vector<WTSTickStruct>& getDataRef() { return m_ayTicks; }
+    inline std::vector<QTTickStruct>& getDataRef() { return m_ayTicks; }
 
     inline bool isValidOnly() const { return m_bValidOnly; }
 
     /*
      *	追加一条Tick
      */
-    inline void appendTick(const WTSTickStruct& ts) {
+    inline void appendTick(const QTTickStruct& ts) {
         m_ayTicks.emplace_back(ts);
         // 复权修正
         m_ayTicks.back().price *= m_dFactor;
@@ -1067,7 +1067,7 @@ class WTSHisTickData : public QTObject {
 class WTSTickSlice : public QTObject {
    private:
     char _code[MAX_INSTRUMENT_LENGTH];
-    typedef std::pair<WTSTickStruct*, uint32_t> TickBlock;
+    typedef std::pair<QTTickStruct*, uint32_t> TickBlock;
     std::vector<TickBlock> _blocks;
     uint32_t _count;
 
@@ -1082,7 +1082,7 @@ class WTSTickSlice : public QTObject {
     }
 
    public:
-    static inline WTSTickSlice* create(const char* code, WTSTickStruct* ticks = NULL, uint32_t count = 0) {
+    static inline WTSTickSlice* create(const char* code, QTTickStruct* ticks = NULL, uint32_t count = 0) {
         // if (ticks == NULL || count == 0)
         //	return NULL;
 
@@ -1096,7 +1096,7 @@ class WTSTickSlice : public QTObject {
         return slice;
     }
 
-    inline bool appendBlock(WTSTickStruct* ticks, uint32_t count) {
+    inline bool appendBlock(QTTickStruct* ticks, uint32_t count) {
         if (ticks == NULL || count == 0) return false;
 
         _count += count;
@@ -1104,7 +1104,7 @@ class WTSTickSlice : public QTObject {
         return true;
     }
 
-    inline bool insertBlock(std::size_t idx, WTSTickStruct* ticks, uint32_t count) {
+    inline bool insertBlock(std::size_t idx, QTTickStruct* ticks, uint32_t count) {
         if (ticks == NULL || count == 0) return false;
 
         _count += count;
@@ -1114,7 +1114,7 @@ class WTSTickSlice : public QTObject {
 
     inline std::size_t get_block_counts() const { return _blocks.size(); }
 
-    inline WTSTickStruct* get_block_addr(std::size_t blkIdx) {
+    inline QTTickStruct* get_block_addr(std::size_t blkIdx) {
         if (blkIdx >= _blocks.size()) return NULL;
 
         return _blocks[blkIdx].first;
@@ -1130,7 +1130,7 @@ class WTSTickSlice : public QTObject {
 
     inline bool empty() const { return (_count == 0); }
 
-    inline const WTSTickStruct* at(int32_t idx) {
+    inline const QTTickStruct* at(int32_t idx) {
         if (_count == 0) return NULL;
 
         idx = translateIdx(idx);

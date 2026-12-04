@@ -16,7 +16,7 @@
 
 using namespace std;
 
-WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, WTSTickData* tick, WTSSessionInfo* sInfo,
+WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
                                               bool bAlignSec /* = false*/) {
     if (klineData == NULL || tick == NULL) return NULL;
 
@@ -156,7 +156,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     return NULL;
 }
 
-WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick,
+WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                              bool bAlignSec /* = false */) {
     // uint32_t curTime = tick->actiontime()/100000;
 
@@ -349,7 +349,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     return NULL;
 }
 
-WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick,
+WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                              bool bAlignSec /* = false */) {
     auto secMins = sInfo->getSecMinList();
 
@@ -425,7 +425,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick) {
+WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t curDate = tick->tradingdate();
     uint32_t lastDate = klineData->date(klineData->size() - 1);
 
@@ -458,7 +458,7 @@ WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData*
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSTickData* tick) {
+WTSBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t seconds = klineData->times();
     uint32_t curSeconds = sInfo->timeToSeconds(tick->actiontime() / 1000);
     uint32_t barSeconds = (curSeconds / seconds) * seconds + seconds;
@@ -802,7 +802,7 @@ WTSKlineData* WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t s
                                                bool bUnixTime /* = false */, bool bAlignSec /* = false */) {
     if (ayTicks == NULL || ayTicks->size() == 0) return NULL;
 
-    const WTSTickStruct& firstTick = *(ayTicks->at(0));
+    const QTTickStruct& firstTick = *(ayTicks->at(0));
 
     if (sInfo == NULL) return NULL;
 
@@ -816,7 +816,7 @@ WTSKlineData* WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t s
             lastBar = ret->at(ret->size() - 1);
         }
 
-        const WTSTickStruct* curTick = ayTicks->at(i);
+        const QTTickStruct* curTick = ayTicks->at(i);
         uint32_t uDate = curTick->trading_date;
         uint32_t curSeconds = sInfo->timeToSeconds(curTick->action_time / 1000);
         uint32_t barSeconds = (curSeconds / seconds) * seconds + seconds;

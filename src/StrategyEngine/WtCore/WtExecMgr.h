@@ -20,7 +20,7 @@ class WtExecuterMgr : private boost::noncopyable {
 
     void set_positions(wt_hashmap<std::string, double> target_pos);
     void handle_pos_change(const char* stdCode, double targetPos, double diffPos, const char* execid = "ALL");
-    void handle_tick(const char* stdCode, WTSTickData* curTick);
+    void handle_tick(const char* stdCode, QTTickData* curTick);
 
     /*
      *	加载路由规则

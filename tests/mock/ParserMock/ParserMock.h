@@ -39,11 +39,7 @@ class ParserMock : public IParserApi {
     void registerSpi(IParserSpi* listener) override;
 
    private:
-    enum class MockMode {
-        Synthetic = 0,
-        Csv = 1,
-        Binary = 2
-    };
+    enum class MockMode { Synthetic = 0, Csv = 1, Binary = 2 };
 
     struct SynthState {
         std::string exchg;
@@ -64,10 +60,10 @@ class ParserMock : public IParserApi {
     void runCsvLoop();
     void runBinaryLoop();
 
-    bool loadCsvTicks(const std::string& filepath, std::vector<WTSTickStruct>& outTicks);
-    bool loadBinaryTicks(const std::string& filepath, std::vector<WTSTickStruct>& outTicks);
+    bool loadCsvTicks(const std::string& filepath, std::vector<QTTickStruct>& outTicks);
+    bool loadBinaryTicks(const std::string& filepath, std::vector<QTTickStruct>& outTicks);
 
-    void emitTick(WTSTickStruct& tick);
+    void emitTick(QTTickStruct& tick);
     void sleepInterruptible(uint32_t ms);
     bool isCodeSubscribed(const char* exchg, const char* code);
     void getSimTimestamp(uint32_t& outDate, uint32_t& outTime, uint32_t& outTDate);

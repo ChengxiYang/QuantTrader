@@ -8,9 +8,9 @@
  * \brief
  */
 #pragma once
-#include "Includes/ExecuteDefs.h"
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/threadpool.hpp"
+#include "Includes/ExecuteDefs.h"
 
 #include "IExecCommand.h"
 #include "ITrdNotifySink.h"
@@ -45,7 +45,7 @@ class WtLocalExecuter : public ExecuteContext, public ITrdNotifySink, public IEx
     // ExecuteContext
     virtual WTSTickSlice* getTicks(const char* code, uint32_t count, uint64_t etime = 0) override;
 
-    virtual WTSTickData* grabLastTick(const char* code) override;
+    virtual QTTickData* grabLastTick(const char* code) override;
 
     virtual double getPosition(const char* stdCode, bool validOnly = true, int32_t flag = 3) override;
     virtual OrderMap* getOrders(const char* code) override;
@@ -76,7 +76,7 @@ class WtLocalExecuter : public ExecuteContext, public ITrdNotifySink, public IEx
     /*
      *	实时行情回调
      */
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick) override;
 
     /*
      *	成交回报

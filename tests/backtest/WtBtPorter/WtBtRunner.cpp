@@ -158,7 +158,7 @@ void WtBtRunner::feedAdjFactors(const char* stdCode, uint32_t* dates, double* fa
     _feeder_fcts(_feed_obj, stdCode, dates, factors, count);
 }
 
-void WtBtRunner::feedRawTicks(WTSTickStruct* ticks, uint32_t count) {
+void WtBtRunner::feedRawTicks(QTTickStruct* ticks, uint32_t count) {
     if (_ext_tick_loader == NULL) {
         WTSLogger::error("Cannot feed ticks because of no extented tick loader registered.");
         return;
@@ -308,7 +308,7 @@ void WtBtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
     }
 }
 
-void WtBtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newTick, EngineType eType /*= ET_CTA*/) {
+void WtBtRunner::ctx_on_tick(uint32_t id, const char* stdCode, QTTickData* newTick, EngineType eType /*= ET_CTA*/) {
     switch (eType) {
         case ET_CTA:
             if (_cb_cta_tick) _cb_cta_tick(id, stdCode, &newTick->getTickStruct());

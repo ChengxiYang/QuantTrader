@@ -2,13 +2,13 @@
  * 最小冲击执行单元
  */
 #pragma once
+#include "Common/Base/StrUtil.hpp"
+#include "Common/Base/decimal.h"
+#include "Common/Base/fmtlib.h"
 #include "Includes/ExecuteDefs.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSSessionInfo.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/StrUtil.hpp"
-#include "Common/Base/decimal.h"
-#include "Common/Base/fmtlib.h"
 
 #include "WtOrdMon.h"
 
@@ -82,7 +82,7 @@ class WtStockMinImpactExeUnit : public ExecuteUnit {
      *	tick数据回调
      *	newTick	最新的tick数据
      */
-    virtual void on_tick(WTSTickData* newTick) override;
+    virtual void on_tick(QTTickData* newTick) override;
 
     /*
      *	成交回报
@@ -132,10 +132,10 @@ class WtStockMinImpactExeUnit : public ExecuteUnit {
     void check_unmanager_order();
 
    private:
-    WTSTickData* _last_tick;  // 上一笔行情
-    double _target_pos;       // 目标仓位
-    double _target_amount;    // 目标金额
-    double _target_ratio;     // 目标持仓比例
+    QTTickData* _last_tick;  // 上一笔行情
+    double _target_pos;      // 目标仓位
+    double _target_amount;   // 目标金额
+    double _target_ratio;    // 目标持仓比例
 
     double _avaliable{0};  // 账户可用
 

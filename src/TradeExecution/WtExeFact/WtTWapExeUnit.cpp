@@ -1,10 +1,10 @@
 ﻿#include "WtTWapExeUnit.h"
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
 #include "Common/Base/fmtlib.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 /***---begin---23.5.18---zhaoyk***/
 #include "Includes/WTSSessionInfo.hpp"
 /***---end---23.5.18---zhaoyk***/
@@ -162,7 +162,7 @@ void WtTWapExeUnit::on_channel_ready() {
 
 void WtTWapExeUnit::on_channel_lost() {}
 
-void WtTWapExeUnit::on_tick(WTSTickData* newTick) {
+void WtTWapExeUnit::on_tick(QTTickData* newTick) {
     if (newTick == NULL || _code.compare(newTick->code()) != 0) return;
 
     bool isFirstTick = false;
@@ -236,7 +236,7 @@ void WtTWapExeUnit::fire_at_once(double qty) {
     if (decimal::eq(qty, 0)) return;
 
     _last_tick->retain();
-    WTSTickData* curTick = _last_tick;
+    QTTickData* curTick = _last_tick;
     const char* code = _code.c_str();
     uint64_t now = TimeUtils::getLocalTimeNow();
     bool isBuy = decimal::gt(qty, 0);
@@ -382,7 +382,7 @@ void WtTWapExeUnit::do_calc() {
     // 设定本轮目标仓位
     _this_target = realPos + curQty;  // 现仓位量+本轮下单量
 
-    WTSTickData* curTick = _last_tick;
+    QTTickData* curTick = _last_tick;
     uint64_t now = TimeUtils::getLocalTimeNow();
     bool isBuy = decimal::gt(diffQty, 0);
     double targetPx = 0;

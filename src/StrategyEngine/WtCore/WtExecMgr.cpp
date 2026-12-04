@@ -1,7 +1,7 @@
 ﻿#include "WtExecMgr.h"
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -90,7 +90,7 @@ void WtExecuterMgr::handle_pos_change(const char* stdCode, double targetPos, dou
     }
 }
 
-void WtExecuterMgr::handle_tick(const char* stdCode, WTSTickData* curTick) {
+void WtExecuterMgr::handle_tick(const char* stdCode, QTTickData* curTick) {
     // for (auto it = _executers.begin(); it != _executers.end(); it++)
     //{
     //	ExecCmdPtr& executer = (*it);

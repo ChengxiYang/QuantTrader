@@ -1,6 +1,6 @@
 ﻿#pragma once
-#include "Includes/ExecuteDefs.h"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/ExecuteDefs.h"
 
 #include "WtOrdMon.h"
 
@@ -49,7 +49,7 @@ class WtTWapExeUnit : public ExecuteUnit {
      *	tick数据回调
      *	newTick	最新的tick数据
      */
-    virtual void on_tick(WTSTickData* newTick) override;
+    virtual void on_tick(QTTickData* newTick) override;
 
     /*
      *	成交回报
@@ -83,8 +83,8 @@ class WtTWapExeUnit : public ExecuteUnit {
     virtual void on_channel_lost() override;
 
    private:
-    WTSTickData* _last_tick;  // 上一笔行情
-    double _target_pos;       // 目标仓位
+    QTTickData* _last_tick;  // 上一笔行情
+    double _target_pos;      // 目标仓位
     bool _channel_ready;
     StdUniqueMutex _mtx_calc;
 

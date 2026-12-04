@@ -124,7 +124,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     void parser_subscribe(const char* id, const char* code);
     void parser_unsubscribe(const char* id, const char* code);
 
-    void on_ext_parser_quote(const char* id, WTSTickStruct* curTick, uint32_t uProcFlag);
+    void on_ext_parser_quote(const char* id, QTTickStruct* curTick, uint32_t uProcFlag);
 
     //////////////////////////////////////////////////////////////////////////
     // 扩展Executer
@@ -150,7 +150,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
    public:
     void ctx_on_init(uint32_t id, EngineType eType = ET_CTA);
     void ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBegin = true, EngineType eType = ET_CTA);
-    void ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newTick, EngineType eType = ET_CTA);
+    void ctx_on_tick(uint32_t id, const char* stdCode, QTTickData* newTick, EngineType eType = ET_CTA);
     void ctx_on_calc(uint32_t id, uint32_t curDate, uint32_t curTime, EngineType eType = ET_CTA);
     void ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar,
                     EngineType eType = ET_CTA);

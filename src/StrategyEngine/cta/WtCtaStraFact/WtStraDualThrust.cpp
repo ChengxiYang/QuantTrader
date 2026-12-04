@@ -1,10 +1,10 @@
 ﻿#include "WtStraDualThrust.h"
 
+#include "Common/Base/decimal.h"
 #include "Includes/ICtaStraCtx.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/decimal.h"
 
 extern const char* FACT_NAME;
 
@@ -157,6 +157,6 @@ void WtStraDualThrust::on_init(ICtaStraCtx* ctx) {
     ctx->register_index_line("DualThrust", "lower_bound", 0);
 }
 
-void WtStraDualThrust::on_tick(ICtaStraCtx* ctx, const char* stdCode, WTSTickData* newTick) {
+void WtStraDualThrust::on_tick(ICtaStraCtx* ctx, const char* stdCode, QTTickData* newTick) {
     // 没有什么要处理
 }

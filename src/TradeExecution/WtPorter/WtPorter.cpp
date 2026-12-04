@@ -63,7 +63,7 @@ void feed_adj_factors(QtString stdCode, QtUInt32* dates, double* factors, QtUInt
     getRunner().feedAdjFactors(stdCode, (uint32_t*)dates, factors, count);
 }
 
-void feed_raw_ticks(WTSTickStruct* ticks, QtUInt32 count) { WTSLogger::error("API not implemented"); }
+void feed_raw_ticks(QTTickStruct* ticks, QtUInt32 count) { WTSLogger::error("API not implemented"); }
 
 void init_porter(const char* logProfile, bool isFile, const char* genDir) {
     static bool inited = false;
@@ -184,7 +184,7 @@ QtUInt32 cta_get_ticks(CtxHandler cHandle, const char* stdCode, QtUInt32 tickCnt
         WTSTickSlice* tData = ctx->stra_get_ticks(stdCode, tickCnt);
         if (tData) {
             uint32_t thisCnt = min(tickCnt, (QtUInt32)tData->size());
-            cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+            cb(cHandle, stdCode, (QTTickStruct*)tData->at(0), thisCnt, true);
             tData->release();
             return thisCnt;
         } else {
@@ -480,7 +480,7 @@ QtUInt32 hft_get_ticks(CtxHandler cHandle, const char* stdCode, QtUInt32 tickCnt
         if (tData) {
             uint32_t thisCnt = min(tickCnt, (QtUInt32)tData->size());
             if (thisCnt != 0)
-                cb(cHandle, stdCode, (WTSTickStruct*)tData->at(0), thisCnt, true);
+                cb(cHandle, stdCode, (QTTickStruct*)tData->at(0), thisCnt, true);
             else
                 cb(cHandle, stdCode, NULL, 0, true);
             tData->release();
@@ -671,7 +671,7 @@ QtString hft_load_userdata(CtxHandler cHandle, const char* key, const char* defV
 #pragma endregion "HFT策略接口"
 
 #pragma region "扩展Parser接口"
-void parser_push_quote(const char* id, WTSTickStruct* curTick, QtUInt32 uProcFlag) {
+void parser_push_quote(const char* id, QTTickStruct* curTick, QtUInt32 uProcFlag) {
     getRunner().on_ext_parser_quote(id, curTick, uProcFlag);
 }
 #pragma endregion "扩展Parser接口"

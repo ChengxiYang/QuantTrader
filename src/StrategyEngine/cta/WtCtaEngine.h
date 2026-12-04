@@ -21,9 +21,9 @@ class WtCtaEngine : public QtEngine, public IExecuterStub {
    public:
     //////////////////////////////////////////////////////////////////////////
     // WtEngine接口
-    virtual void handle_push_quote(WTSTickData* newTick) override;
+    virtual void handle_push_quote(QTTickData* newTick) override;
 
-    virtual void on_tick(const char* stdCode, WTSTickData* curTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* curTick) override;
 
     virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
 

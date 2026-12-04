@@ -16,7 +16,7 @@
 NS_WTP_BEGIN
 class QTVariant;
 class IHftStraCtx;
-class WTSTickData;
+class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
@@ -68,7 +68,7 @@ class HftStrategy {
     /*
      *	tick回调
      */
-    virtual void on_tick(IHftStraCtx* ctx, const char* code, WTSTickData* newTick) {}
+    virtual void on_tick(IHftStraCtx* ctx, const char* code, QTTickData* newTick) {}
 
     /*
      *	委托队列回调

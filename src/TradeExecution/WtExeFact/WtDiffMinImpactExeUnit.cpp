@@ -8,12 +8,12 @@
  */
 #include "WtDiffMinImpactExeUnit.h"
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/decimal.h"
 #include "Common/Base/fmtlib.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSSessionInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 extern const char* FACT_NAME;
 
@@ -136,7 +136,7 @@ void WtDiffMinImpactExeUnit::on_channel_ready() {
 
 void WtDiffMinImpactExeUnit::on_channel_lost() {}
 
-void WtDiffMinImpactExeUnit::on_tick(WTSTickData* newTick) {
+void WtDiffMinImpactExeUnit::on_tick(QTTickData* newTick) {
     if (newTick == NULL || _code.compare(newTick->code()) != 0) return;
 
     // 如果原来的tick不为空,则要释放掉

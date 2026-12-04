@@ -17,12 +17,12 @@
 NS_WTP_BEGIN
 class WTSKlineData;
 class WTSHisTrendData;
-class WTSTickData;
+class QTTickData;
 class WTSSessionInfo;
 class WTSKlineSlice;
 class WTSContractInfo;
 struct WTSBarStruct;
-struct WTSTickStruct;
+struct QTTickStruct;
 class WTSTickSlice;
 
 /*
@@ -38,7 +38,7 @@ class IDataFactory {
      *	@tick		tick数据
      *	@sInfo		交易时间模板
      */
-    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, WTSTickData* tick, WTSSessionInfo* sInfo,
+    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
                                           bool bAlignSec = false) = 0;
 
     /*

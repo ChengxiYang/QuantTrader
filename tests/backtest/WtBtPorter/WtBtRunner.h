@@ -15,7 +15,7 @@
 #include "PorterDefs.h"
 
 NS_WTP_BEGIN
-class WTSTickData;
+class QTTickData;
 struct WTSBarStruct;
 class QTVariant;
 NS_WTP_END
@@ -51,7 +51,7 @@ class WtBtRunner : public IBtDataLoader {
     virtual bool isAutoTrans() override { return _loader_auto_trans; }
 
     void feedRawBars(WTSBarStruct* bars, uint32_t count);
-    void feedRawTicks(WTSTickStruct* ticks, uint32_t count);
+    void feedRawTicks(QTTickStruct* ticks, uint32_t count);
     void feedAdjFactors(const char* stdCode, uint32_t* dates, double* factors, uint32_t count);
 
    public:
@@ -83,7 +83,7 @@ class WtBtRunner : public IBtDataLoader {
 
     void ctx_on_init(uint32_t id, EngineType eType);
     void ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBegin = true, EngineType eType = ET_CTA);
-    void ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newTick, EngineType eType);
+    void ctx_on_tick(uint32_t id, const char* stdCode, QTTickData* newTick, EngineType eType);
     void ctx_on_calc(uint32_t id, uint32_t uDate, uint32_t uTime, EngineType eType);
     void ctx_on_calc_done(uint32_t id, uint32_t uDate, uint32_t uTime, EngineType eType);
     void ctx_on_bar(uint32_t id, const char* stdCode, const char* period, WTSBarStruct* newBar, EngineType eType);

@@ -95,7 +95,7 @@ class CtaMocker : public ICtaStraCtx, public IDataSink {
    public:
     //////////////////////////////////////////////////////////////////////////
     // IDataSink
-    virtual void handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType = 0) override;
+    virtual void handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType = 0) override;
     virtual void handle_bar_close(const char* stdCode, const char* period, uint32_t times,
                                   WTSBarStruct* newBar) override;
     virtual void handle_schedule(uint32_t uDate, uint32_t uTime) override;
@@ -116,12 +116,12 @@ class CtaMocker : public ICtaStraCtx, public IDataSink {
     virtual void on_init() override;
     virtual void on_session_begin(uint32_t curTDate) override;
     virtual void on_session_end(uint32_t curTDate) override;
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick, bool bEmitStrategy = true) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick, bool bEmitStrategy = true) override;
     virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
     virtual bool on_schedule(uint32_t curDate, uint32_t curTime) override;
     virtual void enum_position(FuncEnumCtaPosCallBack cb, bool bForExecute) override;
 
-    virtual void on_tick_updated(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick_updated(const char* stdCode, QTTickData* newTick) override;
     virtual void on_bar_close(const char* stdCode, const char* period, WTSBarStruct* newBar) override;
     virtual void on_calculate(uint32_t curDate, uint32_t curTime) override;
 
@@ -168,7 +168,7 @@ class CtaMocker : public ICtaStraCtx, public IDataSink {
     virtual WTSKlineSlice* stra_get_bars(const char* stdCode, const char* period, uint32_t count,
                                          bool isMain = false) override;
     virtual WTSTickSlice* stra_get_ticks(const char* stdCode, uint32_t count) override;
-    virtual WTSTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
 
     virtual void stra_sub_ticks(const char* stdCode) override;
     virtual void stra_sub_bar_events(const char* stdCode, const char* period) override;
@@ -414,6 +414,6 @@ class CtaMocker : public ICtaStraCtx, public IDataSink {
 
     std::unordered_map<std::string, ChartIndex> _chart_indice;
 
-    typedef wt_hashmap<std::string, WTSTickStruct> TickCache;
+    typedef wt_hashmap<std::string, QTTickStruct> TickCache;
     TickCache _ticks;
 };

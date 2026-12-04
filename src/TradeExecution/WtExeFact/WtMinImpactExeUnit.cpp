@@ -8,12 +8,12 @@
  */
 #include "WtMinImpactExeUnit.h"
 
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base//fmtlib.h"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSContractInfo.hpp"
+#include "Includes/WTSSessionInfo.hpp"
+#include "Includes/WTSVariant.hpp"
 
 extern const char* FACT_NAME;
 
@@ -166,7 +166,7 @@ void WtMinImpactExeUnit::on_channel_lost() {}
  *	tick数据回调
  *	newTick	最新的tick数据
  */
-void WtMinImpactExeUnit::on_tick(WTSTickData* newTick) {
+void WtMinImpactExeUnit::on_tick(QTTickData* newTick) {
     if (newTick == NULL || _code.compare(newTick->code()) != 0) return;
 
     // 如果原来的tick不为空,则要释放掉

@@ -9,12 +9,12 @@
  */
 #include "WtDiffExecuter.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IDataManager.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/decimal.h"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -213,7 +213,7 @@ WTSTickSlice* WtDiffExecuter::getTicks(const char* stdCode, uint32_t count, uint
     return _data_mgr->get_tick_slice(stdCode, count);
 }
 
-WTSTickData* WtDiffExecuter::grabLastTick(const char* stdCode) {
+QTTickData* WtDiffExecuter::grabLastTick(const char* stdCode) {
     if (_data_mgr == NULL) return NULL;
 
     return _data_mgr->grab_last_tick(stdCode);
@@ -396,7 +396,7 @@ void WtDiffExecuter::set_position(const wt_hashmap<std::string, double>& targets
     save_data();
 }
 
-void WtDiffExecuter::on_tick(const char* stdCode, WTSTickData* newTick) {
+void WtDiffExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
 

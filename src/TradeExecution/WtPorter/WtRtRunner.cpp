@@ -329,7 +329,7 @@ void WtRtRunner::ctx_on_session_event(uint32_t id, uint32_t curTDate, bool isBeg
     }
 }
 
-void WtRtRunner::ctx_on_tick(uint32_t id, const char* stdCode, WTSTickData* newTick, EngineType eType /* = ET_CTA */) {
+void WtRtRunner::ctx_on_tick(uint32_t id, const char* stdCode, QTTickData* newTick, EngineType eType /* = ET_CTA */) {
     switch (eType) {
         case ET_CTA:
             if (_cb_cta_tick) _cb_cta_tick(id, stdCode, &newTick->getTickStruct());
@@ -874,10 +874,10 @@ void WtRtRunner::parser_unsubscribe(const char* id, const char* code) {
     if (_cb_parser_sub) _cb_parser_sub(id, code, false);
 }
 
-void WtRtRunner::on_ext_parser_quote(const char* id, WTSTickStruct* curTick, uint32_t uProcFlag) {
+void WtRtRunner::on_ext_parser_quote(const char* id, QTTickStruct* curTick, uint32_t uProcFlag) {
     ParserAdapterPtr adapter = _parsers.getAdapter(id);
     if (adapter) {
-        WTSTickData* newTick = WTSTickData::create(*curTick);
+        QTTickData* newTick = QTTickData::create(*curTick);
         adapter->handleQuote(newTick, uProcFlag);
         newTick->release();
     } else {

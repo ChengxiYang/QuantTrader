@@ -1,9 +1,9 @@
 ﻿#include "MatchEngine.h"
 
-#include "Includes/WTSDataDef.hpp"
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSDataDef.hpp"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -35,7 +35,7 @@ void MatchEngine::fire_orders(const char* stdCode, OrderIDs& to_erase) {
     }
 }
 
-void MatchEngine::match_orders(WTSTickData* curTick, OrderIDs& to_erase) {
+void MatchEngine::match_orders(QTTickData* curTick, OrderIDs& to_erase) {
     uint64_t curTime = (uint64_t)curTick->actiondate() * 1000000000 + curTick->actiontime();
     uint64_t curUnixTime = TimeUtils::makeTime(curTick->actiondate(), curTick->actiontime());
 
@@ -148,7 +148,7 @@ void MatchEngine::match_orders(WTSTickData* curTick, OrderIDs& to_erase) {
     }
 }
 
-void MatchEngine::update_lob(WTSTickData* curTick) {
+void MatchEngine::update_lob(QTTickData* curTick) {
     LmtOrdBook& curBook = _lmt_ord_books[curTick->code()];
     curBook._cur_px = PRICE_DOUBLE_TO_INT(curTick->price());
     curBook._ask_px = PRICE_DOUBLE_TO_INT(curTick->askprice(0));
@@ -182,7 +182,7 @@ void MatchEngine::update_lob(WTSTickData* curTick) {
 }
 
 OrderIDs MatchEngine::buy(const char* stdCode, double price, double qty, uint64_t curTime) {
-    WTSTickData* lastTick = grab_last_tick(stdCode);
+    QTTickData* lastTick = grab_last_tick(stdCode);
     if (lastTick == NULL) return OrderIDs();
 
     uint32_t localid = makeLocalOrderID();
@@ -217,7 +217,7 @@ OrderIDs MatchEngine::buy(const char* stdCode, double price, double qty, uint64_
 }
 
 OrderIDs MatchEngine::sell(const char* stdCode, double price, double qty, uint64_t curTime) {
-    WTSTickData* lastTick = grab_last_tick(stdCode);
+    QTTickData* lastTick = grab_last_tick(stdCode);
     if (lastTick == NULL) return OrderIDs();
 
     uint32_t localid = makeLocalOrderID();
@@ -284,7 +284,7 @@ double MatchEngine::cancel(uint32_t localid) {
     return ordInfo._left * (ordInfo._buy ? 1 : -1);
 }
 
-void MatchEngine::handle_tick(const char* stdCode, WTSTickData* curTick) {
+void MatchEngine::handle_tick(const char* stdCode, QTTickData* curTick) {
     if (NULL == curTick) return;
 
     if (NULL == _tick_cache) _tick_cache = WTSTickCache::create();
@@ -306,8 +306,8 @@ void MatchEngine::handle_tick(const char* stdCode, WTSTickData* curTick) {
     }
 }
 
-WTSTickData* MatchEngine::grab_last_tick(const char* stdCode) {
+QTTickData* MatchEngine::grab_last_tick(const char* stdCode) {
     if (NULL == _tick_cache) return NULL;
 
-    return (WTSTickData*)_tick_cache->grab(stdCode);
+    return (QTTickData*)_tick_cache->grab(stdCode);
 }

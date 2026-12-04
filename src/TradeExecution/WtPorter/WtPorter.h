@@ -28,7 +28,7 @@ EXPORT_FLAG void register_ext_data_loader(FuncLoadFnlBars fnlBarLoader, FuncLoad
 
 EXPORT_FLAG void feed_raw_bars(WTSBarStruct* bars, QtUInt32 count);
 
-EXPORT_FLAG void feed_raw_ticks(WTSTickStruct* ticks, QtUInt32 count);
+EXPORT_FLAG void feed_raw_ticks(QTTickStruct* ticks, QtUInt32 count);
 
 EXPORT_FLAG void feed_adj_factors(QtString stdCode, QtUInt32* dates, double* factors, QtUInt32 count);
 
@@ -232,7 +232,7 @@ EXPORT_FLAG QtString hft_load_userdata(CtxHandler cHandle, const char* key, cons
 #pragma endregion "HFT接口"
 
 #pragma region "扩展Parser接口"
-EXPORT_FLAG void parser_push_quote(const char* id, WTSTickStruct* curTick, QtUInt32 uProcFlag);
+EXPORT_FLAG void parser_push_quote(const char* id, QTTickStruct* curTick, QtUInt32 uProcFlag);
 #pragma endregion "扩展Parser接口"
 
 #ifdef __cplusplus

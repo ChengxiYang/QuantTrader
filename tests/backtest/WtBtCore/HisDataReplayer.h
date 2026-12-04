@@ -22,7 +22,7 @@
 #include "MarketData/WtDataStorage/DataDefine.h"
 
 NS_WTP_BEGIN
-class WTSTickData;
+class QTTickData;
 class QTVariant;
 class WTSKlineSlice;
 class WTSTickSlice;
@@ -43,7 +43,7 @@ USING_NS_WTP;
 
 class IDataSink {
    public:
-    virtual void handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) = 0;
+    virtual void handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) = 0;
     virtual void handle_order_queue(const char* stdCode, WTSOrdQueData* curOrdQue) {};
     virtual void handle_order_detail(const char* stdCode, WTSOrdDtlData* curOrdDtl) {};
     virtual void handle_transaction(const char* stdCode, WTSTransData* curTrans) {};
@@ -79,7 +79,7 @@ typedef void (*FuncReadFactors)(void* obj, const char* stdCode, uint32_t* dates,
  *	@firstItem	数据
  *	@count		条数
  */
-typedef void (*FuncReadTicks)(void* obj, WTSTickStruct* firstItem, uint32_t count);
+typedef void (*FuncReadTicks)(void* obj, QTTickStruct* firstItem, uint32_t count);
 
 /*
  *	加载委托明细数据回调
@@ -169,7 +169,7 @@ class HisDataReplayer {
         HftDataList() : _cursor(UINT_MAX), _count(0), _date(0) {}
     };
 
-    typedef wt_hashmap<std::string, HftDataList<WTSTickStruct>> TickCache;
+    typedef wt_hashmap<std::string, HftDataList<QTTickStruct>> TickCache;
     typedef wt_hashmap<std::string, HftDataList<WTSOrdDtlStruct>> OrdDtlCache;
     typedef wt_hashmap<std::string, HftDataList<WTSOrdQueStruct>> OrdQueCache;
     typedef wt_hashmap<std::string, HftDataList<WTSTransStruct>> TransCache;
@@ -412,7 +412,7 @@ class HisDataReplayer {
 
     WTSTransSlice* get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
 
-    WTSTickData* get_last_tick(const char* stdCode);
+    QTTickData* get_last_tick(const char* stdCode);
 
     uint32_t get_date() const { return _cur_date; }
     uint32_t get_min_time() const { return _cur_time; }
@@ -471,7 +471,7 @@ class HisDataReplayer {
      *	默认为false，主要是针对涨跌停的行情，也适用于不活跃的合约
      */
     bool _nosim_if_notrade;
-    std::map<std::string, WTSTickStruct> _day_cache;  // 每日Tick缓存,当tick回放未开放时,会用到该缓存
+    std::map<std::string, QTTickStruct> _day_cache;  // 每日Tick缓存,当tick回放未开放时,会用到该缓存
     std::map<std::string, std::string> _ticker_keys;
 
     // By Wesley @ 2022.06.01

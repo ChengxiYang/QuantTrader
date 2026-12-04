@@ -89,8 +89,8 @@ bool proc_block_data(const char* tag, std::string& content, bool isBar, bool bKe
         } else {
             uint32_t tick_cnt = buffer.size() / sizeof(WTSTickStructOld);
             std::string bufv2;
-            bufv2.resize(sizeof(WTSTickStruct) * tick_cnt);
-            WTSTickStruct* newTick = (WTSTickStruct*)bufv2.data();
+            bufv2.resize(sizeof(QTTickStruct) * tick_cnt);
+            QTTickStruct* newTick = (QTTickStruct*)bufv2.data();
             WTSTickStructOld* oldTick = (WTSTickStructOld*)buffer.data();
             for (uint32_t i = 0; i < tick_cnt; i++) {
                 newTick[i] = oldTick[i];
@@ -389,7 +389,7 @@ void HisDataReplayer::clear_cache() {
 void HisDataReplayer::reset() {
     // 重置不会清除掉缓存，而是将读取的标记还原，这样不用重复加载主句
     for (auto& m : _ticks_cache) {
-        HftDataList<WTSTickStruct>& cacheItem = (HftDataList<WTSTickStruct>&)m.second;
+        HftDataList<QTTickStruct>& cacheItem = (HftDataList<QTTickStruct>&)m.second;
         cacheItem._cursor = UINT_MAX;
     }
 
@@ -1061,7 +1061,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                         const std::string& ticker = _ticker_keys[barsList->_code];
                         if (ticker == it->first) {
                             // 开高低收
-                            WTSTickStruct& curTS = _day_cache[barsList->_code];
+                            QTTickStruct& curTS = _day_cache[barsList->_code];
                             strcpy(curTS.code, barsList->_code.c_str());
                             curTS.action_date = _cur_date;
                             curTS.action_time = _cur_time * 100000;
@@ -1089,7 +1089,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                                 curTS.low = min(curTS.price, curTS.low);
 
                             update_price(barsList->_code.c_str(), curTS.price);
-                            WTSTickData* curTick = WTSTickData::create(curTS);
+                            QTTickData* curTick = QTTickData::create(curTS);
                             _listener->handle_tick(barsList->_code.c_str(), curTick, pxType);
                             curTick->release();
                         }
@@ -1123,7 +1123,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                             WTSSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
                             uint32_t curTime = sInfo->getCloseTime();
                             // 开高低收
-                            WTSTickStruct curTS;
+                            QTTickStruct curTS;
                             strcpy(curTS.code, realCode.c_str());
                             curTS.action_date = _cur_date;
                             curTS.action_time = curTime * 100000;
@@ -1141,7 +1141,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                             curTS.price = newPx;
                             curTS.volume = nextBar.vol;
                             update_price(barsList->_code.c_str(), curTS.price);
-                            WTSTickData* curTick = WTSTickData::create(curTS);
+                            QTTickData* curTick = QTTickData::create(curTS);
                             _listener->handle_tick(realCode.c_str(), curTick, pxType);
                             curTick->release();
                         }
@@ -1182,7 +1182,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                     uint64_t barTime = 199000000000 + nextBar.time;
                     if (barTime == nowTime && bCanSim) {
                         // 开高低收
-                        WTSTickStruct& curTS = _day_cache[barsList->_code];
+                        QTTickStruct& curTS = _day_cache[barsList->_code];
                         strcpy(curTS.code, barsList->_code.c_str());
                         curTS.action_date = _cur_date;
                         curTS.action_time = _cur_time * 100000;
@@ -1207,7 +1207,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                         else
                             curTS.low = min(curTS.price, curTS.low);
 
-                        WTSTickData* curTick = WTSTickData::create(curTS);
+                        QTTickData* curTick = QTTickData::create(curTS);
                         _listener->handle_tick(barsList->_code.c_str(), curTick, pxType);
                         curTick->release();
                         break;
@@ -1238,7 +1238,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                         WTSSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
                         uint32_t curTime = sInfo->getOpenTime();
                         // 开高低收
-                        WTSTickStruct curTS;
+                        QTTickStruct curTS;
                         strcpy(curTS.code, realCode.c_str());
                         curTS.action_date = _cur_date;
                         curTS.action_time = curTime * 100000;
@@ -1263,7 +1263,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                         else
                             curTS.low = min(curTS.price, curTS.low);
 
-                        WTSTickData* curTick = WTSTickData::create(curTS);
+                        QTTickData* curTick = QTTickData::create(curTS);
                         _listener->handle_tick(realCode.c_str(), curTick, pxType);
                         curTick->release();
 
@@ -1312,12 +1312,12 @@ uint64_t HisDataReplayer::getNextTickTime(uint32_t curTDate, uint64_t stime /* =
                 uint32_t uDate = (uint32_t)(stime / 10000);
                 uint32_t uTime = (uint32_t)(stime % 10000);
 
-                WTSTickStruct curTick;
+                QTTickStruct curTick;
                 curTick.action_date = uDate;
                 curTick.action_time = uTime * 100000;
 
                 auto tit = std::lower_bound(tickList._items.begin(), tickList._items.end(), curTick,
-                                            [](const WTSTickStruct& a, const WTSTickStruct& b) {
+                                            [](const QTTickStruct& a, const QTTickStruct& b) {
                                                 if (a.action_date != b.action_date)
                                                     return a.action_date < b.action_date;
                                                 else
@@ -1351,7 +1351,7 @@ uint64_t HisDataReplayer::getNextTickTime(uint32_t curTDate, uint64_t stime /* =
             nextActionTime = tickList._items[tickList._cursor - 1].action_time;
         }
 
-        const WTSTickStruct& nextTick = tickList._items[tickList._cursor - 1];
+        const QTTickStruct& nextTick = tickList._items[tickList._cursor - 1];
         uint64_t lastTime = (uint64_t)nextTick.action_date * 1000000000 + nextTick.action_time;
 
         nextTime = min(lastTime, nextTime);
@@ -1558,19 +1558,19 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
         for (auto& v : _tick_sub_map) {
             // std::string stdCode = v.first;
             const char* stdCode = v.first.c_str();
-            HftDataList<WTSTickStruct>& tickList = _ticks_cache[stdCode];
+            HftDataList<QTTickStruct>& tickList = _ticks_cache[stdCode];
             // By Wesley @ 2022.03.06
             // 这里加了一个数据的判断
             // 如果数据为空，则不再进行回放
             if (tickList._items.empty() || tickList._cursor > tickList._count) continue;
 
-            WTSTickStruct& nextTick = tickList._items[tickList._cursor - 1];
+            QTTickStruct& nextTick = tickList._items[tickList._cursor - 1];
             uint64_t lastTime = (uint64_t)nextTick.action_date * 1000000000 + nextTick.action_time;
             if (lastTime <= nextTime) {
                 tickList._cursor++;
 
                 update_price(stdCode, nextTick.price);
-                WTSTickData* newTick = WTSTickData::create(nextTick);
+                QTTickData* newTick = QTTickData::create(nextTick);
                 newTick->setCode(stdCode);
                 _listener->handle_tick(stdCode, newTick, 0);
                 newTick->release();
@@ -1668,7 +1668,7 @@ bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
             uint64_t lastTime = (uint64_t)nextItem.action_date * 1000000000 + nextItem.action_time;
             if (lastTime <= nextTime) {
                 update_price(stdCode, nextItem.price);
-                WTSTickData* newData = WTSTickData::create(nextItem);
+                QTTickData* newData = QTTickData::create(nextItem);
                 newData->setCode(stdCode);
                 _listener->handle_tick(stdCode, newData, 0);
                 newData->release();
@@ -2036,12 +2036,12 @@ WTSTickSlice* HisDataReplayer::get_tick_slice(const char* stdCode, uint32_t coun
             uTime = (uint32_t)(etime % 10000 * 100000);
         }
 
-        WTSTickStruct curTick;
+        QTTickStruct curTick;
         curTick.action_date = uDate;
         curTick.action_time = uTime;
 
         auto tit = std::lower_bound(tickList._items.begin(), tickList._items.end(), curTick,
-                                    [](const WTSTickStruct& a, const WTSTickStruct& b) {
+                                    [](const QTTickStruct& a, const QTTickStruct& b) {
                                         if (a.action_date != b.action_date)
                                             return a.action_date < b.action_date;
                                         else
@@ -2052,7 +2052,7 @@ WTSTickSlice* HisDataReplayer::get_tick_slice(const char* stdCode, uint32_t coun
             tickList._cursor = tickList._items.size();
         } else {
             std::size_t idx = tit - tickList._items.begin();
-            const WTSTickStruct& thisTick = *tit;
+            const QTTickStruct& thisTick = *tit;
             if (thisTick.action_date > uDate || (thisTick.action_date == uDate && thisTick.action_time > uTime)) {
                 if (idx > 0) {
                     tit--;
@@ -2322,7 +2322,7 @@ bool HisDataReplayer::checkTicks(const char* stdCode, uint32_t uDate) {
     if (it == _ticks_cache.end())
         bNeedCache = true;
     else {
-        HftDataList<WTSTickStruct>& tickList = (HftDataList<WTSTickStruct>&)it->second;
+        HftDataList<QTTickStruct>& tickList = (HftDataList<QTTickStruct>&)it->second;
         if (tickList._date != uDate) {
             tickList._items.clear();
             bNeedCache = true;
@@ -2354,7 +2354,7 @@ bool HisDataReplayer::checkTicks(const char* stdCode, uint32_t uDate) {
     return true;
 }
 
-WTSTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
+QTTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
     if (!checkTicks(stdCode, _cur_tdate)) return NULL;
 
     auto& tickList = _ticks_cache[stdCode];
@@ -2364,12 +2364,12 @@ WTSTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
         uint32_t uDate = _cur_date;
         uint32_t uTime = _cur_time * 100000 + _cur_secs;
 
-        WTSTickStruct curTick;
+        QTTickStruct curTick;
         curTick.action_date = uDate;
         curTick.action_time = uTime;
 
         auto tit = std::lower_bound(tickList._items.begin(), tickList._items.end(), curTick,
-                                    [](const WTSTickStruct& a, const WTSTickStruct& b) {
+                                    [](const QTTickStruct& a, const QTTickStruct& b) {
                                         if (a.action_date != b.action_date)
                                             return a.action_date < b.action_date;
                                         else
@@ -2381,7 +2381,7 @@ WTSTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
     } else if (tickList._cursor > tickList._count)
         return NULL;
 
-    return WTSTickData::create(tickList._items[tickList._cursor - 1]);
+    return QTTickData::create(tickList._items[tickList._cursor - 1]);
 }
 
 WTSCommodityInfo* HisDataReplayer::get_commodity_info(const char* stdCode) {
@@ -2494,9 +2494,9 @@ double HisDataReplayer::get_cur_price(const char* stdCode) {
 
 double HisDataReplayer::get_day_price(const char* stdCode, int flag /* = 0 */) {
     if (_tick_enabled) {
-        WTSTickData* lastTick = get_last_tick(stdCode);
+        QTTickData* lastTick = get_last_tick(stdCode);
         if (lastTick != NULL) {
-            const WTSTickStruct& curTs = lastTick->getTickStruct();
+            const QTTickStruct& curTs = lastTick->getTickStruct();
 
             double price = 0.0;
             switch (flag) {
@@ -2525,7 +2525,7 @@ double HisDataReplayer::get_day_price(const char* stdCode, int flag /* = 0 */) {
     auto it = _day_cache.find(stdCode);
     if (it == _day_cache.end()) return 0.0;
 
-    const WTSTickStruct& curTs = it->second;
+    const QTTickStruct& curTs = it->second;
     double price = 0.0;
     switch (flag) {
         case 0:
@@ -2747,7 +2747,7 @@ bool HisDataReplayer::cacheRawTicksFromBin(const std::string& key, const char* s
 
     auto& ticksList = _ticks_cache[key];
     uint32_t tickcnt = 0;
-    tickcnt = content.size() / sizeof(WTSTickStruct);
+    tickcnt = content.size() / sizeof(QTTickStruct);
     ticksList._items.resize(tickcnt);
     memcpy(ticksList._items.data(), content.data(), content.size());
 
@@ -2847,11 +2847,11 @@ bool HisDataReplayer::cacheRawTicksFromLoader(const std::string& key, const char
     dataList._count = 0;
 
     bool bSucc =
-        _bt_loader->loadRawHisTicks(&dataList, stdCode, uDate, [](void* obj, WTSTickStruct* firstItem, uint32_t count) {
-            HftDataList<WTSTickStruct>* ticks = (HftDataList<WTSTickStruct>*)obj;
+        _bt_loader->loadRawHisTicks(&dataList, stdCode, uDate, [](void* obj, QTTickStruct* firstItem, uint32_t count) {
+            HftDataList<QTTickStruct>* ticks = (HftDataList<QTTickStruct>*)obj;
             ticks->_items.resize(count);
             ticks->_count = count;
-            memcpy(ticks->_items.data(), firstItem, sizeof(WTSTickStruct) * count);
+            memcpy(ticks->_items.data(), firstItem, sizeof(QTTickStruct) * count);
         });
 
     if (!bSucc) return false;
@@ -2884,7 +2884,7 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
 
         WTSLogger::info("Processing file content of {}...", filename);
         proc_block_data(filename.c_str(), content, false, false);
-        uint32_t tickcnt = content.size() / sizeof(WTSTickStruct);
+        uint32_t tickcnt = content.size() / sizeof(QTTickStruct);
         auto& ticksList = _ticks_cache[key];
         ticksList._items.resize(tickcnt);
         memcpy(ticksList._items.data(), content.data(), content.size());
@@ -2939,7 +2939,7 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
 
         //	//逐行读取
         //	StringVector ay = StrUtil::split(buffer, ",");
-        //	WTSTickStruct ticks;
+        //	QTTickStruct ticks;
         //	ticks.action_date = strToDate(ay[0].c_str());
         //	ticks.action_time = strToTime(ay[1].c_str(), true) * 1000;
         //	ticks.price = strtod(ay[2].c_str(), NULL);
@@ -2967,7 +2967,7 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
         // pBlk->_version = BLOCK_VERSION_CMP_V2;
 
         // std::string cmpData = WTSCmpHelper::compress_data(tickList._items.data(),
-        // sizeof(WTSTickStruct)*tickList._count); pBlk->_size = cmpData.size(); content.append(cmpData);
+        // sizeof(QTTickStruct)*tickList._count); pBlk->_size = cmpData.size(); content.append(cmpData);
 
         // StdFile::write_file_content(filename.c_str(), content.c_str(), content.size());
         // WTSLogger::info("Ticks transfered to file {}", filename.c_str());

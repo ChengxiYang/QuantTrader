@@ -12,7 +12,7 @@ class IHotMgr;
 
 class IParserStub {
    public:
-    virtual void handle_push_quote(WTSTickData* curTick) {}
+    virtual void handle_push_quote(QTTickData* curTick) {}
 
     virtual void handle_push_order_detail(WTSOrdDtlData* curOrdDtl) {}
     virtual void handle_push_order_queue(WTSOrdQueData* curOrdQue) {}
@@ -43,7 +43,7 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
      *	@quote		实时行情
      *	@bNeedSlice	是否需要切片,如果是从外部接入的快照行情数据,则需要切片,如果是内部广播的就不需要切片
      */
-    virtual void handleQuote(WTSTickData* quote, uint32_t procFlag) override;
+    virtual void handleQuote(QTTickData* quote, uint32_t procFlag) override;
 
     /*
      *	处理委托队列数据（股票level2）

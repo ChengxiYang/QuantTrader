@@ -1,7 +1,7 @@
 ﻿#include "WtDistExecuter.h"
 
-#include "Includes/WTSVariant.hpp"
 #include "Common/Base/decimal.h"
+#include "Includes/WTSVariant.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -53,6 +53,6 @@ void WtDistExecuter::on_position_changed(const char* stdCode, double targetPos) 
     // 这里广播目标仓位
 }
 
-void WtDistExecuter::on_tick(const char* stdCode, WTSTickData* newTick) {
+void WtDistExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
     // 分布式执行器不需要处理ontick
 }

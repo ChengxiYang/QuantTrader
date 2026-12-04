@@ -98,7 +98,7 @@ void HftStraBaseCtx::on_init() {
     load_userdata();
 }
 
-void HftStraBaseCtx::on_tick(const char* stdCode, WTSTickData* newTick) {
+void HftStraBaseCtx::on_tick(const char* stdCode, QTTickData* newTick) {
     if (_ud_modified) {
         save_userdata();
         _ud_modified = false;
@@ -385,7 +385,7 @@ WTSTransSlice* HftStraBaseCtx::stra_get_transaction(const char* stdCode, uint32_
     return ret;
 }
 
-WTSTickData* HftStraBaseCtx::stra_get_last_tick(const char* stdCode) {
+QTTickData* HftStraBaseCtx::stra_get_last_tick(const char* stdCode) {
     return _engine->get_last_tick(_context_id, stdCode);
 }
 
@@ -532,7 +532,7 @@ double HftStraBaseCtx::stra_get_undone(const char* stdCode) {
     //	CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode);
     //	std::string code = _engine->get_hot_mgr()->getRawCode(cInfo._exchg, cInfo._product,
     //_engine->get_trading_date()); 	std::string realCode = CodeHelper::rawMonthCodeToStdCode(code.c_str(),
-    //cInfo._exchg);
+    // cInfo._exchg);
 
     //	_code_map[realCode] = stdCode;
 
@@ -543,7 +543,7 @@ double HftStraBaseCtx::stra_get_undone(const char* stdCode) {
     //	CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode);
     //	std::string code = _engine->get_hot_mgr()->getSecondRawCode(cInfo._exchg, cInfo._product,
     //_engine->get_trading_date()); 	std::string realCode = CodeHelper::rawMonthCodeToStdCode(code.c_str(),
-    //cInfo._exchg);
+    // cInfo._exchg);
 
     //	_code_map[realCode] = stdCode;
 
@@ -739,7 +739,7 @@ void HftStraBaseCtx::do_set_position(const char* stdCode, double qty, double pri
     }
 }
 
-void HftStraBaseCtx::update_dyn_profit(const char* stdCode, WTSTickData* newTick) {
+void HftStraBaseCtx::update_dyn_profit(const char* stdCode, QTTickData* newTick) {
     auto it = _pos_map.find(stdCode);
     if (it != _pos_map.end()) {
         PosInfo& pInfo = (PosInfo&)it->second;

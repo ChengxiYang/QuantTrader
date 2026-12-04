@@ -76,8 +76,8 @@ bool proc_block_data(std::string& content, bool isBar, bool bKeepHead /* = true 
         } else {
             uint32_t tick_cnt = buffer.size() / sizeof(WTSTickStructOld);
             std::string bufv2;
-            bufv2.resize(sizeof(WTSTickStruct) * tick_cnt);
-            WTSTickStruct* newTick = (WTSTickStruct*)bufv2.data();
+            bufv2.resize(sizeof(QTTickStruct) * tick_cnt);
+            QTTickStruct* newTick = (QTTickStruct*)bufv2.data();
             WTSTickStructOld* oldTick = (WTSTickStructOld*)buffer.data();
             for (uint32_t i = 0; i < tick_cnt; i++) {
                 newTick[i] = oldTick[i];
@@ -238,7 +238,7 @@ void dump_ticks(QtString binFolder, QtString csvFolder, QtString strFilter /* = 
 
         proc_block_data(buffer, false, false);
 
-        auto tcnt = buffer.size() / sizeof(WTSTickStruct);
+        auto tcnt = buffer.size() / sizeof(QTTickStruct);
         if (tcnt <= 0) continue;
 
         std::string filename = StrUtil::standardisePath(csvFolder);
@@ -247,7 +247,7 @@ void dump_ticks(QtString binFolder, QtString csvFolder, QtString strFilter /* = 
 
         if (cbLogger) cbLogger(StrUtil::printf("正在写入%s...", filename.c_str()).c_str());
 
-        WTSTickStruct* ticks = (WTSTickStruct*)buffer.data();
+        QTTickStruct* ticks = (QTTickStruct*)buffer.data();
 
         std::stringstream ss;
         ss.setf(std::ios::fixed, std::ios::floatfield);
@@ -262,7 +262,7 @@ void dump_ticks(QtString binFolder, QtString csvFolder, QtString strFilter /* = 
         ss << std::endl;
 
         for (uint32_t i = 0; i < tcnt; i++) {
-            const WTSTickStruct& curTick = ticks[i];
+            const QTTickStruct& curTick = ticks[i];
             ss << curTick.exchg << "," << curTick.code << "," << curTick.trading_date << "," << curTick.action_date
                << "," << curTick.action_time << "," << curTick.price << "," << curTick.open << "," << curTick.high
                << "," << curTick.low << "," << curTick.settle_price << "," << curTick.pre_close << ","
@@ -452,8 +452,8 @@ void trans_csv_bars(QtString csvFolder, QtString binFolder, QtString period, Fun
 //	}
 //
 //	std::string buffer;
-//	buffer.resize(sizeof(WTSTickStruct)*count);
-//	WTSTickStruct* ticks = (WTSTickStruct*)buffer.c_str();
+//	buffer.resize(sizeof(QTTickStruct)*count);
+//	QTTickStruct* ticks = (QTTickStruct*)buffer.c_str();
 //	int realCnt = 0;
 //	for (int i = 0; i < count; i++)
 //	{
@@ -466,7 +466,7 @@ void trans_csv_bars(QtString csvFolder, QtString binFolder, QtString period, Fun
 //
 //	if(realCnt != count)
 //	{
-//		buffer.resize(sizeof(WTSTickStruct)*realCnt);
+//		buffer.resize(sizeof(QTTickStruct)*realCnt);
 //	}
 //
 //	if (cbLogger)
@@ -515,10 +515,10 @@ QtUInt32 read_dsb_ticks(QtString tickFile, FuncGetTicksCallback cb, FuncCountDat
         return 0;
     }
 
-    auto tcnt = content.size() / sizeof(WTSTickStruct);
+    auto tcnt = content.size() / sizeof(QTTickStruct);
 
     cbCnt(tcnt);
-    cb((WTSTickStruct*)content.data(), tcnt, true);
+    cb((QTTickStruct*)content.data(), tcnt, true);
 
     if (cbLogger) cbLogger(StrUtil::printf("%s读取完成,共%u条tick数据", tickFile, tcnt).c_str());
 
@@ -897,16 +897,16 @@ bool store_bars(QtString barFile, WTSBarStruct* firstBar, int count, QtString pe
     return true;
 }
 
-bool store_ticks(QtString tickFile, WTSTickStruct* firstTick, int count, FuncLogCallback cbLogger /* = NULL*/) {
+bool store_ticks(QtString tickFile, QTTickStruct* firstTick, int count, FuncLogCallback cbLogger /* = NULL*/) {
     if (count == 0) {
         if (cbLogger) cbLogger("Tick数据条数为0");
         return false;
     }
 
     std::string buffer;
-    buffer.resize(sizeof(WTSTickStruct) * count);
-    WTSTickStruct* ticks = (WTSTickStruct*)buffer.c_str();
-    memcpy(ticks, firstTick, sizeof(WTSTickStruct) * count);
+    buffer.resize(sizeof(QTTickStruct) * count);
+    QTTickStruct* ticks = (QTTickStruct*)buffer.c_str();
+    memcpy(ticks, firstTick, sizeof(QTTickStruct) * count);
 
     if (cbLogger) cbLogger("Tick数据已经读取完成，准备写入文件");
 

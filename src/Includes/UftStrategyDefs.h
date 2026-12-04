@@ -16,7 +16,7 @@
 NS_WTP_BEGIN
 class QTVariant;
 class IUftStraCtx;
-class WTSTickData;
+class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
@@ -72,7 +72,7 @@ class UftStrategy {
     /*
      *	tick推送
      */
-    virtual void on_tick(IUftStraCtx* ctx, const char* stdCode, WTSTickData* newTick) {}
+    virtual void on_tick(IUftStraCtx* ctx, const char* stdCode, QTTickData* newTick) {}
 
     /*
      *	委托队列推送

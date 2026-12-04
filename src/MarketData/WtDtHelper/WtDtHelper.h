@@ -13,7 +13,7 @@
 
 NS_WTP_BEGIN
 struct WTSBarStruct;
-struct WTSTickStruct;
+struct QTTickStruct;
 struct WTSOrdDtlStruct;
 struct WTSOrdQueStruct;
 struct WTSTransStruct;
@@ -23,7 +23,7 @@ USING_NS_WTP;
 
 typedef void(PORTER_FLAG* FuncLogCallback)(QtString message);
 typedef void(PORTER_FLAG* FuncGetBarsCallback)(WTSBarStruct* bar, QtUInt32 count, bool isLast);
-typedef void(PORTER_FLAG* FuncGetTicksCallback)(WTSTickStruct* tick, QtUInt32 count, bool isLast);
+typedef void(PORTER_FLAG* FuncGetTicksCallback)(QTTickStruct* tick, QtUInt32 count, bool isLast);
 typedef void(PORTER_FLAG* FuncGetOrdDtlCallback)(WTSOrdDtlStruct* item, QtUInt32 count, bool isLast);
 typedef void(PORTER_FLAG* FuncGetOrdQueCallback)(WTSOrdQueStruct* item, QtUInt32 count, bool isLast);
 typedef void(PORTER_FLAG* FuncGetTransCallback)(WTSTransStruct* item, QtUInt32 count, bool isLast);
@@ -31,7 +31,7 @@ typedef void(PORTER_FLAG* FuncCountDataCallback)(QtUInt32 dataCnt);
 
 // 改成直接从python传内存块的方式
 // typedef bool(PORTER_FLAG *FuncGetBarItem)(WTSBarStruct* curBar,int idx);
-// typedef bool(PORTER_FLAG *FuncGetTickItem)(WTSTickStruct* curTick, int idx);
+// typedef bool(PORTER_FLAG *FuncGetTickItem)(QTTickStruct* curTick, int idx);
 
 #ifdef __cplusplus
 extern "C" {
@@ -66,7 +66,7 @@ EXPORT_FLAG QtUInt32 read_dmb_bars(QtString barFile, FuncGetBarsCallback cb, Fun
 
 EXPORT_FLAG bool store_bars(QtString barFile, WTSBarStruct* firstBar, int count, QtString period,
                             FuncLogCallback cbLogger = NULL);
-EXPORT_FLAG bool store_ticks(QtString tickFile, WTSTickStruct* firstTick, int count, FuncLogCallback cbLogger = NULL);
+EXPORT_FLAG bool store_ticks(QtString tickFile, QTTickStruct* firstTick, int count, FuncLogCallback cbLogger = NULL);
 
 // 股票level2数据存储
 EXPORT_FLAG bool store_order_details(QtString tickFile, WTSOrdDtlStruct* firstItem, int count,

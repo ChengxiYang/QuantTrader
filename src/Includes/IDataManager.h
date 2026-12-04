@@ -4,7 +4,7 @@
 NS_WTP_BEGIN
 class WTSTickSlice;
 class WTSKlineSlice;
-class WTSTickData;
+class QTTickData;
 class WTSOrdQueSlice;
 class WTSOrdDtlSlice;
 class WTSTransSlice;
@@ -26,7 +26,7 @@ class IDataManager {
         return NULL;
     }
 
-    virtual WTSTickData* grab_last_tick(const char* stdCode) { return NULL; }
+    virtual QTTickData* grab_last_tick(const char* stdCode) { return NULL; }
 
     virtual double get_adjusting_factor(const char* stdCode, uint32_t uDate) { return 1.0; }
 

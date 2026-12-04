@@ -17,7 +17,7 @@ NS_WTP_BEGIN
 class QTVariant;
 class ICtaStraCtx;
 class ICtaTickStraCtx;
-class WTSTickData;
+class QTTickData;
 struct WTSBarStruct;
 NS_WTP_END
 
@@ -74,7 +74,7 @@ class CtaStrategy {
     /*
      *	tick数据
      */
-    virtual void on_tick(ICtaStraCtx* ctx, const char* stdCode, WTSTickData* newTick) {}
+    virtual void on_tick(ICtaStraCtx* ctx, const char* stdCode, QTTickData* newTick) {}
 
     /*
      *	K线闭合

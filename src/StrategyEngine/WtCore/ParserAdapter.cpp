@@ -1,14 +1,14 @@
 ﻿
 #include "ParserAdapter.h"
 
+#include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/CpuAffinity.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/WTSContractInfo.hpp"
 #include "Includes/WTSDataDef.hpp"
 #include "Includes/WTSVariant.hpp"
-#include "Common/Base/CodeHelper.hpp"
-#include "Common/Base/CpuAffinity.hpp"
-#include "Common/Base/TimeUtils.hpp"
 
 #include "Common/Tools/WTSLogger.h"
 
@@ -229,7 +229,7 @@ bool ParserAdapter::run() {
 
 // 合理毫秒数时间差
 const int RESONABLE_MILLISECS = 60 * 60 * 1000;
-void ParserAdapter::handleQuote(WTSTickData* quote, uint32_t procFlag) {
+void ParserAdapter::handleQuote(QTTickData* quote, uint32_t procFlag) {
     if (_pin_core >= 0) {
         thread_local bool s_pinned = false;
         if (!s_pinned) {
@@ -286,7 +286,8 @@ void ParserAdapter::handleOrderQueue(WTSOrdQueData* ordQueData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    ordQueData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
+    ordQueData->setCode(
+        CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_order_queue(ordQueData);
 }
@@ -302,7 +303,8 @@ void ParserAdapter::handleOrderDetail(WTSOrdDtlData* ordDtlData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    ordDtlData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
+    ordDtlData->setCode(
+        CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_order_detail(ordDtlData);
 }
@@ -318,7 +320,8 @@ void ParserAdapter::handleTransaction(WTSTransData* transData) {
     if (cInfo == NULL) return;
 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    transData->setCode(CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
+    transData->setCode(
+        CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
     if (_stub) _stub->handle_push_transaction(transData);
 }

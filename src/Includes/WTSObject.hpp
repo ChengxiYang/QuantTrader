@@ -15,6 +15,7 @@
 
 #include "Common/Base/ObjectPool.hpp"
 #include "Common/Base/SpinMutex.hpp"
+
 #include "WTSMarcos.h"
 
 NS_WTP_BEGIN
@@ -47,15 +48,15 @@ class QTObject {
 };
 
 template <typename T>
-class WTSPoolObject : public QTObject {
+class QTPoolObject : public QTObject {
    private:
     typedef ObjectPool<T> MyPool;
     MyPool* _pool;
     SpinMutex* _mutex;
 
    public:
-    WTSPoolObject() : _pool(NULL) {}
-    virtual ~WTSPoolObject() {}
+    QTPoolObject() : _pool(NULL) {}
+    virtual ~QTPoolObject() {}
 
    public:
     static T* allocate() {

@@ -15,7 +15,7 @@
 
 NS_WTP_BEGIN
 struct WTSBarStruct;
-struct WTSTickStruct;
+struct QTTickStruct;
 struct WTSOrdDtlStruct;
 struct WTSOrdQueStruct;
 struct WTSTransStruct;
@@ -44,11 +44,11 @@ static const QtUInt32 LOG_LEVEL_ERROR = 3;
  */
 typedef void(PORTER_FLAG* FuncGetBarsCallback)(CtxHandler cHandle, const char* stdCode, const char* period,
                                                WTSBarStruct* bar, QtUInt32 count, bool isLast);
-typedef void(PORTER_FLAG* FuncGetTicksCallback)(CtxHandler cHandle, const char* stdCode, WTSTickStruct* tick,
+typedef void(PORTER_FLAG* FuncGetTicksCallback)(CtxHandler cHandle, const char* stdCode, QTTickStruct* tick,
                                                 QtUInt32 count, bool isLast);
 typedef void(PORTER_FLAG* FuncStraInitCallback)(CtxHandler cHandle);
 typedef void(PORTER_FLAG* FuncSessionEvtCallback)(CtxHandler cHandle, QtUInt32 curTDate, bool isBegin);
-typedef void(PORTER_FLAG* FuncStraTickCallback)(CtxHandler cHandle, const char* stdCode, WTSTickStruct* tick);
+typedef void(PORTER_FLAG* FuncStraTickCallback)(CtxHandler cHandle, const char* stdCode, QTTickStruct* tick);
 typedef void(PORTER_FLAG* FuncStraCalcCallback)(CtxHandler cHandle, QtUInt32 curDate, QtUInt32 curTime);
 typedef void(PORTER_FLAG* FuncStraBarCallback)(CtxHandler cHandle, const char* stdCode, const char* period,
                                                WTSBarStruct* newBar);

@@ -11,12 +11,12 @@
 #include <queue>
 #include <sstream>
 
-#include "Includes/FasterDefs.h"
-#include "Includes/IUftStraCtx.h"
-#include "Includes/UftStrategyDefs.h"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/fmtlib.h"
+#include "Includes/FasterDefs.h"
+#include "Includes/IUftStraCtx.h"
+#include "Includes/UftStrategyDefs.h"
 
 #include "HisDataReplayer.h"
 
@@ -49,7 +49,7 @@ class UftMocker : public IDataSink, public IUftStraCtx {
    public:
     //////////////////////////////////////////////////////////////////////////
     // IDataSink
-    virtual void handle_tick(const char* stdCode, WTSTickData* curTick, uint32_t pxType) override;
+    virtual void handle_tick(const char* stdCode, QTTickData* curTick, uint32_t pxType) override;
     virtual void handle_order_queue(const char* stdCode, WTSOrdQueData* curOrdQue) override;
     virtual void handle_order_detail(const char* stdCode, WTSOrdDtlData* curOrdDtl) override;
     virtual void handle_transaction(const char* stdCode, WTSTransData* curTrans) override;
@@ -64,14 +64,14 @@ class UftMocker : public IDataSink, public IUftStraCtx {
 
     virtual void handle_replay_done() override;
 
-    virtual void on_tick_updated(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick_updated(const char* stdCode, QTTickData* newTick) override;
     virtual void on_ordque_updated(const char* stdCode, WTSOrdQueData* newOrdQue) override;
     virtual void on_orddtl_updated(const char* stdCode, WTSOrdDtlData* newOrdDtl) override;
     virtual void on_trans_updated(const char* stdCode, WTSTransData* newTrans) override;
 
     //////////////////////////////////////////////////////////////////////////
     // IUftStraCtx
-    virtual void on_tick(const char* stdCode, WTSTickData* newTick) override;
+    virtual void on_tick(const char* stdCode, QTTickData* newTick) override;
 
     virtual void on_order_queue(const char* stdCode, WTSOrdQueData* newOrdQue) override;
 
@@ -149,7 +149,7 @@ class UftMocker : public IDataSink, public IUftStraCtx {
 
     virtual WTSTransSlice* stra_get_transaction(const char* stdCode, uint32_t count) override;
 
-    virtual WTSTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
 
     /*
      *	获取持仓
@@ -207,7 +207,7 @@ class UftMocker : public IDataSink, public IUftStraCtx {
     bool procOrder(uint32_t localid);
 
     void update_position(const char* stdCode, bool isLong, uint32_t offset, double qty, double price = 0.0);
-    void update_dyn_profit(const char* stdCode, WTSTickData* newTick);
+    void update_dyn_profit(const char* stdCode, QTTickData* newTick);
 
     void dump_outputs();
     void log_trade(const char* stdCode, bool isLong, uint32_t offset, uint64_t curTime, double price, double qty,
