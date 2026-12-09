@@ -15,20 +15,20 @@
 #include "Includes/QtMarcos.h"
 #include "Includes/QtObject.hpp"
 
-typedef unsigned long (*FuncCreateMQServer)(const char*, bool);
-typedef void (*FuncDestroyMQServer)(unsigned long);
-typedef void (*FundPublishMessage)(unsigned long, const char*, const char*, unsigned long);
+typedef unsigned long (*FuncBtCreateMQServer)(const char*, bool);
+typedef void (*FuncBtDestroyMQServer)(unsigned long);
+typedef void (*FuncBtPublishMessage)(unsigned long, const char*, const char*, unsigned long);
 
-typedef void (*FuncLogCallback)(unsigned long, const char*, bool);
-typedef void (*FuncRegCallbacks)(FuncLogCallback);
+typedef void (*FuncBtLogCallback)(unsigned long, const char*, bool);
+typedef void (*FuncBtRegCallbacks)(FuncBtLogCallback);
 
 NS_QT_BEGIN
 struct NotifierConfig;
 
-class EventNotifier {
+class BtEventNotifier {
    public:
-    EventNotifier();
-    ~EventNotifier();
+    BtEventNotifier();
+    ~BtEventNotifier();
 
    public:
     bool init(const NotifierConfig& cfg);
@@ -40,10 +40,10 @@ class EventNotifier {
    private:
     std::string m_strURL;
     uint32_t _mq_sid;
-    FuncCreateMQServer _creator;
-    FuncDestroyMQServer _remover;
-    FundPublishMessage _publisher;
-    FuncRegCallbacks _register;
+    FuncBtCreateMQServer _creator;
+    FuncBtDestroyMQServer _remover;
+    FuncBtPublishMessage _publisher;
+    FuncBtRegCallbacks _register;
 };
 
 NS_QT_END

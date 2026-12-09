@@ -7,7 +7,7 @@
 #include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "EventNotifier.h"
+#include "Common/Tools/EventNotifier.h"
 
 USING_NS_QT;
 

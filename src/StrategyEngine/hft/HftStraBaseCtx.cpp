@@ -9,7 +9,7 @@
 #include "Common/Tools/QtLogger.h"
 
 #include "QtHftEngine.h"
-#include "StrategyEngine/QtCore/QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 #include "TradeExecution/TraderAdapter.h"
 
 #include <rapidjson/document.h>

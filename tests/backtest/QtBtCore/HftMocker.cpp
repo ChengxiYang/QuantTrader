@@ -22,7 +22,7 @@
 
 #include "Common/Tools/QtLogger.h"
 
-#include "QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>

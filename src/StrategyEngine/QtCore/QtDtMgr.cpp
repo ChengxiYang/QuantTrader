@@ -18,7 +18,7 @@
 #include "Common/Tools/QtLogger.h"
 
 #include "QtEngine.h"
-#include "QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 
 WTSDataFactory g_dataFact;
 

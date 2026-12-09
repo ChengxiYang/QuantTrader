@@ -13,8 +13,6 @@
 
 #include <atomic>
 #include <exception>
-#include <filesystem>
-#include <unistd.h>
 
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
@@ -28,31 +26,11 @@
 #include "Includes/QtTradeDef.hpp"
 #include "Includes/QtVersion.h"
 
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "ActionPolicyMgr.h"
 #include "ITrdNotifySink.h"
-
-namespace {
-std::string resolve_trader_module_path(const std::string& module_name) {
-    namespace fs = std::filesystem;
-    std::error_code ec;
-    fs::path cwd_path = fs::current_path(ec) / "traders" / module_name;
-    if (!ec && fs::exists(cwd_path, ec)) {
-        return cwd_path.string();
-    }
-
-    char exe_buf[4096] = {0};
-    ssize_t len = ::readlink("/proc/self/exe", exe_buf, sizeof(exe_buf) - 1);
-    if (len > 0) {
-        exe_buf[len] = '\0';
-        fs::path exe_dir = fs::path(exe_buf).parent_path();
-        return (exe_dir / "traders" / module_name).string();
-    }
-
-    return cwd_path.string();
-}
-}  // namespace
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -160,8 +138,9 @@ bool TraderAdapter::init(const char* id, const TraderConfig& params, IBaseDataMg
     std::string module = DLLHelper::wrap_module(params.module.c_str(), "lib");
     ;
 
-    // 优先查找当前工作目录下的 traders/，否则回退到可执行文件同级 traders/
-    std::string dllpath = resolve_trader_module_path(module);
+    // 先看工作目录下是否有交易模块，否则回退到程序安装目录
+    std::string dllpath = WtHelper::getModulePath(module.c_str(), "traders", true);
+    if (!StdFile::exists(dllpath.c_str())) dllpath = WtHelper::getModulePath(module.c_str(), "traders", false);
     DllHandle hInst = DLLHelper::load_library(dllpath.c_str());
     if (hInst == NULL) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Loading trading module {} failed", _id.c_str(),
@@ -224,7 +203,7 @@ void TraderAdapter::initSaveData() {
     folder += _name;
     folder += "//";*/
     std::stringstream ss;
-    ss << _base_dir << "traders/" << _id << "//";
+    ss << WtHelper::getBaseDir() << "traders/" << _id << "//";
     std::string folder = ss.str();
     BoostFile::create_directories(folder.c_str());
 
@@ -603,10 +582,9 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
     WTSSessionInfo* sInfo = commInfo->getSessionInfo();
 
-    uint32_t curTime = _time_provider ? _time_provider() : 0;
-    if (!sInfo->isInTradingTime(curTime, true)) {
+    if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Buying {} of quantity {}, {:04d} not in trading time",
-                           _id.c_str(), stdCode, qty, curTime);
+                           _id.c_str(), stdCode, qty, WtHelper::getTime());
         return ret;
     }
 
@@ -870,11 +848,10 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     WTSCommodityInfo* commInfo = cInfo->getCommInfo();
     WTSSessionInfo* sInfo = commInfo->getSessionInfo();
 
-    uint32_t curTime = _time_provider ? _time_provider() : 0;
-    if (!sInfo->isInTradingTime(curTime, true)) {
+    if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
                            "[{}] Selling {} of quantity {}, {:04d} not in trading time", _id.c_str(), stdCode, qty,
-                           curTime);
+                           WtHelper::getTime());
         return ret;
     }
 

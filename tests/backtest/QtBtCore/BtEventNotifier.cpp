@@ -7,7 +7,7 @@
  *
  * \brief
  */
-#include "EventNotifier.h"
+#include "BtEventNotifier.h"
 
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
@@ -15,7 +15,7 @@
 
 #include "Common/Tools/QtLogger.h"
 
-#include "QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -25,13 +25,13 @@ USING_NS_QT;
 
 void on_mq_log(unsigned long id, const char* message, bool bServer) {}
 
-EventNotifier::EventNotifier() : _mq_sid(0) {}
+BtEventNotifier::BtEventNotifier() : _mq_sid(0) {}
 
-EventNotifier::~EventNotifier() {
+BtEventNotifier::~BtEventNotifier() {
     if (_remover && _mq_sid != 0) _remover(_mq_sid);
 }
 
-bool EventNotifier::init(const NotifierConfig& cfg) {
+bool BtEventNotifier::init(const NotifierConfig& cfg) {
     if (!cfg.active) return false;
 
     m_strURL = cfg.url;
@@ -47,16 +47,16 @@ bool EventNotifier::init(const NotifierConfig& cfg) {
         return false;
     }
 
-    _creator = (FuncCreateMQServer)DLLHelper::get_symbol(dllInst, "create_server");
+    _creator = (FuncBtCreateMQServer)DLLHelper::get_symbol(dllInst, "create_server");
     if (_creator == NULL) {
         DLLHelper::free_library(dllInst);
         WTSLogger::error("MQ module {} is not compatible", dllpath.c_str());
         return false;
     }
 
-    _remover = (FuncDestroyMQServer)DLLHelper::get_symbol(dllInst, "destroy_server");
-    _publisher = (FundPublishMessage)DLLHelper::get_symbol(dllInst, "publish_message");
-    _register = (FuncRegCallbacks)DLLHelper::get_symbol(dllInst, "regiter_callbacks");
+    _remover = (FuncBtDestroyMQServer)DLLHelper::get_symbol(dllInst, "destroy_server");
+    _publisher = (FuncBtPublishMessage)DLLHelper::get_symbol(dllInst, "publish_message");
+    _register = (FuncBtRegCallbacks)DLLHelper::get_symbol(dllInst, "regiter_callbacks");
 
     // 注册回调函数
     _register(on_mq_log);
@@ -69,15 +69,15 @@ bool EventNotifier::init(const NotifierConfig& cfg) {
     return true;
 }
 
-void EventNotifier::notifyEvent(const char* evtType) {
+void BtEventNotifier::notifyEvent(const char* evtType) {
     if (_publisher) _publisher(_mq_sid, "BT_EVENT", evtType, (unsigned long)strlen(evtType));
 }
 
-void EventNotifier::notifyData(const char* topic, void* data, uint32_t dataLen) {
+void BtEventNotifier::notifyData(const char* topic, void* data, uint32_t dataLen) {
     if (_publisher) _publisher(_mq_sid, topic, (const char*)data, dataLen);
 }
 
-void EventNotifier::notifyFund(const char* topic, uint32_t uDate, double total_profit, double dynprofit,
+void BtEventNotifier::notifyFund(const char* topic, uint32_t uDate, double total_profit, double dynprofit,
                                double dynbalance, double total_fee) {
     std::string output;
     {

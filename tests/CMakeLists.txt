@@ -86,7 +86,6 @@ if(BUILD_TESTING)
 
 	add_executable(EventNotifierTest unit/EventNotifierTest.cpp)
 	target_link_libraries(EventNotifierTest PRIVATE
-		QtCore
 		QtTools
 		QtUtils
 		QtTestMsgQue

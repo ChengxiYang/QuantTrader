@@ -1,45 +1,22 @@
 ﻿
 #include "ParserAdapter.h"
 
-#include <filesystem>
-#include <unistd.h>
-
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/CpuAffinity.hpp"
-#include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
+#include "Common/Base/StdUtils.hpp"
+#include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
 
-#include "Common/Tools/QtLogger.h"
 
 USING_NS_QT;
-
-namespace {
-std::string resolve_parser_module_path(const std::string& module_name) {
-    namespace fs = std::filesystem;
-    std::error_code ec;
-    fs::path cwd_path = fs::current_path(ec) / "parsers" / module_name;
-    if (!ec && fs::exists(cwd_path, ec)) {
-        return cwd_path.string();
-    }
-
-    char exe_buf[4096] = {0};
-    ssize_t len = ::readlink("/proc/self/exe", exe_buf, sizeof(exe_buf) - 1);
-    if (len > 0) {
-        exe_buf[len] = '\0';
-        fs::path exe_dir = fs::path(exe_buf).parent_path();
-        return (exe_dir / "parsers" / module_name).string();
-    }
-
-    return cwd_path.string();
-}
-}  // namespace
 
 //////////////////////////////////////////////////////////////////////////
 // ParserAdapter
@@ -104,8 +81,9 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
 
         std::string module = DLLHelper::wrap_module(cfg.module.c_str(), "lib");
 
-        // 优先查找当前工作目录下的 parsers/，否则回退到可执行文件同级 parsers/
-        std::string dllpath = resolve_parser_module_path(module);
+        // 先看工作目录下是否有行情模块，否则回退到程序安装目录
+        std::string dllpath = WtHelper::getModulePath(module.c_str(), "parsers", true);
+        if (!StdFile::exists(dllpath.c_str())) dllpath = WtHelper::getModulePath(module.c_str(), "parsers", false);
 
         DllHandle hInst = DLLHelper::load_library(dllpath.c_str());
         if (hInst == NULL) {

@@ -11,7 +11,7 @@
 
 #include "QtHftTicker.h"
 #include "StrategyEngine/QtCore/QtDtMgr.h"
-#include "StrategyEngine/QtCore/QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 #include "TradeExecution/TraderAdapter.h"
 
 #include <rapidjson/document.h>

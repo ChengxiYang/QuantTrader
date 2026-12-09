@@ -26,8 +26,8 @@
 #include "Common/Tools/QtDataFactory.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "EventNotifier.h"
-#include "QtHelper.h"
+#include "BtEventNotifier.h"
+#include "Common/Tools/QtHelper.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -135,7 +135,7 @@ HisDataReplayer::HisDataReplayer()
 
 HisDataReplayer::~HisDataReplayer() {}
 
-bool HisDataReplayer::init(const ReplayerConfig& cfg, EventNotifier* notifier /* = NULL */,
+bool HisDataReplayer::init(const ReplayerConfig& cfg, BtEventNotifier* notifier /* = NULL */,
                            IBtDataLoader* dataLoader /* = NULL */) {
     _notifier = notifier;
     _bt_loader = dataLoader;

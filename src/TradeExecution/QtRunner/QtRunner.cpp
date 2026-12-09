@@ -9,7 +9,7 @@
 #include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "../../StrategyEngine/QtCore/QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
 
 const char* getBinDir() {
@@ -191,8 +191,6 @@ bool QtRunner::initTraders() {
         const char* id = cfgItem.id.c_str();
 
         TraderAdapterPtr adapter(new TraderAdapter(&_notifier));
-        adapter->setBaseDir(WtHelper::getBaseDir());
-        adapter->setTimeProvider(&WtHelper::getTime);
         adapter->init(id, cfgItem, &_bd_mgr, &_act_policy);
 
         _traders.addAdapter(id, adapter);

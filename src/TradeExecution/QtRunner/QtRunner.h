@@ -9,7 +9,7 @@
 #include "Common/Tools/QtHotMgr.h"
 
 #include "TradeExecution/ActionPolicyMgr.h"
-#include "../../StrategyEngine/QtCore/EventNotifier.h"
+#include "Common/Tools/EventNotifier.h"
 #include "MarketData/ParserAdapter.h"
 #include "../../StrategyEngine/QtCore/QtDtMgr.h"
 #include "TradeExecution/TraderAdapter.h"

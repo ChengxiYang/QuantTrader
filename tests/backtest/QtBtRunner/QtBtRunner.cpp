@@ -13,7 +13,7 @@
 
 #include "../QtBtCore/HftMocker.h"
 #include "../QtBtCore/HisDataReplayer.h"
-#include "../QtBtCore/QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 
 int main(int argc, char* argv[]) {
     cppcli::Option opt(argc, argv);
@@ -50,6 +50,8 @@ int main(int argc, char* argv[]) {
         WTSLogger::info("Loading configuration file {} failed", filename);
         return -1;
     }
+
+    WtHelper::setOutputDir("./outputs_bt/");
 
     HisDataReplayer replayer;
     replayer.init(cfg.replayer);

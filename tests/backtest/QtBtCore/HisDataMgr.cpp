@@ -6,7 +6,7 @@
 #include "Common/Tools/QtLogger.h"
 
 #include "QtBtDtReader.h"
-#include "QtHelper.h"
+#include "Common/Tools/QtHelper.h"
 
 HisDataMgr::~HisDataMgr() {
     if (_own_reader && _reader != NULL) {

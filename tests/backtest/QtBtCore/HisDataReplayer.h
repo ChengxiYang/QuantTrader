@@ -36,7 +36,7 @@ class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
 
-class EventNotifier;
+class BtEventNotifier;
 NS_QT_END
 
 USING_NS_QT;
@@ -365,7 +365,7 @@ class HisDataReplayer {
     void check_cache_days();
 
    public:
-    bool init(const ReplayerConfig& cfg, EventNotifier* notifier = NULL, IBtDataLoader* dataLoader = NULL);
+    bool init(const ReplayerConfig& cfg, BtEventNotifier* notifier = NULL, IBtDataLoader* dataLoader = NULL);
 
     bool prepare();
 
@@ -543,7 +543,7 @@ class HisDataReplayer {
 
     const AdjFactorList& getAdjFactors(const char* code, const char* exchg, const char* pid);
 
-    EventNotifier* _notifier;
+    BtEventNotifier* _notifier;
 
     HisDataMgr _his_dt_mgr;
 };

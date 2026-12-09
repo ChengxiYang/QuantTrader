@@ -26,6 +26,7 @@ uint32_t WtHelper::_cur_secs = 0;
 uint32_t WtHelper::_cur_tdate = 0;
 std::string WtHelper::_inst_dir;
 std::string WtHelper::_gen_dir = "./generated/";
+std::string WtHelper::_out_dir;
 
 
 std::string WtHelper::getCWD()
@@ -83,8 +84,20 @@ const char* WtHelper::getPortifolioDir()
 	return folder.c_str();
 }
 
+void WtHelper::setOutputDir(const char* out_dir)
+{
+	_out_dir = StrUtil::standardisePath(std::string(out_dir));
+}
+
 const char* WtHelper::getOutputDir()
 {
+	if (!_out_dir.empty())
+	{
+		if (!StdFile::exists(_out_dir.c_str()))
+			std::filesystem::create_directories(_out_dir);
+		return _out_dir.c_str();
+	}
+
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "outputs/";
 	if (!StdFile::exists(folder.c_str()))
 		std::filesystem::create_directories(folder);

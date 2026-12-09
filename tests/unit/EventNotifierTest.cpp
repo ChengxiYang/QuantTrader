@@ -1,5 +1,5 @@
 
-#include "StrategyEngine/QtCore/EventNotifier.h"
+#include "Common/Tools/EventNotifier.h"
 
 #include <iostream>
 #include <string>
