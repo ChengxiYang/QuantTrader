@@ -19,11 +19,6 @@ env:
   product:
     session: "ALLDAY"
 
-data:
-  store:
-    module: "QtDataStorage"
-    path: "./storage/"
-
 bspolicy: "./bspolicy.json"
 
 # 行情通道配置（同时订阅中金所股指期货与上交所宽基 ETF）

@@ -16,7 +16,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IHftStraCtx.h"
 
-#include "StrategyEngine/QtCore/ITrdNotifySink.h"
+#include "TradeExecution/ITrdNotifySink.h"
 
 NS_QT_BEGIN
 

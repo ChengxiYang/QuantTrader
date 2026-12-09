@@ -17,11 +17,6 @@ env:
   product:
     session: "ALLDAY"
 
-data:
-  store:
-    module: "QtDataStorage"
-    path: "./storage/"
-
 bspolicy: "./bspolicy.json"
 
 parsers:

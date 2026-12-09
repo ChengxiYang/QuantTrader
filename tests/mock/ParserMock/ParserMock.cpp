@@ -22,7 +22,7 @@
 #include "Includes/QtDataDef.hpp"
 #include "Includes/QtConfig.hpp"
 
-#include "MarketData/QtDataStorage/DataDefine.h"
+#include "Includes/DataDefine.h"
 
 template <typename... Args>
 inline void write_parser_log(IParserSpi* sink, QTLogLevel ll, const char* format, const Args&... args) {

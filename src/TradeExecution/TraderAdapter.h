@@ -5,6 +5,7 @@
 #include "Common/Base/StdUtils.hpp"
 #include "Includes/ExecuteDefs.h"
 #include "Includes/FasterDefs.h"
+#include "Includes/IEventNotifier.h"
 #include "Includes/ITraderApi.h"
 #include "Includes/QtConfig.hpp"
 
@@ -12,7 +13,6 @@ NS_QT_BEGIN
 class ActionPolicyMgr;
 class WTSContractInfo;
 class WTSCommodityInfo;
-class EventNotifier;
 
 class ITrdNotifySink;
 
@@ -20,8 +20,13 @@ typedef std::function<void(const char*, bool, double, double, double, double)> F
 
 class TraderAdapter : public ITraderSpi {
    public:
-    TraderAdapter(EventNotifier* caster = NULL);
+    typedef uint32_t (*FuncTimeProvider)();
+
+    TraderAdapter(IEventNotifier* caster = NULL);
     ~TraderAdapter();
+
+    inline void setBaseDir(const std::string& dir) { _base_dir = dir; }
+    inline void setTimeProvider(FuncTimeProvider fn) { _time_provider = fn; }
 
     typedef enum tagAdapterState {
         AS_NOTLOGIN,        // 未登录
@@ -197,7 +202,7 @@ class TraderAdapter : public ITraderSpi {
     FuncDeleteTrader _remover;
     AdapterState _state;
 
-    EventNotifier* _notifier;
+    IEventNotifier* _notifier;
 
     wt_hashset<ITrdNotifySink*> _sinks;
 
@@ -241,6 +246,8 @@ class TraderAdapter : public ITraderSpi {
     BoostFilePtr _trades_log;   // 交易数据日志
     BoostFilePtr _orders_log;   // 订单数据日志
     std::string _rt_data_file;  // 实时数据文件
+    std::string _base_dir = "./";
+    FuncTimeProvider _time_provider = NULL;
 };
 
 typedef std::shared_ptr<TraderAdapter> TraderAdapterPtr;

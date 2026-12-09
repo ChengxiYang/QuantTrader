@@ -13,8 +13,8 @@ USING_NS_QT;
 
 class HisDataMgr : public IBtDtReaderSink {
    public:
-    HisDataMgr() : _reader(NULL) {}
-    ~HisDataMgr() {}
+    HisDataMgr() : _reader(NULL), _own_reader(false) {}
+    ~HisDataMgr();
 
    public:
     virtual void reader_log(QTLogLevel ll, const char* message) override;
@@ -34,4 +34,5 @@ class HisDataMgr : public IBtDtReaderSink {
 
    private:
     IBtDtReader* _reader;
+    bool _own_reader;
 };

@@ -7,7 +7,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IBtDtReader.h"
 
-#include "DataDefine.h"
+#include "Includes/DataDefine.h"
 
 NS_QT_BEGIN
 struct DataStoreConfig;

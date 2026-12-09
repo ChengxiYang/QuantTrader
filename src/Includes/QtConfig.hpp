@@ -12,7 +12,7 @@
 NS_QT_BEGIN
 
 // ============================================================================
-// 1. 数据存储与读取配置 (IDataReader / IBtDtReader / IRdmDtReader)
+// 1. 数据存储与读取配置 (IDataReader / IBtDtReader)
 // ============================================================================
 struct DataStoreConfig {
     std::string module;

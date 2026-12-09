@@ -1,18 +1,14 @@
-# MarketData modules: QtDataStorage (read-only)
+# MarketData modules: QtMarketData (real-time quote parser adapter)
 
-# --- QtDataStorage ---
-file(GLOB WTDATASTORAGE_SRCS CONFIGURE_DEPENDS QtDataStorage/*.cpp)
-file(GLOB WTDATASTORAGE_HDRS CONFIGURE_DEPENDS QtDataStorage/*.h)
-
-add_library(QtDataStorage SHARED ${WTDATASTORAGE_SRCS} ${WTDATASTORAGE_HDRS})
-target_link_libraries(QtDataStorage PRIVATE
-	QtUtils
-	dl
-	pthread
+# --- QtMarketData ---
+add_library(QtMarketData STATIC
+	ParserAdapter.cpp
+	ParserAdapter.h
 )
-set_target_properties(QtDataStorage PROPERTIES
-	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
-	CXX_VISIBILITY_PRESET hidden
-	VISIBILITY_INLINES_HIDDEN 1
-	LINK_FLAGS_RELEASE -s
+target_link_libraries(QtMarketData PUBLIC
+	QtTools
+	QtUtils
+)
+set_target_properties(QtMarketData PROPERTIES
+	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )

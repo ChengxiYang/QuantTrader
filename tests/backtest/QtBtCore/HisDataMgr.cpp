@@ -5,32 +5,43 @@
 
 #include "Common/Tools/QtLogger.h"
 
+#include "QtBtDtReader.h"
 #include "QtHelper.h"
+
+HisDataMgr::~HisDataMgr() {
+    if (_own_reader && _reader != NULL) {
+        delete _reader;
+        _reader = NULL;
+    }
+}
 
 void HisDataMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
 
 bool HisDataMgr::init(const DataStoreConfig& cfg) {
-    std::string module = cfg.module;
-    if (module.empty())
-        module = WtHelper::getInstDir() + DLLHelper::wrap_module("QtDataStorage");
-    else
-        module = WtHelper::getInstDir() + DLLHelper::wrap_module(module.c_str());
-
-    DllHandle libParser = DLLHelper::load_library(module.c_str());
-    if (libParser) {
-        FuncCreateBtDtReader pFuncCreator = (FuncCreateBtDtReader)DLLHelper::get_symbol(libParser, "createBtDtReader");
-        if (pFuncCreator == NULL) {
-            WTSLogger::error("Initializing of backtest data reader failed: function createBtDtReader not found...");
-        }
-
-        if (pFuncCreator) {
-            _reader = pFuncCreator();
-        }
-
-        WTSLogger::debug("Back data storage module {} loaded", module);
+    if (cfg.module.empty() || cfg.module == "QtDataStorage") {
+        _reader = new WtBtDtReader();
+        _own_reader = true;
+        WTSLogger::debug("Using built-in WtBtDtReader for backtest data storage");
     } else {
-        WTSLogger::error("Loading module back data storage module {} failed", module);
+        std::string module = WtHelper::getInstDir() + DLLHelper::wrap_module(cfg.module.c_str());
+        DllHandle libParser = DLLHelper::load_library(module.c_str());
+        if (libParser) {
+            FuncCreateBtDtReader pFuncCreator =
+                (FuncCreateBtDtReader)DLLHelper::get_symbol(libParser, "createBtDtReader");
+            if (pFuncCreator == NULL) {
+                WTSLogger::error(
+                    "Initializing of backtest data reader failed: function createBtDtReader not found...");
+            } else {
+                _reader = pFuncCreator();
+            }
+
+            WTSLogger::debug("Back data storage module {} loaded", module);
+        } else {
+            WTSLogger::error("Loading back data storage module {} failed", module);
+        }
     }
+
+    if (_reader == NULL) return false;
 
     _reader->init(cfg, this);
 

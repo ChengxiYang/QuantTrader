@@ -10,7 +10,7 @@
 
 #include "QtHftEngine.h"
 #include "StrategyEngine/QtCore/QtHelper.h"
-#include "StrategyEngine/QtCore/TraderAdapter.h"
+#include "TradeExecution/TraderAdapter.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>

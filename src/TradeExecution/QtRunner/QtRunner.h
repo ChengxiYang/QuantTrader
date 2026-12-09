@@ -8,11 +8,11 @@
 #include "Common/Tools/QtBaseDataMgr.h"
 #include "Common/Tools/QtHotMgr.h"
 
-#include "../../StrategyEngine/QtCore/ActionPolicyMgr.h"
+#include "TradeExecution/ActionPolicyMgr.h"
 #include "../../StrategyEngine/QtCore/EventNotifier.h"
-#include "../../StrategyEngine/QtCore/ParserAdapter.h"
+#include "MarketData/ParserAdapter.h"
 #include "../../StrategyEngine/QtCore/QtDtMgr.h"
-#include "../../StrategyEngine/QtCore/TraderAdapter.h"
+#include "TradeExecution/TraderAdapter.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/QtHftEngine.h"
 

@@ -19,7 +19,7 @@
 #include "Common/Tools/QtHotMgr.h"
 
 #include "HisDataMgr.h"
-#include "MarketData/QtDataStorage/DataDefine.h"
+#include "Includes/DataDefine.h"
 
 NS_QT_BEGIN
 class QTTickData;

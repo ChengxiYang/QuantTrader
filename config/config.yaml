@@ -16,11 +16,6 @@ env:
     # 实盘或模拟盘中时段测试时可切换为 STK_SHSZ 或 CFFEX 交易时段
     session: "ALLDAY"
 
-data:
-  store:
-    module: "QtDataStorage"
-    path: "./storage/"
-
 bspolicy: "./bspolicy.json"
 
 # 行情通道配置

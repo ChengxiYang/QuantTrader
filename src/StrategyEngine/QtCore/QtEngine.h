@@ -11,7 +11,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/RiskMonDefs.h"
 
-#include "ParserAdapter.h"
+#include "MarketData/ParserAdapter.h"
 #include "QtFilterMgr.h"
 
 NS_QT_BEGIN

@@ -11,6 +11,10 @@ file(GLOB WTCORE_HDRS CONFIGURE_DEPENDS
 )
 
 add_library(QtCore STATIC ${WTCORE_SRCS} ${WTCORE_HDRS})
+target_link_libraries(QtCore PUBLIC
+	QtMarketData
+	QtTradeExecution
+)
 set_target_properties(QtCore PROPERTIES
 	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )

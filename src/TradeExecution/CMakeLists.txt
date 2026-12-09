@@ -1,4 +1,20 @@
-# TradeExecution modules: TraderXTP, QtRunner
+# TradeExecution modules: QtTradeExecution, TraderXTP, QtRunner
+
+# --- QtTradeExecution (TraderAdapter + ActionPolicyMgr + ITrdNotifySink) ---
+add_library(QtTradeExecution STATIC
+	TraderAdapter.cpp
+	TraderAdapter.h
+	ActionPolicyMgr.cpp
+	ActionPolicyMgr.h
+	ITrdNotifySink.h
+)
+target_link_libraries(QtTradeExecution PUBLIC
+	QtTools
+	QtUtils
+)
+set_target_properties(QtTradeExecution PROPERTIES
+	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
+)
 
 # --- TraderXTP (optional live XTP adapter) ---
 if(WT_BUILD_XTP)
@@ -39,7 +55,7 @@ target_link_libraries(QtRunner PRIVATE
 	dl
 	pthread
 )
-add_dependencies(QtRunner QtDataStorage QtArbiStraFact QtHftStraFact)
+add_dependencies(QtRunner QtArbiStraFact QtHftStraFact)
 set_target_properties(QtRunner PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${QTRUNNER_OUT_DIR}"
 	LINK_FLAGS_RELEASE -s
@@ -51,7 +67,6 @@ file(MAKE_DIRECTORY
 	"${QTRUNNER_OUT_DIR}/hft/"
 )
 add_custom_command(TARGET QtRunner POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtDataStorage>" "${QTRUNNER_OUT_DIR}/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtArbiStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtHftStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
 	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/config" "${QTRUNNER_OUT_DIR}"

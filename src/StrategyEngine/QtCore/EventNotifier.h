@@ -11,6 +11,7 @@
 
 #include "Common/Base/AsyncWorker.hpp"
 #include "Common/Base/StdUtils.hpp"
+#include "Includes/IEventNotifier.h"
 #include "Includes/QtMarcos.h"
 #include "Includes/QtObject.hpp"
 
@@ -26,7 +27,7 @@ class WTSTradeInfo;
 class WTSOrderInfo;
 struct NotifierConfig;
 
-class EventNotifier {
+class EventNotifier : public IEventNotifier {
    public:
     EventNotifier();
     ~EventNotifier();
@@ -40,9 +41,9 @@ class EventNotifier {
    public:
     bool init(const NotifierConfig& cfg);
 
-    void notify(const char* trader, uint32_t localid, const char* stdCode, WTSTradeInfo* trdInfo);
-    void notify(const char* trader, uint32_t localid, const char* stdCode, WTSOrderInfo* ordInfo);
-    void notify(const char* trader, const char* message);
+    void notify(const char* trader, uint32_t localid, const char* stdCode, WTSTradeInfo* trdInfo) override;
+    void notify(const char* trader, uint32_t localid, const char* stdCode, WTSOrderInfo* ordInfo) override;
+    void notify(const char* trader, const char* message) override;
 
     void notify_log(const char* tag, const char* message);
 

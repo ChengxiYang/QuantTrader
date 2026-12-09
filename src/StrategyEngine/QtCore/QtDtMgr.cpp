@@ -40,11 +40,12 @@ WtDtMgr::~WtDtMgr() {
 }
 
 bool WtDtMgr::initStore(const DataStoreConfig& cfg) {
-    std::string module = cfg.module;
-    if (module.empty())
-        module = WtHelper::getInstDir() + DLLHelper::wrap_module("QtDataStorage");
-    else
-        module = WtHelper::getInstDir() + DLLHelper::wrap_module(module.c_str());
+    if (cfg.module.empty()) {
+        WTSLogger::info("No external data store module configured; running in in-memory mode");
+        return true;
+    }
+
+    std::string module = WtHelper::getInstDir() + DLLHelper::wrap_module(cfg.module.c_str());
 
     DllHandle hInst = DLLHelper::load_library(module.c_str());
     if (hInst == NULL) {
