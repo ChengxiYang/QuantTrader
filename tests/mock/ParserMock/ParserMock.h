@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "Includes/IParserApi.h"
-#include "Includes/WTSStruct.h"
+#include "Includes/QtStruct.h"
 
 USING_NS_WTP;
 

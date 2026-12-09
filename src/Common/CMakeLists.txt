@@ -1,28 +1,28 @@
-# Common libraries: WTSUtils (SysUtils + ThirdParty) and WTSTools (Tools)
+# Common libraries: QtUtils (SysUtils + ThirdParty) and QtTools (Tools)
 
-# --- WTSUtils ---
-file(GLOB WTSUTILS_SRCS CONFIGURE_DEPENDS
+# --- QtUtils ---
+file(GLOB QTUTILS_SRCS CONFIGURE_DEPENDS
 	SysUtils/*.cpp
 	SysUtils/StackTracer/StackTracer.cpp
 	ThirdParty/zstdlib/*.c
 	ThirdParty/yamlcpp/*.cpp
 )
-file(GLOB WTSUTILS_HDRS CONFIGURE_DEPENDS
+file(GLOB QTUTILS_HDRS CONFIGURE_DEPENDS
 	SysUtils/*.h
 	ThirdParty/zstdlib/*.h
 )
 
-add_library(WTSUtils STATIC ${WTSUTILS_SRCS} ${WTSUTILS_HDRS})
-target_include_directories(WTSUtils PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/yamlcpp")
-set_target_properties(WTSUtils PROPERTIES
+add_library(QtUtils STATIC ${QTUTILS_SRCS} ${QTUTILS_HDRS})
+target_include_directories(QtUtils PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/yamlcpp")
+set_target_properties(QtUtils PROPERTIES
 	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )
 
-# --- WTSTools ---
-file(GLOB WTSTOOLS_SRCS CONFIGURE_DEPENDS Tools/*.cpp)
-file(GLOB WTSTOOLS_HDRS CONFIGURE_DEPENDS Tools/*.h)
+# --- QtTools ---
+file(GLOB QTTOOLS_SRCS CONFIGURE_DEPENDS Tools/*.cpp)
+file(GLOB QTTOOLS_HDRS CONFIGURE_DEPENDS Tools/*.h)
 
-add_library(WTSTools STATIC ${WTSTOOLS_SRCS} ${WTSTOOLS_HDRS})
-set_target_properties(WTSTools PROPERTIES
+add_library(QtTools STATIC ${QTTOOLS_SRCS} ${QTTOOLS_HDRS})
+set_target_properties(QtTools PROPERTIES
 	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )

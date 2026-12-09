@@ -5,7 +5,7 @@
 #endif
 // ycx 去掉原来老版spdlog的日志文件库路径，改为新版路径
 // #include <spdlog/fmt/bundled/format.h>
-#include "Includes/WTSTypes.h"
+#include "Includes/QtTypes.h"
 
 #include <spdlog/fmt/fmt.h>
 

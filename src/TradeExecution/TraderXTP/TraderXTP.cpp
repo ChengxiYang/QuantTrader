@@ -13,11 +13,11 @@
 
 #include "Common/Base/ModuleHelper.hpp"
 #include "Includes/IBaseDataMgr.h"
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSError.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSTradeDef.hpp"
-#include "Includes/WTSVariant.hpp"
+#include "Includes/QtContractInfo.hpp"
+#include "Includes/QtError.hpp"
+#include "Includes/QtSessionInfo.hpp"
+#include "Includes/QtTradeDef.hpp"
+#include "Includes/QtVariant.hpp"
 
 // By Wesley @ 2022.01.05
 #include "Common/Base/fmtlib.h"

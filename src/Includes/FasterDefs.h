@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include <string.h>
 #include <string>
-#include "WTSMarcos.h"
+#include "QtMarcos.h"
 #include "Common/ThirdParty/tsl/robin_map.h"
 #include "Common/ThirdParty/tsl/robin_set.h"
 

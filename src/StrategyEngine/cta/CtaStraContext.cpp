@@ -12,9 +12,9 @@
 #include <exception>
 
 #include "Includes/CtaStrategyDefs.h"
-#include "Includes/WTSContractInfo.hpp"
+#include "Includes/QtContractInfo.hpp"
 
-#include "WtCtaEngine.h"
+#include "QtCtaEngine.h"
 
 CtaStraContext::CtaStraContext(WtCtaEngine* engine, const char* name, int32_t slippage)
     : CtaStraBaseCtx(engine, name, slippage) {}

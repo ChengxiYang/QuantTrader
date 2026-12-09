@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "WTSMarcos.h"
-#include "WTSTypes.h"
+#include "QtMarcos.h"
+#include "QtTypes.h"
 
 NS_WTP_BEGIN
 class ILogHandler {

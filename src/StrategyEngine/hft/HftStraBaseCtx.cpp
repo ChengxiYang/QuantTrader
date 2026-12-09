@@ -3,14 +3,14 @@
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
-#include "Includes/WTSContractInfo.hpp"
+#include "Includes/QtContractInfo.hpp"
 
-#include "Common/Tools/WTSHotMgr.h"
-#include "Common/Tools/WTSLogger.h"
+#include "Common/Tools/QtHotMgr.h"
+#include "Common/Tools/QtLogger.h"
 
-#include "StrategyEngine/WtCore/TraderAdapter.h"
-#include "StrategyEngine/WtCore/WtHelper.h"
-#include "WtHftEngine.h"
+#include "StrategyEngine/QtCore/TraderAdapter.h"
+#include "StrategyEngine/QtCore/QtHelper.h"
+#include "QtHftEngine.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>

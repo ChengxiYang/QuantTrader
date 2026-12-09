@@ -14,7 +14,7 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/StdUtils.hpp"
 
-#include "Common/Tools/WTSLogger.h"
+#include "Common/Tools/QtLogger.h"
 
 
 HftStrategyMgr::HftStrategyMgr()

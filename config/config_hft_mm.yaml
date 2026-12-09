@@ -21,7 +21,7 @@ env:
 
 data:
   store:
-    module: "WtDataStorage"
+    module: "QtDataStorage"
     path: "./storage/"
 
 bspolicy: "./bspolicy.json"
@@ -57,7 +57,7 @@ strategies:
   hft:
     - active: true
       id: "hft_mm_t2612"
-      name: "WtHftStraFact.ObiMarketMaker"
+      name: "QtHftStraFact.ObiMarketMaker"
       trader: "trader_mm_mock"
       agent: true
       slippage: 0

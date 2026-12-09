@@ -15,7 +15,7 @@
 #include "Common/Base/fmtlib.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/ICtaStraCtx.h"
-#include "Includes/WTSDataDef.hpp"
+#include "Includes/QtDataDef.hpp"
 
 class CtaStrategy;
 

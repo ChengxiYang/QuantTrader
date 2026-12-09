@@ -11,7 +11,7 @@
 #include <boost/xpressive/xpressive_dynamic.hpp>
 
 #include "Includes/IHotMgr.h"
-#include "Includes/WTSTypes.h"
+#include "Includes/QtTypes.h"
 
 #include "StrUtil.hpp"
 #include "fmtlib.h"

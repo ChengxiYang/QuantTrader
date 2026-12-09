@@ -5,20 +5,20 @@
 
 #include "Includes/ILogHandler.h"
 
-#include "Common/Tools/WTSBaseDataMgr.h"
-#include "Common/Tools/WTSHotMgr.h"
+#include "Common/Tools/QtBaseDataMgr.h"
+#include "Common/Tools/QtHotMgr.h"
 
-#include "../../StrategyEngine/WtCore/ActionPolicyMgr.h"
-#include "../../StrategyEngine/WtCore/EventNotifier.h"
-#include "../../StrategyEngine/WtCore/ParserAdapter.h"
-#include "../../StrategyEngine/WtCore/TraderAdapter.h"
-#include "../../StrategyEngine/WtCore/WtDistExecuter.h"
-#include "../../StrategyEngine/WtCore/WtDtMgr.h"
-#include "../../StrategyEngine/WtCore/WtLocalExecuter.h"
+#include "../../StrategyEngine/QtCore/ActionPolicyMgr.h"
+#include "../../StrategyEngine/QtCore/EventNotifier.h"
+#include "../../StrategyEngine/QtCore/ParserAdapter.h"
+#include "../../StrategyEngine/QtCore/TraderAdapter.h"
+#include "../../StrategyEngine/QtCore/QtDistExecuter.h"
+#include "../../StrategyEngine/QtCore/QtDtMgr.h"
+#include "../../StrategyEngine/QtCore/QtLocalExecuter.h"
 #include "../../StrategyEngine/cta/CtaStrategyMgr.h"
-#include "../../StrategyEngine/cta/WtCtaEngine.h"
+#include "../../StrategyEngine/cta/QtCtaEngine.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
-#include "../../StrategyEngine/hft/WtHftEngine.h"
+#include "../../StrategyEngine/hft/QtHftEngine.h"
 
 NS_WTP_BEGIN
 class QTVariant;

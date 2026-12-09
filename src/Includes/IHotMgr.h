@@ -8,7 +8,7 @@
  * \brief 主力合约管理器接口定义
  */
 #pragma once
-#include "WTSMarcos.h"
+#include "QtMarcos.h"
 #include <vector>
 #include <string>
 #include <stdint.h>

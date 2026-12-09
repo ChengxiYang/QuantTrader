@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "../Includes/WTSTypes.h"
+#include "../Includes/QtTypes.h"
 
 NS_WTP_BEGIN
 class WTSTickSlice;

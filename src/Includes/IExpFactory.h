@@ -8,7 +8,7 @@
  * \brief 指标工接口定义
  */
 #pragma once
-#include "WTSMarcos.h"
+#include "QtMarcos.h"
 
 NS_WTP_BEGIN
 class WTSKlineData;

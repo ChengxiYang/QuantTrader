@@ -21,7 +21,7 @@ env:
 
 data:
   store:
-    module: "WtDataStorage"
+    module: "QtDataStorage"
     path: "./storage/"
 
 bspolicy: "./bspolicy.json"
@@ -61,12 +61,12 @@ traders:
         pre_pos: 400000
         avg_price: 4.000
 
-# 套利策略配置（加载 hft/libWtArbiStraFact.so 中的 IndexCashCarryArbi）
+# 套利策略配置（加载 hft/libQtArbiStraFact.so 中的 IndexCashCarryArbi）
 strategies:
   hft:
     - active: true
       id: "arbi_if_510300"
-      name: "WtArbiStraFact.IndexCashCarryArbi"
+      name: "QtArbiStraFact.IndexCashCarryArbi"
       trader: "trader_arbi_mock"
       agent: true
       slippage: 0

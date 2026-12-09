@@ -16,7 +16,7 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IHftStraCtx.h"
 
-#include "StrategyEngine/WtCore/ITrdNotifySink.h"
+#include "StrategyEngine/QtCore/ITrdNotifySink.h"
 
 NS_WTP_BEGIN
 

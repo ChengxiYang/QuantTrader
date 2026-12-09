@@ -1,10 +1,10 @@
 
-#include "StrategyEngine/WtCore/EventNotifier.h"
+#include "StrategyEngine/QtCore/EventNotifier.h"
 
 #include <iostream>
 #include <string>
 
-#include "Includes/WTSVariant.hpp"
+#include "Includes/QtVariant.hpp"
 
 extern "C" unsigned long test_published_count();
 extern "C" unsigned long test_destroyed_count();

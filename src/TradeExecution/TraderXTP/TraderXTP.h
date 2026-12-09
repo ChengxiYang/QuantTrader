@@ -18,10 +18,10 @@
 #include "xtp_trader_api.h"
 
 #include "Includes/ITraderApi.h"
-#include "Includes/WTSCollection.hpp"
+#include "Includes/QtCollection.hpp"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/StdUtils.hpp"
-#include "Common/Base/WtKVCache.hpp"
+#include "Common/Base/QtKVCache.hpp"
 
 USING_NS_WTP;
 

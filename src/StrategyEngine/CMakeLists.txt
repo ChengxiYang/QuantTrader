@@ -1,34 +1,34 @@
-# StrategyEngine modules: WtCore, WtCtaStraFact, WtArbiStraFact, WtHftStraFact
+# StrategyEngine modules: QtCore, QtCtaStraFact, QtArbiStraFact, QtHftStraFact
 
-# --- WtCore ---
+# --- QtCore ---
 file(GLOB WTCORE_SRCS CONFIGURE_DEPENDS
-	WtCore/*.cpp
+	QtCore/*.cpp
 	cta/*.cpp
 	hft/*.cpp
 	arbi/*.cpp
 )
 file(GLOB WTCORE_HDRS CONFIGURE_DEPENDS
-	WtCore/*.h
+	QtCore/*.h
 	cta/*.h
 	hft/*.h
 	arbi/*.h
 )
 
-add_library(WtCore STATIC ${WTCORE_SRCS} ${WTCORE_HDRS})
-set_target_properties(WtCore PROPERTIES
+add_library(QtCore STATIC ${WTCORE_SRCS} ${WTCORE_HDRS})
+set_target_properties(QtCore PROPERTIES
 	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )
 
-# --- WtCtaStraFact ---
-file(GLOB WTCTASTRAFACT_SRCS CONFIGURE_DEPENDS cta/WtCtaStraFact/*.cpp)
-file(GLOB WTCTASTRAFACT_HDRS CONFIGURE_DEPENDS cta/WtCtaStraFact/*.h)
+# --- QtCtaStraFact ---
+file(GLOB WTCTASTRAFACT_SRCS CONFIGURE_DEPENDS cta/QtCtaStraFact/*.cpp)
+file(GLOB WTCTASTRAFACT_HDRS CONFIGURE_DEPENDS cta/QtCtaStraFact/*.h)
 
-add_library(WtCtaStraFact SHARED ${WTCTASTRAFACT_SRCS} ${WTCTASTRAFACT_HDRS})
-target_link_libraries(WtCtaStraFact PRIVATE
+add_library(QtCtaStraFact SHARED ${WTCTASTRAFACT_SRCS} ${WTCTASTRAFACT_HDRS})
+target_link_libraries(QtCtaStraFact PRIVATE
 	Boost::filesystem
 	dl
 )
-set_target_properties(WtCtaStraFact PROPERTIES
+set_target_properties(QtCtaStraFact PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
 	CXX_VISIBILITY_PRESET hidden
 	C_VISIBILITY_PRESET hidden
@@ -36,15 +36,15 @@ set_target_properties(WtCtaStraFact PROPERTIES
 	LINK_FLAGS_RELEASE -s
 )
 
-# --- WtArbiStraFact (HFT-based Arbitrage Strategy Factory) ---
-file(GLOB WTARBISTRAFACT_SRCS CONFIGURE_DEPENDS arbi/WtArbiStraFact/*.cpp)
-file(GLOB WTARBISTRAFACT_HDRS CONFIGURE_DEPENDS arbi/WtArbiStraFact/*.h)
+# --- QtArbiStraFact (HFT-based Arbitrage Strategy Factory) ---
+file(GLOB WTARBISTRAFACT_SRCS CONFIGURE_DEPENDS arbi/QtArbiStraFact/*.cpp)
+file(GLOB WTARBISTRAFACT_HDRS CONFIGURE_DEPENDS arbi/QtArbiStraFact/*.h)
 
-add_library(WtArbiStraFact SHARED ${WTARBISTRAFACT_SRCS} ${WTARBISTRAFACT_HDRS})
-target_link_libraries(WtArbiStraFact PRIVATE
+add_library(QtArbiStraFact SHARED ${WTARBISTRAFACT_SRCS} ${WTARBISTRAFACT_HDRS})
+target_link_libraries(QtArbiStraFact PRIVATE
 	dl
 )
-set_target_properties(WtArbiStraFact PROPERTIES
+set_target_properties(QtArbiStraFact PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
 	CXX_VISIBILITY_PRESET hidden
 	C_VISIBILITY_PRESET hidden
@@ -52,15 +52,15 @@ set_target_properties(WtArbiStraFact PROPERTIES
 	LINK_FLAGS_RELEASE -s
 )
 
-# --- WtHftStraFact (HFT Microstructure / Market-Making Strategy Factory) ---
-file(GLOB WTHFTSTRAFACT_SRCS CONFIGURE_DEPENDS hft/WtHftStraFact/*.cpp)
-file(GLOB WTHFTSTRAFACT_HDRS CONFIGURE_DEPENDS hft/WtHftStraFact/*.h)
+# --- QtHftStraFact (HFT Microstructure / Market-Making Strategy Factory) ---
+file(GLOB WTHFTSTRAFACT_SRCS CONFIGURE_DEPENDS hft/QtHftStraFact/*.cpp)
+file(GLOB WTHFTSTRAFACT_HDRS CONFIGURE_DEPENDS hft/QtHftStraFact/*.h)
 
-add_library(WtHftStraFact SHARED ${WTHFTSTRAFACT_SRCS} ${WTHFTSTRAFACT_HDRS})
-target_link_libraries(WtHftStraFact PRIVATE
+add_library(QtHftStraFact SHARED ${WTHFTSTRAFACT_SRCS} ${WTHFTSTRAFACT_HDRS})
+target_link_libraries(QtHftStraFact PRIVATE
 	dl
 )
-set_target_properties(WtHftStraFact PROPERTIES
+set_target_properties(QtHftStraFact PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
 	CXX_VISIBILITY_PRESET hidden
 	C_VISIBILITY_PRESET hidden

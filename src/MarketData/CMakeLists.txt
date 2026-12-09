@@ -1,36 +1,36 @@
-# MarketData modules: WtDataStorage (read-only) and WtDtHelper
+# MarketData modules: QtDataStorage (read-only) and QtDtHelper
 
-# --- WtDataStorage ---
-file(GLOB WTDATASTORAGE_SRCS CONFIGURE_DEPENDS WtDataStorage/*.cpp)
-file(GLOB WTDATASTORAGE_HDRS CONFIGURE_DEPENDS WtDataStorage/*.h)
+# --- QtDataStorage ---
+file(GLOB WTDATASTORAGE_SRCS CONFIGURE_DEPENDS QtDataStorage/*.cpp)
+file(GLOB WTDATASTORAGE_HDRS CONFIGURE_DEPENDS QtDataStorage/*.h)
 
-add_library(WtDataStorage SHARED ${WTDATASTORAGE_SRCS} ${WTDATASTORAGE_HDRS})
-target_link_libraries(WtDataStorage PRIVATE
-	WTSUtils
+add_library(QtDataStorage SHARED ${WTDATASTORAGE_SRCS} ${WTDATASTORAGE_HDRS})
+target_link_libraries(QtDataStorage PRIVATE
+	QtUtils
 	dl
 	pthread
 	Boost::filesystem
 )
-set_target_properties(WtDataStorage PROPERTIES
+set_target_properties(QtDataStorage PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
 	CXX_VISIBILITY_PRESET hidden
 	VISIBILITY_INLINES_HIDDEN 1
 	LINK_FLAGS_RELEASE -s
 )
 
-# --- WtDtHelper ---
-file(GLOB WTDTHELPER_SRCS CONFIGURE_DEPENDS WtDtHelper/*.cpp)
-file(GLOB WTDTHELPER_HDRS CONFIGURE_DEPENDS WtDtHelper/*.h)
+# --- QtDtHelper ---
+file(GLOB WTDTHELPER_SRCS CONFIGURE_DEPENDS QtDtHelper/*.cpp)
+file(GLOB WTDTHELPER_HDRS CONFIGURE_DEPENDS QtDtHelper/*.h)
 
-add_library(WtDtHelper SHARED ${WTDTHELPER_SRCS} ${WTDTHELPER_HDRS})
-target_link_libraries(WtDtHelper PRIVATE
-	WTSUtils
-	WTSTools
+add_library(QtDtHelper SHARED ${WTDTHELPER_SRCS} ${WTDTHELPER_HDRS})
+target_link_libraries(QtDtHelper PRIVATE
+	QtUtils
+	QtTools
 	dl
 	Boost::filesystem
 )
-set_target_properties(WtDtHelper PROPERTIES
-	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}/WtDtHelper"
+set_target_properties(QtDtHelper PROPERTIES
+	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}/QtDtHelper"
 	CXX_VISIBILITY_PRESET hidden
 	VISIBILITY_INLINES_HIDDEN 1
 	LINK_FLAGS_RELEASE -s

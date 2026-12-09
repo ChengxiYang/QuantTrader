@@ -19,7 +19,7 @@ env:
 
 data:
   store:
-    module: "WtDataStorage"
+    module: "QtDataStorage"
     path: "./storage/"
 
 bspolicy: "./bspolicy.json"
@@ -56,7 +56,7 @@ strategies:
   hft:
     - active: true
       id: "cal_if_2612_2703"
-      name: "WtArbiStraFact.CalendarSpreadArbi"
+      name: "QtArbiStraFact.CalendarSpreadArbi"
       trader: "trader_cal_mock"
       agent: true
       slippage: 0

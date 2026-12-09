@@ -1,16 +1,16 @@
 ﻿#include "QtRunner.h"
 
 #include "Common/Base/StrUtil.hpp"
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSVariant.hpp"
+#include "Includes/QtContractInfo.hpp"
+#include "Includes/QtVariant.hpp"
 
 #include "Common/SysUtils/SignalHook.hpp"
-#include "Common/SysUtils/WTSCfgLoader.h"
-#include "Common/Tools/WTSLogger.h"
+#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/Tools/QtLogger.h"
 
-#include "../../StrategyEngine/WtCore/WtDiffExecuter.h"
-#include "../../StrategyEngine/arbi/WtArbiExecuter.h"
-#include "../../StrategyEngine/WtCore/WtHelper.h"
+#include "../../StrategyEngine/QtCore/QtDiffExecuter.h"
+#include "../../StrategyEngine/arbi/QtArbiExecuter.h"
+#include "../../StrategyEngine/QtCore/QtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
 

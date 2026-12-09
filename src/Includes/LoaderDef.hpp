@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "WTSTypes.h"
+#include "QtTypes.h"
 
 #include <map>
 

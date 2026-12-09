@@ -6,7 +6,7 @@
 #include <string>
 
 #include "FasterDefs.h"
-#include "WTSTypes.h"
+#include "QtTypes.h"
 
 NS_WTP_BEGIN
 class QTTickData;

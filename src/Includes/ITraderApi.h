@@ -7,7 +7,7 @@
 #include <set>
 #include <stdint.h>
 
-#include "WTSTypes.h"
+#include "QtTypes.h"
 
 NS_WTP_BEGIN
 class QTVariant;

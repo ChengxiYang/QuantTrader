@@ -8,8 +8,8 @@
  * \brief
  */
 #pragma once
-#include "../Includes/WTSCollection.hpp"
-#include "../Includes/WTSDataDef.hpp"
+#include "../Includes/QtCollection.hpp"
+#include "../Includes/QtDataDef.hpp"
 
 NS_WTP_BEGIN
 class QTTickData;

@@ -19,7 +19,7 @@ env:
 
 data:
   store:
-    module: "WtDataStorage"
+    module: "QtDataStorage"
     path: "./storage/"
 
 bspolicy: "./bspolicy.json"
@@ -98,7 +98,7 @@ executers:
       active: false
     policy:
       default:
-        name: "WtExeFact.WtStockMinImpactExeUnit"
+        name: "QtExeFact.WtStockMinImpactExeUnit"
         offset: 0
         expire: 5
         pricemode: 1
@@ -115,7 +115,7 @@ strategies:
   cta:
     - active: true
       id: "cta_dt_600000"
-      name: "WtCtaStraFact.DualThrust"
+      name: "QtCtaStraFact.DualThrust"
       slippage: 0
       params:
         code: "SSE.STK.600000"

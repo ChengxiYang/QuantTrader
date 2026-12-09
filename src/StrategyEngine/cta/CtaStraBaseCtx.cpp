@@ -11,8 +11,8 @@
 
 #include <exception>
 
-#include "StrategyEngine/WtCore/WtHelper.h"
-#include "WtCtaEngine.h"
+#include "StrategyEngine/QtCore/QtHelper.h"
+#include "QtCtaEngine.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -22,11 +22,11 @@ namespace rj = rapidjson;
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/IHotMgr.h"
-#include "Includes/WTSContractInfo.hpp"
-#include "Includes/WTSSessionInfo.hpp"
-#include "Includes/WTSTradeDef.hpp"
+#include "Includes/QtContractInfo.hpp"
+#include "Includes/QtSessionInfo.hpp"
+#include "Includes/QtTradeDef.hpp"
 
-#include "Common/Tools/WTSLogger.h"
+#include "Common/Tools/QtLogger.h"
 
 const char* CMP_ALG_NAMES[] = {"＝", ">", "<", ">=", "<="};
 

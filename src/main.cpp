@@ -1,6 +1,6 @@
 
 #include "TradeExecution/QtRunner/QtRunner.h"
-#include "Common/Tools/WTSLogger.h"
+#include "Common/Tools/QtLogger.h"
 #include "Common/Base/cppcli.hpp"
 
 

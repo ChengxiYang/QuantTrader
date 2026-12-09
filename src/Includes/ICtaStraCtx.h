@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string>
 
-#include "../Includes/WTSMarcos.h"
+#include "../Includes/QtMarcos.h"
 
 NS_WTP_BEGIN
 class WTSCommodityInfo;

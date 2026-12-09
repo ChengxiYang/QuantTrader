@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../Includes/WTSMarcos.h"
+#include "../Includes/QtMarcos.h"
 
 /*
  *	这是风控模块基本定义文件

@@ -11,7 +11,7 @@
 #include <string>
 #include <stdint.h>
 
-#include "WTSMarcos.h"
+#include "QtMarcos.h"
 #include "FasterDefs.h"
 
 NS_WTP_BEGIN

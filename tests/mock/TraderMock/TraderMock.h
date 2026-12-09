@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "Includes/ITraderApi.h"
-#include "Includes/WTSTradeDef.hpp"
+#include "Includes/QtTradeDef.hpp"
 
 USING_NS_WTP;
 
