@@ -6,7 +6,7 @@
 typedef std::function<void(std::string&)> FuncLoadDataCallback;
 
 NS_QT_BEGIN
-class QTVariant;
+struct DataStoreConfig;
 NS_QT_END
 
 USING_NS_QT;
@@ -20,7 +20,7 @@ class HisDataMgr : public IBtDtReaderSink {
     virtual void reader_log(QTLogLevel ll, const char* message) override;
 
    public:
-    bool init(QTVariant* cfg);
+    bool init(const DataStoreConfig& cfg);
 
     bool load_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, FuncLoadDataCallback cb);
 

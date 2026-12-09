@@ -6,7 +6,6 @@
 #include "Common/Base/CpuAffinity.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/QtContractInfo.hpp"
-#include "Includes/QtVariant.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -21,7 +20,7 @@ namespace rj = rapidjson;
 
 USING_NS_QT;
 
-WtHftEngine::WtHftEngine() : _cfg(NULL), _tm_ticker(NULL) {}
+WtHftEngine::WtHftEngine() : _tm_ticker(NULL) {}
 
 WtHftEngine::~WtHftEngine() {
     if (_spsc_running.exchange(false, std::memory_order_acq_rel)) {
@@ -33,21 +32,16 @@ WtHftEngine::~WtHftEngine() {
         _tm_ticker = NULL;
     }
 
-    if (_cfg) _cfg->release();
 }
 
-void WtHftEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
+void WtHftEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
                        EventNotifier* notifier /* = NULL */) {
     QtEngine::init(cfg, bdMgr, dataMgr, hotMgr, notifier);
 
     _cfg = cfg;
-    _cfg->retain();
-
-    if (_cfg) {
-        _spsc_enabled = _cfg->has("spsc_enabled") ? _cfg->getBoolean("spsc_enabled") : true;
-        _engine_core = _cfg->has("engine_core") ? _cfg->getInt32("engine_core") : -1;
-        _busy_spin = _cfg->has("busy_spin") ? _cfg->getBoolean("busy_spin") : (_engine_core >= 0);
-    }
+    _spsc_enabled = _cfg.spsc_enabled;
+    _engine_core = _cfg.engine_core;
+    _busy_spin = _cfg.has_busy_spin ? _cfg.busy_spin : (_engine_core >= 0);
 }
 
 void WtHftEngine::run() {
@@ -57,8 +51,7 @@ void WtHftEngine::run() {
     }
 
     _tm_ticker = new WtHftRtTicker(this);
-    QTVariant* cfgProd = _cfg->get("product");
-    _tm_ticker->init(_data_mgr->reader(), cfgProd->getCString("session"));
+    _tm_ticker->init(_data_mgr->reader(), _cfg.product.session.c_str());
 
     // 启动之前,先把运行中的策略落地
     {

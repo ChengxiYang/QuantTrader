@@ -10,9 +10,8 @@
 #include "Includes/QtDataDef.hpp"
 #include "Includes/QtRiskDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtDtMgr.h"
@@ -221,7 +220,8 @@ WTSPortFundInfo* QtEngine::getFundInfo() {
     return _port_fund;
 }
 
-void QtEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier) {
+void QtEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
+                    EventNotifier* notifier) {
     _base_data_mgr = bdMgr;
     _data_mgr = dataMgr;
     _hot_mgr = hotMgr;
@@ -231,17 +231,16 @@ void QtEngine::init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotM
 
     _filter_mgr.set_notifier(notifier);
 
-    _filter_mgr.load_filters(cfg->getCString("filters"));
+    _filter_mgr.load_filters(cfg.filters.c_str());
 
-    load_fees(cfg->getCString("fees"));
+    load_fees(cfg.fees.c_str());
 
     load_datas();
 
     init_outputs();
 
-    QTVariant* cfgRisk = cfg->get("riskmon");
-    if (cfgRisk) {
-        init_riskmon(cfgRisk);
+    if (cfg.riskmon.active || !cfg.riskmon.module.empty()) {
+        init_riskmon(cfg.riskmon);
     } else {
         // 如果没有配置风控线程，则需要自己更新浮动盈亏
         // 把更新时间间隔设置为5s
@@ -724,25 +723,21 @@ void QtEngine::load_fees(const char* filename) {
         return;
     }
 
-    QTVariant* cfg = WTSCfgLoader::load_from_file(filename);
-    if (cfg == NULL) {
+    std::vector<FeeTemplateItemConfig> fees;
+    if (!QtConfigLoader::loadFeeTemplates(filename, fees)) {
         WTSLogger::error("Fee templates file {} loading failed", filename);
         return;
     }
 
-    auto keys = cfg->memberNames();
-    for (const std::string& fullPid : keys) {
-        QTVariant* cfgItem = cfg->get(fullPid.c_str());
-        const StringVector& ay = StrUtil::split(fullPid, ".");
+    for (const auto& item : fees) {
+        const StringVector& ay = StrUtil::split(item.full_pid, ".");
+        if (ay.size() < 2) continue;
         WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(ay[0].c_str(), ay[1].c_str());
         if (commInfo == NULL) continue;
 
-        commInfo->setFeeRates(cfgItem->getDouble("open"), cfgItem->getDouble("close"), cfgItem->getDouble("closetoday"),
-                              cfgItem->getBoolean("byvolume"));
-        commInfo->setMarginRate(cfgItem->getDouble("margin"));
+        commInfo->setFeeRates(item.open, item.close, item.closetoday, item.byvolume);
+        commInfo->setMarginRate(item.margin);
     }
-
-    cfg->release();
 
     WTSLogger::info("{} fee templates loaded", _fee_map.size());
 }
@@ -974,12 +969,10 @@ void QtEngine::task_loop() {
     }
 }
 
-bool QtEngine::init_riskmon(QTVariant* cfg) {
-    if (cfg == NULL) return false;
+bool QtEngine::init_riskmon(const RiskMonConfig& cfg) {
+    if (!cfg.active) return false;
 
-    if (!cfg->getBoolean("active")) return false;
-
-    std::string module = DLLHelper::wrap_module(cfg->getCString("module"));
+    std::string module = DLLHelper::wrap_module(cfg.module.c_str());
     // 先看工作目录下是否有对应模块
     std::string dllpath = WtHelper::getCWD() + module;
     // 如果没有,则再看模块目录,即dll同目录下
@@ -1004,7 +997,7 @@ bool QtEngine::init_riskmon(QTVariant* cfg) {
     _risk_fact._remover = (FuncDeleteRiskMonFact)DLLHelper::get_symbol(hInst, "deleteRiskMonFact");
     _risk_fact._fact = _risk_fact._creator();
 
-    const char* name = cfg->getCString("name");
+    const char* name = cfg.name.c_str();
 
     _risk_mon.reset(new WtRiskMonWrapper(_risk_fact._fact->createRiskMonotor(name), _risk_fact._fact));
     _risk_mon->self()->init(this, cfg);

@@ -18,7 +18,7 @@
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/QtContractInfo.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -185,14 +185,12 @@ void HftMocker::postTask(Task task) {
     //}
 }
 
-bool HftMocker::init_hft_factory(QTVariant* cfg) {
-    if (cfg == NULL) return false;
+bool HftMocker::init_hft_factory(const HftMockerConfig& cfg) {
+    const char* module = cfg.module.c_str();
 
-    const char* module = cfg->getCString("module");
-
-    _use_newpx = cfg->getBoolean("use_newpx");
-    _error_rate = cfg->getUInt32("error_rate");
-    _match_this_tick = cfg->getBoolean("match_this_tick");
+    _use_newpx = cfg.use_newpx;
+    _error_rate = cfg.error_rate;
+    _match_this_tick = cfg.match_this_tick;
 
     log_info("HFT match params: use_newpx-{}, error_rate-{}, match_this_tick-{}", _use_newpx, _error_rate,
              _match_this_tick);
@@ -212,11 +210,12 @@ bool HftMocker::init_hft_factory(QTVariant* cfg) {
     _factory._remover = (FuncDeleteHftStraFact)DLLHelper::get_symbol(hInst, "deleteStrategyFact");
     _factory._fact = _factory._creator();
 
-    QTVariant* cfgStra = cfg->get("strategy");
-    if (cfgStra) {
-        _strategy = _factory._fact->createStrategy(cfgStra->getCString("name"), cfgStra->getCString("id"));
-        _strategy->init(cfgStra->get("params"));
-        _name = _strategy->id();
+    if (!cfg.strategy.name.empty()) {
+        _strategy = _factory._fact->createStrategy(cfg.strategy.name.c_str(), cfg.strategy.id.c_str());
+        if (_strategy) {
+            _strategy->init(cfg.strategy);
+            _name = _strategy->id();
+        }
     }
     return true;
 }

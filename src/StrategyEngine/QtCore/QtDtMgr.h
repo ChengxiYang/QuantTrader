@@ -16,7 +16,8 @@
 #include "Includes/QtCollection.hpp"
 
 NS_QT_BEGIN
-class QTVariant;
+struct DataStoreConfig;
+struct DataMgrConfig;
 class QTTickData;
 class WTSKlineSlice;
 class WTSTickSlice;
@@ -30,10 +31,10 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     ~WtDtMgr();
 
    private:
-    bool initStore(QTVariant* cfg);
+    bool initStore(const DataStoreConfig& cfg);
 
    public:
-    bool init(QTVariant* cfg, QtEngine* engine, bool bForceCache = false);
+    bool init(const DataMgrConfig& cfg, QtEngine* engine, bool bForceCache = false);
 
     void regsiter_loader(IHisDataLoader* loader) { _loader = loader; }
 

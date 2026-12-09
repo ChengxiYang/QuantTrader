@@ -21,7 +21,7 @@ class WTSOrdDtlSlice;
 class WTSTransSlice;
 class IBaseDataMgr;
 class IHotMgr;
-class QTVariant;
+struct DataStoreConfig;
 
 /*
  *	@brief 数据读取模块回调接口
@@ -56,7 +56,7 @@ class IRdmDtReader {
     virtual ~IRdmDtReader() {}
 
    public:
-    virtual void init(QTVariant* cfg, IRdmDtReaderSink* sink) { _sink = sink; }
+    virtual void init(const DataStoreConfig& cfg, IRdmDtReaderSink* sink) { (void)cfg; _sink = sink; }
 
     virtual WTSOrdDtlSlice* readOrdDtlSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) = 0;
     virtual WTSOrdQueSlice* readOrdQueSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) = 0;

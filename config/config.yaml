@@ -70,16 +70,16 @@ strategies:
       slippage: 0
       params:
         code: "SSE.ETF.510300"
-        tick_size: 0.001
-        order_qty: 100
+        depth_levels: 5
+        order_lots: 100
         max_inventory: 500
-        obi_levels: 5
-        obi_alpha: 0.5
         base_half_spread_ticks: 1.0
+        obi_alpha_ticks: 0.5
         inv_skew_ticks: 0.2
-        reprice_threshold_ticks: 1.0
-        min_requote_ms: 200
-        max_spread_ticks: 5.0
-        adverse_cancel_obi: 0.75
-        cooldown_ms: 500
-        flat_before_close_time: 145500000
+        toxic_obi_threshold: 0.75
+        min_bbo_qty: 1
+        requote_ticks: 1
+        min_quote_life_ms: 200
+        max_cancels_per_day: 2000
+        max_daily_loss: 50000.0
+        use_lock_position: false

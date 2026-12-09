@@ -1,7 +1,7 @@
 ﻿#include "QtBtDtReader.h"
 
 #include "Common/Base/StrUtil.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/SysUtils/QtCmpHelper.hpp"
 
@@ -40,12 +40,10 @@ WtBtDtReader::WtBtDtReader() {}
 
 WtBtDtReader::~WtBtDtReader() {}
 
-void WtBtDtReader::init(QTVariant* cfg, IBtDtReaderSink* sink) {
+void WtBtDtReader::init(const DataStoreConfig& cfg, IBtDtReaderSink* sink) {
     _sink = sink;
 
-    if (cfg == NULL) return;
-
-    _base_dir = cfg->getCString("path");
+    _base_dir = cfg.path;
     _base_dir = StrUtil::standardisePath(_base_dir);
 
     pipe_btreader_log(_sink, LL_INFO, "WtBtDtReader initialized, root data dir is {}", _base_dir);

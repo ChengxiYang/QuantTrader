@@ -7,7 +7,7 @@
 #include "Includes/IHftStraCtx.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 extern const char* FACT_NAME;
 
@@ -78,32 +78,30 @@ const char* QtStraCalendarArbi::getName() { return "CalendarSpreadArbi"; }
 
 const char* QtStraCalendarArbi::getFactName() { return FACT_NAME; }
 
-bool QtStraCalendarArbi::init(QTVariant* cfg) {
-    if (cfg == nullptr) return false;
-
-    _near_code = cfg->getCString("near_code");
-    _far_code = cfg->getCString("far_code");
+bool QtStraCalendarArbi::init(const HftStrategyConfig& cfg) {
+    _near_code = cfg.getString("near_code");
+    _far_code = cfg.getString("far_code");
     if (_near_code.empty() || _far_code.empty()) return false;
 
-    if (cfg->has("maker_taker_mode")) _maker_taker_mode = cfg->getBoolean("maker_taker_mode");
-    if (cfg->has("use_dynamic_ema")) _use_dynamic_ema = cfg->getBoolean("use_dynamic_ema");
-    if (cfg->has("fair_spread_pts")) _fair_spread_pts = cfg->getDouble("fair_spread_pts");
-    if (cfg->has("ema_alpha")) _ema_alpha = cfg->getDouble("ema_alpha");
-    if (cfg->has("warmup_ticks")) _warmup_ticks = cfg->getUInt32("warmup_ticks");
-    if (cfg->has("open_spread_pts")) _open_spread_pts = cfg->getDouble("open_spread_pts");
-    if (cfg->has("close_spread_pts")) _close_spread_pts = cfg->getDouble("close_spread_pts");
-    if (cfg->has("lots")) _lots = cfg->getDouble("lots");
-    if (cfg->has("min_bbo_qty")) _min_bbo_qty = cfg->getDouble("min_bbo_qty");
-    if (cfg->has("hedge_offset_ticks")) _hedge_offset_ticks = cfg->getInt32("hedge_offset_ticks");
-    if (cfg->has("chase_offset_ticks")) _chase_offset_ticks = cfg->getInt32("chase_offset_ticks");
-    if (cfg->has("requote_ticks")) _requote_ticks = cfg->getInt32("requote_ticks");
-    if (cfg->has("hedge_order_flag")) _hedge_order_flag = cfg->getInt32("hedge_order_flag");
-    if (cfg->has("min_quote_life_ms")) _min_quote_life_ms = cfg->getUInt32("min_quote_life_ms");
-    if (cfg->has("max_quote_lag_ms")) _max_quote_lag_ms = cfg->getUInt32("max_quote_lag_ms");
-    if (cfg->has("order_timeout_ms")) _order_timeout_ms = cfg->getUInt32("order_timeout_ms");
-    if (cfg->has("max_chase_retries")) _max_chase_retries = cfg->getUInt32("max_chase_retries");
-    if (cfg->has("max_cancels_per_day")) _max_cancels_per_day = cfg->getUInt32("max_cancels_per_day");
-    if (cfg->has("use_lock_position")) _use_lock_position = cfg->getBoolean("use_lock_position");
+    if (cfg.has("maker_taker_mode")) _maker_taker_mode = cfg.getBool("maker_taker_mode", _maker_taker_mode);
+    if (cfg.has("use_dynamic_ema")) _use_dynamic_ema = cfg.getBool("use_dynamic_ema", _use_dynamic_ema);
+    if (cfg.has("fair_spread_pts")) _fair_spread_pts = cfg.getDouble("fair_spread_pts", _fair_spread_pts);
+    if (cfg.has("ema_alpha")) _ema_alpha = cfg.getDouble("ema_alpha", _ema_alpha);
+    if (cfg.has("warmup_ticks")) _warmup_ticks = cfg.getUInt32("warmup_ticks", _warmup_ticks);
+    if (cfg.has("open_spread_pts")) _open_spread_pts = cfg.getDouble("open_spread_pts", _open_spread_pts);
+    if (cfg.has("close_spread_pts")) _close_spread_pts = cfg.getDouble("close_spread_pts", _close_spread_pts);
+    if (cfg.has("lots")) _lots = cfg.getDouble("lots", _lots);
+    if (cfg.has("min_bbo_qty")) _min_bbo_qty = cfg.getDouble("min_bbo_qty", _min_bbo_qty);
+    if (cfg.has("hedge_offset_ticks")) _hedge_offset_ticks = cfg.getInt32("hedge_offset_ticks", _hedge_offset_ticks);
+    if (cfg.has("chase_offset_ticks")) _chase_offset_ticks = cfg.getInt32("chase_offset_ticks", _chase_offset_ticks);
+    if (cfg.has("requote_ticks")) _requote_ticks = cfg.getInt32("requote_ticks", _requote_ticks);
+    if (cfg.has("hedge_order_flag")) _hedge_order_flag = cfg.getInt32("hedge_order_flag", _hedge_order_flag);
+    if (cfg.has("min_quote_life_ms")) _min_quote_life_ms = cfg.getUInt32("min_quote_life_ms", _min_quote_life_ms);
+    if (cfg.has("max_quote_lag_ms")) _max_quote_lag_ms = cfg.getUInt32("max_quote_lag_ms", _max_quote_lag_ms);
+    if (cfg.has("order_timeout_ms")) _order_timeout_ms = cfg.getUInt32("order_timeout_ms", _order_timeout_ms);
+    if (cfg.has("max_chase_retries")) _max_chase_retries = cfg.getUInt32("max_chase_retries", _max_chase_retries);
+    if (cfg.has("max_cancels_per_day")) _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
+    if (cfg.has("use_lock_position")) _use_lock_position = cfg.getBool("use_lock_position", _use_lock_position);
 
     if (_lots <= 0.0) _lots = 1.0;
     if (_ema_alpha <= 0.0 || _ema_alpha > 1.0) _ema_alpha = 0.02;

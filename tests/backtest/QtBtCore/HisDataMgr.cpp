@@ -1,7 +1,7 @@
 ﻿#include "HisDataMgr.h"
 
 #include "Common/Base/DLLHelper.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -9,8 +9,8 @@
 
 void HisDataMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
 
-bool HisDataMgr::init(QTVariant* cfg) {
-    std::string module = cfg->getCString("module");
+bool HisDataMgr::init(const DataStoreConfig& cfg) {
+    std::string module = cfg.module;
     if (module.empty())
         module = WtHelper::getInstDir() + DLLHelper::wrap_module("QtDataStorage");
     else

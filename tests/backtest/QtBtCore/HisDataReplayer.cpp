@@ -19,9 +19,8 @@
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/SysUtils/QtCmpHelper.hpp"
 #include "Common/Tools/CsvHelper.h"
 #include "Common/Tools/QtDataFactory.h"
@@ -136,97 +135,72 @@ HisDataReplayer::HisDataReplayer()
 
 HisDataReplayer::~HisDataReplayer() {}
 
-bool HisDataReplayer::init(QTVariant* cfg, EventNotifier* notifier /* = NULL */,
+bool HisDataReplayer::init(const ReplayerConfig& cfg, EventNotifier* notifier /* = NULL */,
                            IBtDataLoader* dataLoader /* = NULL */) {
     _notifier = notifier;
     _bt_loader = dataLoader;
 
-    _mode = cfg->getCString("mode");
-    /*
-     *	By Wesley @ 2022.01.11
-     *	因为store可能会变复杂，所以这里做一个兼容处理
-     *	如果有store就读取store的path，如果没有store，就还读取root的path
-     */
-    if (cfg->has("store")) {
-        _base_dir = StrUtil::standardisePath(cfg->get("store")->getCString("path"));
+    _mode = cfg.mode;
+    if (cfg.has_store) {
+        _base_dir = StrUtil::standardisePath(cfg.store.path);
     } else {
-        _base_dir = StrUtil::standardisePath(cfg->getCString("path"));
+        _base_dir = StrUtil::standardisePath(cfg.path);
     }
 
     if (_mode == "storage" || _mode == "bin" || _mode == "quant_trader") {
-        if (cfg->has("store")) {
-            _his_dt_mgr.init(cfg->get("store"));
+        if (cfg.has_store) {
+            _his_dt_mgr.init(cfg.store);
         } else {
-            QTVariant* item = QTVariant::createObject();
-            item->append("path", _base_dir.c_str());
-            _his_dt_mgr.init(item);
-            item->release();
+            DataStoreConfig storeCfg;
+            storeCfg.path = _base_dir;
+            _his_dt_mgr.init(storeCfg);
         }
     }
 
-    bool isRangeCfg = (_begin_time == 0 || _end_time == 0);  // 是否从配置文件读取回测区间
-    if (_begin_time == 0) _begin_time = cfg->getUInt64("stime");
+    if (_begin_time == 0) _begin_time = cfg.stime;
 
-    if (_end_time == 0) _end_time = cfg->getUInt64("etime");
+    if (_end_time == 0) _end_time = cfg.etime;
     WTSLogger::info("Backtest time range is set to be [{},{}] via config", _begin_time, _end_time);
 
-    _cache_clear_days = cfg->getUInt32("cache_clear_days");
+    _cache_clear_days = cfg.cache_clear_days;
     WTSLogger::info("Unused cache data will be cleard in {} days", _cache_clear_days);
 
-    _tick_enabled = cfg->getBoolean("tick");
+    _tick_enabled = cfg.tick;
     WTSLogger::info("Tick data replaying is {}", _tick_enabled ? "enabled" : "disabled");
 
-    _adjust_flag = cfg->getUInt32("adjust_flag");
+    _adjust_flag = cfg.adjust_flag;
     WTSLogger::info("adjust_flag is {}", _adjust_flag);
 
-    _align_by_section = cfg->getBoolean("align_by_section");
+    _align_by_section = cfg.align_by_section;
     WTSLogger::info("Resampled bars will be aligned by section: {}", _align_by_section ? "yes" : " no");
 
-    _nosim_if_notrade = cfg->getBoolean("dont_simtick_if_notrade");
+    _nosim_if_notrade = cfg.dont_simtick_if_notrade;
     WTSLogger::info("nosim_if_notrade is {}", _nosim_if_notrade);
 
     // 基础数据文件
-    QTVariant* cfgBF = cfg->get("basefiles");
-    if (cfgBF->get("session")) _bd_mgr.loadSessions(cfgBF->getCString("session"));
+    const auto& cfgBF = cfg.basefiles;
+    if (!cfgBF.session.empty()) _bd_mgr.loadSessions(cfgBF.session.c_str());
 
-    QTVariant* cfgItem = cfgBF->get("commodity");
-    if (cfgItem) {
-        if (cfgItem->type() == QTVariant::VT_String) {
-            _bd_mgr.loadCommodities(cfgItem->asCString());
-        } else if (cfgItem->type() == QTVariant::VT_Array) {
-            for (uint32_t i = 0; i < cfgItem->size(); i++) {
-                _bd_mgr.loadCommodities(cfgItem->get(i)->asCString());
-            }
-        }
+    for (const auto& commFile : cfgBF.commodities) {
+        _bd_mgr.loadCommodities(commFile.c_str());
     }
 
-    cfgItem = cfgBF->get("contract");
-    if (cfgItem) {
-        if (cfgItem->type() == QTVariant::VT_String) {
-            _bd_mgr.loadContracts(cfgItem->asCString());
-        } else if (cfgItem->type() == QTVariant::VT_Array) {
-            for (uint32_t i = 0; i < cfgItem->size(); i++) {
-                _bd_mgr.loadContracts(cfgItem->get(i)->asCString());
-            }
-        }
+    for (const auto& contFile : cfgBF.contracts) {
+        _bd_mgr.loadContracts(contFile.c_str());
     }
 
-    if (cfgBF->get("holiday")) _bd_mgr.loadHolidays(cfgBF->getCString("holiday"));
+    if (!cfgBF.holiday.empty()) _bd_mgr.loadHolidays(cfgBF.holiday.c_str());
 
-    if (cfgBF->get("hot")) _hot_mgr.loadHots(cfgBF->getCString("hot"));
+    if (!cfgBF.hot.empty()) _hot_mgr.loadHots(cfgBF.hot.c_str());
 
-    if (cfgBF->get("second")) _hot_mgr.loadSeconds(cfgBF->getCString("second"));
+    if (!cfgBF.second.empty()) _hot_mgr.loadSeconds(cfgBF.second.c_str());
 
-    if (cfgBF->has("rules")) {
-        auto cfgRules = cfgBF->get("rules");
-        auto tags = cfgRules->memberNames();
-        for (const std::string& ruleTag : tags) {
-            _hot_mgr.loadCustomRules(ruleTag.c_str(), cfgRules->getCString(ruleTag.c_str()));
-            WTSLogger::info("{} rules loaded from {}", ruleTag, cfgRules->getCString(ruleTag.c_str()));
-        }
+    for (const auto& kv : cfgBF.rules) {
+        _hot_mgr.loadCustomRules(kv.first.c_str(), kv.second.c_str());
+        WTSLogger::info("{} rules loaded from {}", kv.first, kv.second);
     }
 
-    loadFees(cfg->getCString("fees"));
+    loadFees(cfg.fees.c_str());
 
     /*
      *	By Wesley @ 2021.12.20
@@ -235,7 +209,7 @@ bool HisDataReplayer::init(QTVariant* cfg, EventNotifier* notifier /* = NULL */,
      */
     bool bLoaded = loadStkAdjFactorsFromLoader();
 
-    if (!bLoaded && cfg->has("adjfactor")) loadStkAdjFactorsFromFile(cfg->getCString("adjfactor"));
+    if (!bLoaded && !cfg.adjfactor.empty()) loadStkAdjFactorsFromFile(cfg.adjfactor.c_str());
 
     return true;
 }
@@ -276,61 +250,39 @@ bool HisDataReplayer::loadStkAdjFactorsFromFile(const char* adjfile) {
         return false;
     }
 
-    std::string content;
-    StdFile::read_file_content(adjfile, content);
-
-    QTVariant* doc = WTSCfgLoader::load_from_file(adjfile);
-    if (doc == NULL) {
-        WTSLogger::error("Parsing adjust factor file {} faield", adjfile);
+    std::vector<AdjFactorContractConfig> contracts;
+    if (!QtConfigLoader::loadAdjFactors(adjfile, contracts)) {
+        WTSLogger::error("Parsing adjust factor file {} failed", adjfile);
         return false;
     }
 
     uint32_t stk_cnt = 0;
     uint32_t fct_cnt = 0;
-    for (const std::string& exchg : doc->memberNames()) {
-        QTVariant* itemExchg = doc->get(exchg);
-        for (const std::string& code : itemExchg->memberNames()) {
-            QTVariant* ayFacts = itemExchg->get(code);
-            if (!ayFacts->isArray()) continue;
+    for (const auto& item : contracts) {
+        bool bHasPID = (item.code.find('.') != std::string::npos);
+        std::string key = bHasPID ? fmt::format("{}.{}", item.exchg, item.code)
+                                  : fmt::format("{}.STK.{}", item.exchg, item.code);
+        stk_cnt++;
 
-            /*
-             *	By Wesley @ 2021.12.21
-             *	先检查code的格式是不是包含PID，如STK.600000
-             *	如果包含PID，则直接格式化，如果不包含，则强制为STK
-             */
-            bool bHasPID = (code.find('.') != std::string::npos);
-
-            std::string key;
-            if (bHasPID)
-                key = fmt::format("{}.{}", exchg, code);
-            else
-                key = fmt::format("{}.STK.{}", exchg, code);
-            stk_cnt++;
-
-            AdjFactorList& fctrLst = _adj_factors[key];
-            for (uint32_t i = 0; i < ayFacts->size(); i++) {
-                QTVariant* fItem = ayFacts->get(i);
-                AdjFactor adjFact;
-                adjFact._date = fItem->getUInt32("date");
-                adjFact._factor = fItem->getDouble("factor");
-
-                fctrLst.emplace_back(adjFact);
-                fct_cnt++;
-            }
-
-            // 一定要把第一条加进去，不然如果是前复权的话，可能会漏处理最早的数据
+        AdjFactorList& fctrLst = _adj_factors[key];
+        for (const auto& rec : item.factors) {
             AdjFactor adjFact;
-            adjFact._date = 19900101;
-            adjFact._factor = 1;
+            adjFact._date = rec.date;
+            adjFact._factor = rec.factor;
             fctrLst.emplace_back(adjFact);
-
-            std::sort(fctrLst.begin(), fctrLst.end(),
-                      [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
+            fct_cnt++;
         }
+
+        AdjFactor adjFact;
+        adjFact._date = 19900101;
+        adjFact._factor = 1;
+        fctrLst.emplace_back(adjFact);
+
+        std::sort(fctrLst.begin(), fctrLst.end(),
+                  [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
     }
 
     WTSLogger::info("{} items of adjust factors for {} tickers loaded from {}", fct_cnt, stk_cnt, adjfile);
-    doc->release();
     return true;
 }
 
@@ -2416,23 +2368,19 @@ void HisDataReplayer::loadFees(const char* filename) {
         return;
     }
 
-    QTVariant* cfg = WTSCfgLoader::load_from_file(filename);
-    if (cfg == NULL) {
+    std::vector<FeeTemplateItemConfig> fees;
+    if (!QtConfigLoader::loadFeeTemplates(filename, fees)) {
         WTSLogger::error("Converting fees template file {} failed", filename);
         return;
     }
 
-    auto keys = cfg->memberNames();
-    for (const std::string& key : keys) {
-        QTVariant* cfgItem = cfg->get(key.c_str());
-        FeeItem& fItem = _fee_map[key];
-        fItem._by_volume = cfgItem->getBoolean("byvolume");
-        fItem._open = cfgItem->getDouble("open");
-        fItem._close = cfgItem->getDouble("close");
-        fItem._close_today = cfgItem->getDouble("closetoday");
+    for (const auto& item : fees) {
+        FeeItem& fItem = _fee_map[item.full_pid];
+        fItem._by_volume = item.byvolume;
+        fItem._open = item.open;
+        fItem._close = item.close;
+        fItem._close_today = item.closetoday;
     }
-
-    cfg->release();
 
     WTSLogger::info("{} items of fees template loaded", _fee_map.size());
 }

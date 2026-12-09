@@ -16,6 +16,7 @@
 #include "Common/Base/fmtlib.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/HftStrategyDefs.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/IHftStraCtx.h"
 
 #include "HisDataReplayer.h"
@@ -164,7 +165,7 @@ class HftMocker : public IDataSink, public IHftStraCtx {
                             const char* userTag);
 
    public:
-    bool init_hft_factory(QTVariant* cfg);
+    bool init_hft_factory(const HftMockerConfig& cfg);
     void install_hook();
     void enable_hook(bool bEnabled = true);
     void step_tick();

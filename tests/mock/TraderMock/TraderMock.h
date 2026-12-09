@@ -28,7 +28,7 @@ class TraderMock : public ITraderApi {
     ~TraderMock() override;
 
    public:
-    bool init(QTVariant* params) override;
+    bool init(const TraderConfig& params) override;
     void release() override;
     void registerSpi(ITraderSpi* listener) override;
 

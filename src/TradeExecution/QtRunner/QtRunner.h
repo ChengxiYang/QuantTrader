@@ -3,6 +3,7 @@
 #include <string>
 
 #include "Includes/ILogHandler.h"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtBaseDataMgr.h"
 #include "Common/Tools/QtHotMgr.h"
@@ -14,10 +15,6 @@
 #include "../../StrategyEngine/QtCore/TraderAdapter.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/QtHftEngine.h"
-
-NS_QT_BEGIN
-class QTVariant;
-NS_QT_END
 
 USING_NS_QT;
 
@@ -34,8 +31,8 @@ class QtRunner : public ILogHandler {
     void run(bool bAsync = false);
 
    private:
-    bool initTraders(QTVariant* cfgTrader);
-    bool initParsers(QTVariant* cfgParser);
+    bool initTraders();
+    bool initParsers();
     bool initDataMgr();
     bool initEvtNotifier();
     bool initHftStrategies();
@@ -49,7 +46,7 @@ class QtRunner : public ILogHandler {
     virtual void handleLogAppend(QTLogLevel ll, const char* msg) override;
 
    private:
-    QTVariant* _config;
+    QtAppConfig _config;
     TraderAdapterMgr _traders;
     ParserAdapterMgr _parsers;
 

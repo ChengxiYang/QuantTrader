@@ -8,9 +8,8 @@
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/SysUtils/QtCmpHelper.hpp"
 
 #include <rapidjson/document.h>
@@ -51,20 +50,18 @@ WtRdmDtReader::~WtRdmDtReader() {
     if (_thrd_check) _thrd_check->join();
 }
 
-void WtRdmDtReader::init(QTVariant* cfg, IRdmDtReaderSink* sink) {
+void WtRdmDtReader::init(const DataStoreConfig& cfg, IRdmDtReaderSink* sink) {
     _sink = sink;
 
     _base_data_mgr = _sink->get_basedata_mgr();
     _hot_mgr = _sink->get_hot_mgr();
 
-    if (cfg == NULL) return;
-
-    _base_dir = cfg->getCString("path");
+    _base_dir = cfg.path;
     _base_dir = StrUtil::standardisePath(_base_dir);
 
     bool bAdjLoaded = false;
 
-    if (!bAdjLoaded && cfg->has("adjfactor")) loadStkAdjFactorsFromFile(cfg->getCString("adjfactor"));
+    if (!bAdjLoaded && !cfg.adjfactor.empty()) loadStkAdjFactorsFromFile(cfg.adjfactor.c_str());
 
     _thrd_check.reset(new StdThread([this]() {
         while (!_stopped) {
@@ -140,59 +137,40 @@ bool WtRdmDtReader::loadStkAdjFactorsFromFile(const char* adjfile) {
         return false;
     }
 
-    QTVariant* doc = WTSCfgLoader::load_from_file(adjfile);
-    if (doc == NULL) {
+    std::vector<AdjFactorContractConfig> contracts;
+    if (!QtConfigLoader::loadAdjFactors(adjfile, contracts)) {
         pipe_rdmreader_log(_sink, LL_ERROR, "Loading adjusting factors file {} failed", adjfile);
         return false;
     }
 
     uint32_t stk_cnt = 0;
     uint32_t fct_cnt = 0;
-    for (const std::string& exchg : doc->memberNames()) {
-        QTVariant* itemExchg = doc->get(exchg);
-        for (const std::string& code : itemExchg->memberNames()) {
-            QTVariant* ayFacts = itemExchg->get(code);
-            if (!ayFacts->isArray()) continue;
+    for (const auto& item : contracts) {
+        bool bHasPID = (item.code.find('.') != std::string::npos);
+        std::string key = bHasPID ? fmt::format("{}.{}", item.exchg, item.code)
+                                  : fmt::format("{}.STK.{}", item.exchg, item.code);
 
-            /*
-             *	By Wesley @ 2021.12.21
-             *	先检查code的格式是不是包含PID，如STK.600000
-             *	如果包含PID，则直接格式化，如果不包含，则强制为STK
-             */
-            bool bHasPID = (code.find('.') != std::string::npos);
+        stk_cnt++;
 
-            std::string key;
-            if (bHasPID)
-                key = fmt::format("{}.{}", exchg, code);
-            else
-                key = fmt::format("{}.STK.{}", exchg, code);
-
-            stk_cnt++;
-
-            AdjFactorList& fctrLst = _adj_factors[key];
-            for (uint32_t i = 0; i < ayFacts->size(); i++) {
-                QTVariant* fItem = ayFacts->get(i);
-                AdjFactor adjFact;
-                adjFact._date = fItem->getUInt32("date");
-                adjFact._factor = fItem->getDouble("factor");
-
-                fctrLst.emplace_back(adjFact);
-                fct_cnt++;
-            }
-
-            // 一定要把第一条加进去，不然如果是前复权的话，可能会漏处理最早的数据
+        AdjFactorList& fctrLst = _adj_factors[key];
+        for (const auto& rec : item.factors) {
             AdjFactor adjFact;
-            adjFact._date = 19900101;
-            adjFact._factor = 1;
+            adjFact._date = rec.date;
+            adjFact._factor = rec.factor;
             fctrLst.emplace_back(adjFact);
-
-            std::sort(fctrLst.begin(), fctrLst.end(),
-                      [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
+            fct_cnt++;
         }
+
+        AdjFactor adjFact;
+        adjFact._date = 19900101;
+        adjFact._factor = 1;
+        fctrLst.emplace_back(adjFact);
+
+        std::sort(fctrLst.begin(), fctrLst.end(),
+                  [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
     }
 
     pipe_rdmreader_log(_sink, LL_INFO, "{} adjusting factors of {} tickers loaded", fct_cnt, stk_cnt);
-    doc->release();
     return true;
 }
 

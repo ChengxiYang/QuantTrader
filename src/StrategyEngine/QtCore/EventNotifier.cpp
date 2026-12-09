@@ -13,7 +13,7 @@
 #include "Common/Base/TimeUtils.hpp"
 #include "Includes/QtCollection.hpp"
 #include "Includes/QtTradeDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -37,10 +37,10 @@ EventNotifier::~EventNotifier() {
     if (_remover && _mq_sid != 0) _remover(_mq_sid);
 }
 
-bool EventNotifier::init(QTVariant* cfg) {
-    if (!cfg->getBoolean("active")) return false;
+bool EventNotifier::init(const NotifierConfig& cfg) {
+    if (!cfg.active) return false;
 
-    _url = cfg->getCString("url");
+    _url = cfg.url;
     std::string module = DLLHelper::wrap_module("QtMsgQue", "lib");
     // 先看工作目录下是否有对应模块
     std::string dllpath = WtHelper::getCWD() + module;

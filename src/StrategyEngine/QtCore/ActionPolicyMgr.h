@@ -15,7 +15,6 @@
 #include "Includes/FasterDefs.h"
 
 NS_QT_BEGIN
-class QTVariant;
 
 typedef enum tagActionType {
     AT_Unknown = 8888,

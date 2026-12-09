@@ -3,9 +3,8 @@
 #include <filesystem>
 
 #include "Common/Base/CodeHelper.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "EventNotifier.h"
@@ -32,7 +31,8 @@ void WtFilterMgr::load_filters(const char* fileName) {
         if (_notifier) _notifier->notify_event("Filter file has been reloaded");
     }
 
-    QTVariant* cfg = WTSCfgLoader::load_from_file(_filter_file.c_str());
+    FilterConfig cfg;
+    if (!QtConfigLoader::loadFilterConfig(_filter_file, cfg)) return;
 
     _filter_timestamp = lastModTime;
 
@@ -41,71 +41,52 @@ void WtFilterMgr::load_filters(const char* fileName) {
     _exec_filters.clear();
 
     // 读策略过滤器
-    QTVariant* filterStra = cfg->get("strategy_filters");
-    if (filterStra) {
-        auto keys = filterStra->memberNames();
-        for (const std::string& key : keys) {
-            QTVariant* cfgItem = filterStra->get(key.c_str());
-            const char* action = cfgItem->getCString("action");
-            FilterAction fAct = FA_None;
-            if (qt_stricmp(action, "ignore") == 0)
-                fAct = FA_Ignore;
-            else if (qt_stricmp(action, "redirect") == 0)
-                fAct = FA_Redirect;
+    for (const auto& entry : cfg.strategy_filters) {
+        FilterAction fAct = FA_None;
+        if (qt_stricmp(entry.action.c_str(), "ignore") == 0)
+            fAct = FA_Ignore;
+        else if (qt_stricmp(entry.action.c_str(), "redirect") == 0)
+            fAct = FA_Redirect;
 
-            if (fAct == FA_None) {
-                WTSLogger::error("Action {} of strategy filter {} not recognized", action, key);
-                continue;
-            }
-
-            FilterItem& fItem = _stra_filters[key];
-            fItem._key = key;
-            fItem._action = fAct;
-            fItem._target = cfgItem->getDouble("target");
-
-            WTSLogger::info("Strategy filter {} loaded", key);
+        if (fAct == FA_None) {
+            WTSLogger::error("Action {} of strategy filter {} not recognized", entry.action, entry.key);
+            continue;
         }
+
+        FilterItem& fItem = _stra_filters[entry.key];
+        fItem._key = entry.key;
+        fItem._action = fAct;
+        fItem._target = entry.target;
+
+        WTSLogger::info("Strategy filter {} loaded", entry.key);
     }
 
     // 读代码过滤器
-    QTVariant* filterCodes = cfg->get("code_filters");
-    if (filterCodes) {
-        auto codes = filterCodes->memberNames();
-        for (const std::string& stdCode : codes) {
-            QTVariant* cfgItem = filterCodes->get(stdCode.c_str());
-            const char* action = cfgItem->getCString("action");
-            FilterAction fAct = FA_None;
-            if (qt_stricmp(action, "ignore") == 0)
-                fAct = FA_Ignore;
-            else if (qt_stricmp(action, "redirect") == 0)
-                fAct = FA_Redirect;
+    for (const auto& entry : cfg.code_filters) {
+        FilterAction fAct = FA_None;
+        if (qt_stricmp(entry.action.c_str(), "ignore") == 0)
+            fAct = FA_Ignore;
+        else if (qt_stricmp(entry.action.c_str(), "redirect") == 0)
+            fAct = FA_Redirect;
 
-            if (fAct == FA_None) {
-                WTSLogger::error("Action {} of code filter {} not recognized", action, stdCode);
-                continue;
-            }
-
-            FilterItem& fItem = _code_filters[stdCode];
-            fItem._key = stdCode;
-            fItem._action = fAct;
-            fItem._target = cfgItem->getDouble("target");
-
-            WTSLogger::info("Code filter {} loaded", stdCode);
+        if (fAct == FA_None) {
+            WTSLogger::error("Action {} of code filter {} not recognized", entry.action, entry.key);
+            continue;
         }
+
+        FilterItem& fItem = _code_filters[entry.key];
+        fItem._key = entry.key;
+        fItem._action = fAct;
+        fItem._target = entry.target;
+
+        WTSLogger::info("Code filter {} loaded", entry.key);
     }
 
     // 读通道过滤器
-    QTVariant* filterExecuters = cfg->get("executer_filters");
-    if (filterExecuters) {
-        auto executer_ids = filterExecuters->memberNames();
-        for (const std::string& execid : executer_ids) {
-            bool bDisabled = filterExecuters->getBoolean(execid.c_str());
-            WTSLogger::info("Executer {} is %s", execid, bDisabled ? "disabled" : "enabled");
-            _exec_filters[execid] = bDisabled;
-        }
+    for (const auto& kv : cfg.executer_filters) {
+        WTSLogger::info("Executer {} is {}", kv.first, kv.second ? "disabled" : "enabled");
+        _exec_filters[kv.first] = kv.second;
     }
-
-    cfg->release();
 }
 
 bool WtFilterMgr::is_filtered_by_executer(const char* execid) {

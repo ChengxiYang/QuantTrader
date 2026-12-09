@@ -11,7 +11,7 @@
 
 NS_QT_BEGIN
 class QTTickData;
-class QTVariant;
+struct MatchEngineConfig;
 NS_QT_END
 
 USING_NS_QT;
@@ -65,7 +65,7 @@ class MatchEngine {
     inline QTTickData* grab_last_tick(const char* stdCode);
 
    public:
-    void init(QTVariant* cfg);
+    void init(const MatchEngineConfig& cfg);
 
     void regisSink(IMatchSink* sink) { _sink = sink; }
 

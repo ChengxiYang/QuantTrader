@@ -16,7 +16,7 @@
  */
 
 NS_QT_BEGIN
-class QTVariant;
+struct RiskMonConfig;
 class WTSPortFundInfo;
 
 /*
@@ -92,7 +92,7 @@ class QtRiskMonitor {
      *	ctx		执行单元运行环境
      *	code	管理的合约代码
      */
-    virtual void init(QtPortContext* ctx, QTVariant* cfg) { _ctx = ctx; }
+    virtual void init(QtPortContext* ctx, const RiskMonConfig& cfg) { (void)cfg; _ctx = ctx; }
 
     /*
      *	启动风控模块

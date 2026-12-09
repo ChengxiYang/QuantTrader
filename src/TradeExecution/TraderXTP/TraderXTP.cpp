@@ -17,7 +17,7 @@
 #include "Includes/QtError.hpp"
 #include "Includes/QtSessionInfo.hpp"
 #include "Includes/QtTradeDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 // By Wesley @ 2022.01.05
 #include "Common/Base/fmtlib.h"
@@ -488,27 +488,27 @@ void TraderXTP::OnQueryAsset(XTPQueryAssetRsp* asset, XTPRI* error_info, int req
 #pragma endregion "XTP::API:TraderSpi"
 
 #pragma region "ITraderApi"
-bool TraderXTP::init(QTVariant* params) {
-    _user = params->getCString("user");
-    _pass = params->getCString("pass");
-    _acckey = params->getCString("acckey");
+bool TraderXTP::init(const TraderConfig& params) {
+    _user = params.user;
+    _pass = params.pass;
+    _acckey = params.acckey;
 
-    _host = params->getCString("host");
-    _port = params->getInt32("port");
+    _host = params.host;
+    _port = params.port;
 
-    _client = params->getInt32("client");
+    _client = params.client;
 
-    _quick = params->getBoolean("quick");
+    _quick = params.quick;
 
-    _flowdir = params->getCString("flowdir");
+    _flowdir = params.flowdir;
 
-    _hbInterval = params->getUInt32("hbinterval");
+    _hbInterval = params.hbinterval;
 
     if (_flowdir.empty()) _flowdir = "XTPTDFlow";
 
     _flowdir = StrUtil::standardisePath(_flowdir);
 
-    std::string module = params->getCString("xtpmodule");
+    std::string module = params.xtpmodule;
     if (module.empty()) module = "xtptraderapi";
     std::string dllpath = getBinDir() + DLLHelper::wrap_module(module.c_str(), "lib");
     ;

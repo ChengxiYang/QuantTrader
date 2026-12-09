@@ -23,7 +23,7 @@
 
 NS_QT_BEGIN
 class QTTickData;
-class QTVariant;
+struct ReplayerConfig;
 class WTSKlineSlice;
 class WTSTickSlice;
 class WTSOrdDtlSlice;
@@ -365,7 +365,7 @@ class HisDataReplayer {
     void check_cache_days();
 
    public:
-    bool init(QTVariant* cfg, EventNotifier* notifier = NULL, IBtDataLoader* dataLoader = NULL);
+    bool init(const ReplayerConfig& cfg, EventNotifier* notifier = NULL, IBtDataLoader* dataLoader = NULL);
 
     bool prepare();
 

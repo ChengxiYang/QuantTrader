@@ -7,9 +7,8 @@
 #include "Includes/IHotMgr.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/SysUtils/QtCmpHelper.hpp"
 
 #include <rapidjson/document.h>
@@ -112,26 +111,24 @@ WtDataReader::WtDataReader() : _last_time(0), _base_data_mgr(NULL), _hot_mgr(NUL
 
 WtDataReader::~WtDataReader() {}
 
-void WtDataReader::init(QTVariant* cfg, IDataReaderSink* sink, IHisDataLoader* loader /* = NULL */) {
+void WtDataReader::init(const DataStoreConfig& cfg, IDataReaderSink* sink, IHisDataLoader* loader /* = NULL */) {
     IDataReader::init(cfg, sink, loader);
 
     _base_data_mgr = sink->get_basedata_mgr();
     _hot_mgr = sink->get_hot_mgr();
 
-    if (cfg == NULL) return;
-
-    std::string root_dir = cfg->getCString("path");
+    std::string root_dir = cfg.path;
     root_dir = StrUtil::standardisePath(root_dir);
 
     _rt_dir = root_dir + "rt/";
 
-    _his_dir = cfg->getCString("his_path");
+    _his_dir = cfg.his_path;
     if (!_his_dir.empty())
         _his_dir = StrUtil::standardisePath(_his_dir);
     else
         _his_dir = root_dir + "his/";
 
-    _adjust_flag = cfg->getUInt32("adjust_flag");
+    _adjust_flag = cfg.adjust_flag;
 
     pipe_reader_log(sink, LL_INFO, "WtDataReader initialized, rt dir is {}, hist dir is {}, adjust_flag is {}", _rt_dir,
                     _his_dir, _adjust_flag);
@@ -143,8 +140,8 @@ void WtDataReader::init(QTVariant* cfg, IDataReaderSink* sink, IHisDataLoader* l
      */
     bool bLoaded = loadStkAdjFactorsFromLoader();
 
-    if (!bLoaded && cfg->has("adjfactor"))
-        loadStkAdjFactorsFromFile(cfg->getCString("adjfactor"));
+    if (!bLoaded && !cfg.adjfactor.empty())
+        loadStkAdjFactorsFromFile(cfg.adjfactor.c_str());
     else
         pipe_reader_log(sink, LL_INFO, "No adjusting factor file configured, loading skipped");
 }
@@ -187,59 +184,40 @@ bool WtDataReader::loadStkAdjFactorsFromFile(const char* adjfile) {
         return false;
     }
 
-    QTVariant* doc = WTSCfgLoader::load_from_file(adjfile);
-    if (doc == NULL) {
+    std::vector<AdjFactorContractConfig> contracts;
+    if (!QtConfigLoader::loadAdjFactors(adjfile, contracts)) {
         pipe_reader_log(_sink, LL_ERROR, "Loading adjusting factors file {} failed", adjfile);
         return false;
     }
 
     uint32_t stk_cnt = 0;
     uint32_t fct_cnt = 0;
-    for (const std::string& exchg : doc->memberNames()) {
-        QTVariant* itemExchg = doc->get(exchg);
-        for (const std::string& code : itemExchg->memberNames()) {
-            QTVariant* ayFacts = itemExchg->get(code);
-            if (!ayFacts->isArray()) continue;
+    for (const auto& item : contracts) {
+        bool bHasPID = (item.code.find('.') != std::string::npos);
+        std::string key = bHasPID ? fmt::format("{}.{}", item.exchg, item.code)
+                                  : fmt::format("{}.STK.{}", item.exchg, item.code);
 
-            /*
-             *	By Wesley @ 2021.12.21
-             *	先检查code的格式是不是包含PID，如STK.600000
-             *	如果包含PID，则直接格式化，如果不包含，则强制为STK
-             */
-            bool bHasPID = (code.find('.') != std::string::npos);
+        stk_cnt++;
 
-            std::string key;
-            if (bHasPID)
-                key = fmt::format("{}.{}", exchg, code);
-            else
-                key = fmt::format("{}.STK.{}", exchg, code);
-
-            stk_cnt++;
-
-            AdjFactorList& fctrLst = _adj_factors[key];
-            for (uint32_t i = 0; i < ayFacts->size(); i++) {
-                QTVariant* fItem = ayFacts->get(i);
-                AdjFactor adjFact;
-                adjFact._date = fItem->getUInt32("date");
-                adjFact._factor = fItem->getDouble("factor");
-
-                fctrLst.emplace_back(adjFact);
-                fct_cnt++;
-            }
-
-            // 一定要把第一条加进去，不然如果是前复权的话，可能会漏处理最早的数据
+        AdjFactorList& fctrLst = _adj_factors[key];
+        for (const auto& rec : item.factors) {
             AdjFactor adjFact;
-            adjFact._date = 19900101;
-            adjFact._factor = 1;
+            adjFact._date = rec.date;
+            adjFact._factor = rec.factor;
             fctrLst.emplace_back(adjFact);
-
-            std::sort(fctrLst.begin(), fctrLst.end(),
-                      [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
+            fct_cnt++;
         }
+
+        AdjFactor adjFact;
+        adjFact._date = 19900101;
+        adjFact._factor = 1;
+        fctrLst.emplace_back(adjFact);
+
+        std::sort(fctrLst.begin(), fctrLst.end(),
+                  [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
     }
 
     pipe_reader_log(_sink, LL_INFO, "{} adjusting factors of {} tickers loaded", fct_cnt, stk_cnt);
-    doc->release();
     return true;
 }
 

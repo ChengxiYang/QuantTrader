@@ -9,11 +9,10 @@
  */
 #include "QtBaseDataMgr.h"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtSessionInfo.hpp"
-#include "Includes/QtVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "QtLogger.h"
@@ -226,70 +225,44 @@ bool WTSBaseDataMgr::loadSessions(const char* filename) {
         return false;
     }
 
-    QTVariant* root = WTSCfgLoader::load_from_file(filename);
-    if (root == NULL) {
+    std::vector<SessionItemConfig> sessions;
+    if (!QtConfigLoader::loadSessions(filename, sessions)) {
         WTSLogger::error("Loading session config file {} failed", filename);
         return false;
     }
 
-    for (const std::string& id : root->memberNames()) {
-        QTVariant* jVal = root->get(id);
+    for (const auto& item : sessions) {
+        WTSSessionInfo* sInfo = WTSSessionInfo::create(item.id.c_str(), item.name.c_str(), item.offset);
 
-        const char* name = jVal->getCString("name");
-        int32_t offset = jVal->getInt32("offset");
-
-        WTSSessionInfo* sInfo = WTSSessionInfo::create(id.c_str(), name, offset);
-
-        if (jVal->has("auction")) {
-            QTVariant* jAuc = jVal->get("auction");
-            sInfo->setAuctionTime(jAuc->getUInt32("from"), jAuc->getUInt32("to"));
-        } else if (jVal->has("auctions")) {
-            QTVariant* jAucs = jVal->get("auctions");
-            for (uint32_t i = 0; i < jAucs->size(); i++) {
-                QTVariant* jSec = jAucs->get(i);
-                sInfo->addAuctionTime(jSec->getUInt32("from"), jSec->getUInt32("to"));
+        if (item.has_single_auction) {
+            sInfo->setAuctionTime(item.single_auction.from, item.single_auction.to);
+        } else if (!item.auctions.empty()) {
+            for (const auto& sec : item.auctions) {
+                sInfo->addAuctionTime(sec.from, sec.to);
             }
         }
 
-        QTVariant* jSecs = jVal->get("sections");
-        if (jSecs == NULL || !jSecs->isArray()) continue;
+        if (item.sections.empty()) continue;
 
-        for (uint32_t i = 0; i < jSecs->size(); i++) {
-            QTVariant* jSec = jSecs->get(i);
-            sInfo->addTradingSection(jSec->getUInt32("from"), jSec->getUInt32("to"));
+        for (const auto& sec : item.sections) {
+            sInfo->addTradingSection(sec.from, sec.to);
         }
 
-        m_mapSessions->add(id.c_str(), sInfo);
+        m_mapSessions->add(item.id.c_str(), sInfo);
     }
-
-    root->release();
 
     return true;
 }
 
-void parseCommodity(WTSCommodityInfo* pCommInfo, QTVariant* jPInfo) {
-    pCommInfo->setPriceTick(jPInfo->getDouble("pricetick"));
-    pCommInfo->setVolScale(jPInfo->getUInt32("volscale"));
-
-    if (jPInfo->has("category"))
-        pCommInfo->setCategory((ContractCategory)jPInfo->getUInt32("category"));
-    else
-        pCommInfo->setCategory(CC_Stock);
-
-    pCommInfo->setCoverMode((CoverMode)jPInfo->getUInt32("covermode"));
-    pCommInfo->setPriceMode((PriceMode)jPInfo->getUInt32("pricemode"));
-
-    if (jPInfo->has("trademode"))
-        pCommInfo->setTradingMode((TradingMode)jPInfo->getUInt32("trademode"));
-    else
-        pCommInfo->setTradingMode(TM_Both);
-
-    double lotsTick = 1;
-    double minLots = 1;
-    if (jPInfo->has("lotstick")) lotsTick = jPInfo->getDouble("lotstick");
-    if (jPInfo->has("minlots")) minLots = jPInfo->getDouble("minlots");
-    pCommInfo->setLotsTick(lotsTick);
-    pCommInfo->setMinLots(minLots);
+void parseCommodity(WTSCommodityInfo* pCommInfo, const CommodityRuleConfig& rule) {
+    pCommInfo->setPriceTick(rule.pricetick);
+    pCommInfo->setVolScale(rule.volscale);
+    pCommInfo->setCategory(rule.has_category ? (ContractCategory)rule.category : CC_Stock);
+    pCommInfo->setCoverMode((CoverMode)rule.covermode);
+    pCommInfo->setPriceMode((PriceMode)rule.pricemode);
+    pCommInfo->setTradingMode(rule.has_trademode ? (TradingMode)rule.trademode : TM_Both);
+    pCommInfo->setLotsTick(rule.lotstick);
+    pCommInfo->setMinLots(rule.minlots);
 }
 
 bool WTSBaseDataMgr::loadCommodities(const char* filename) {
@@ -298,44 +271,34 @@ bool WTSBaseDataMgr::loadCommodities(const char* filename) {
         return false;
     }
 
-    QTVariant* root = WTSCfgLoader::load_from_file(filename);
-    if (root == NULL) {
+    std::vector<CommodityItemConfig> commodities;
+    if (!QtConfigLoader::loadCommodities(filename, commodities)) {
         WTSLogger::error("Loading commodities config file {} failed", filename);
         return false;
     }
 
-    for (const std::string& exchg : root->memberNames()) {
-        QTVariant* jExchg = root->get(exchg);
-
-        for (const std::string& pid : jExchg->memberNames()) {
-            QTVariant* jPInfo = jExchg->get(pid);
-
-            const char* name = jPInfo->getCString("name");
-            const char* sid = jPInfo->getCString("session");
-            const char* hid = jPInfo->getCString("holiday");
-
-            if (strlen(sid) == 0) {
-                WTSLogger::warn("No session configured for {}.{}", exchg.c_str(), pid.c_str());
-                continue;
-            }
-
-            WTSCommodityInfo* pCommInfo = WTSCommodityInfo::create(pid.c_str(), name, exchg.c_str(), sid, hid);
-            parseCommodity(pCommInfo, jPInfo);
-
-            WTSSessionInfo* sInfo = getSession(sid);
-            pCommInfo->setSessionInfo(sInfo);
-
-            std::string key = fmt::format("{}.{}", exchg.c_str(), pid.c_str());
-            if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
-
-            m_mapCommodities->add(key, pCommInfo, false);
-
-            m_mapSessionCode[sid].insert(key);
+    for (const auto& item : commodities) {
+        if (item.rule.session.empty()) {
+            WTSLogger::warn("No session configured for {}.{}", item.exchg.c_str(), item.pid.c_str());
+            continue;
         }
+
+        WTSCommodityInfo* pCommInfo = WTSCommodityInfo::create(
+            item.pid.c_str(), item.rule.name.c_str(), item.exchg.c_str(), item.rule.session.c_str(), item.rule.holiday.c_str());
+        parseCommodity(pCommInfo, item.rule);
+
+        WTSSessionInfo* sInfo = getSession(item.rule.session.c_str());
+        pCommInfo->setSessionInfo(sInfo);
+
+        std::string key = fmt::format("{}.{}", item.exchg.c_str(), item.pid.c_str());
+        if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
+
+        m_mapCommodities->add(key, pCommInfo, false);
+
+        m_mapSessionCode[item.rule.session].insert(key);
     }
 
     WTSLogger::info("Commodities configuration file {} loaded", filename);
-    root->release();
     return true;
 }
 
@@ -345,109 +308,72 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
         return false;
     }
 
-    QTVariant* root = WTSCfgLoader::load_from_file(filename);
-    if (root == NULL) {
+    std::vector<ContractItemConfig> contracts;
+    if (!QtConfigLoader::loadContracts(filename, contracts)) {
         WTSLogger::error("Loading contracts config file {} failed", filename);
         return false;
     }
 
-    for (const std::string& exchg : root->memberNames()) {
-        QTVariant* jExchg = root->get(exchg);
+    for (const auto& item : contracts) {
+        WTSCommodityInfo* commInfo = NULL;
+        std::string pid;
+        if (item.has_product) {
+            pid = item.product;
+            commInfo = getCommodity(item.exchg.c_str(), pid.c_str());
+        } else if (item.has_rules) {
+            pid = item.code;
+            std::string sid = item.rules.session.empty() ? "ALLDAY" : item.rules.session;
+            std::string hid = item.rules.holiday;
 
-        for (const std::string& code : jExchg->memberNames()) {
-            QTVariant* jcInfo = jExchg->get(code);
+            commInfo = WTSCommodityInfo::create(pid.c_str(), item.name.c_str(), item.exchg_key.c_str(), sid.c_str(),
+                                                hid.c_str());
+            parseCommodity(commInfo, item.rules);
+            WTSSessionInfo* sInfo = getSession(sid.c_str());
+            commInfo->setSessionInfo(sInfo);
 
-            /*
-             *	By Wesley @ 2021.12.28
-             *	这里做一个兼容，如果product为空,先检查是否配置了rules属性，如果配置了rules属性，把合约单独当成品种自动加入
-             *	如果没有配置rules，则直接跳过该合约
-             */
-            WTSCommodityInfo* commInfo = NULL;
-            std::string pid;
-            if (jcInfo->has("product")) {
-                pid = jcInfo->getCString("product");
-                commInfo = getCommodity(jcInfo->getCString("exchg"), pid.c_str());
-            } else if (jcInfo->has("rules")) {
-                pid = code.c_str();
-                QTVariant* jPInfo = jcInfo->get("rules");
-                const char* name = jcInfo->getCString("name");
-                std::string sid = jPInfo->getCString("session");
-                std::string hid;
-                if (jPInfo->has("holiday")) hid = jPInfo->getCString("holiday");
+            std::string key = fmt::format("{}.{}", item.exchg_key.c_str(), pid.c_str());
+            if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
 
-                // 这里不能像解析commodity那样处理，直接赋值为ALLDAY
-                if (sid.empty()) sid = "ALLDAY";
+            m_mapCommodities->add(key, commInfo, false);
+            m_mapSessionCode[sid].insert(key);
 
-                commInfo = WTSCommodityInfo::create(pid.c_str(), name, exchg.c_str(), sid.c_str(), hid.c_str());
-                parseCommodity(commInfo, jPInfo);
-                WTSSessionInfo* sInfo = getSession(sid.c_str());
-                commInfo->setSessionInfo(sInfo);
-
-                std::string key = fmt::format("{}.{}", exchg.c_str(), pid.c_str());
-                if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
-
-                m_mapCommodities->add(key, commInfo, false);
-
-                m_mapSessionCode[sid].insert(key);
-
-                WTSLogger::debug("Commodity {} has been automatically added", key.c_str());
-            }
-
-            if (commInfo == NULL) {
-                WTSLogger::warn("Commodity {}.{} not found, contract {} skipped", jcInfo->getCString("exchg"),
-                                jcInfo->getCString("product"), code.c_str());
-                continue;
-            }
-
-            WTSContractInfo* cInfo = WTSContractInfo::create(code.c_str(), jcInfo->getCString("name"),
-                                                             jcInfo->getCString("exchg"), pid.c_str());
-
-            cInfo->setCommInfo(commInfo);
-
-            uint32_t maxMktQty = 1000000;
-            uint32_t maxLmtQty = 1000000;
-            uint32_t minMktQty = 1;
-            uint32_t minLmtQty = 1;
-            if (jcInfo->has("maxmarketqty")) maxMktQty = jcInfo->getUInt32("maxmarketqty");
-            if (jcInfo->has("maxlimitqty")) maxLmtQty = jcInfo->getUInt32("maxlimitqty");
-            if (jcInfo->has("minmarketqty")) minMktQty = jcInfo->getUInt32("minmarketqty");
-            if (jcInfo->has("minlimitqty")) minLmtQty = jcInfo->getUInt32("minlimitqty");
-            cInfo->setVolumeLimits(maxMktQty, maxLmtQty, minMktQty, minLmtQty);
-
-            uint32_t opendate = 0;
-            uint32_t expiredate = 0;
-            if (jcInfo->has("opendate")) opendate = jcInfo->getUInt32("opendate");
-            if (jcInfo->has("expiredate")) expiredate = jcInfo->getUInt32("expiredate");
-            cInfo->setDates(opendate, expiredate);
-
-            double lMargin = 0;
-            double sMargin = 0;
-            if (jcInfo->has("longmarginratio")) lMargin = jcInfo->getDouble("longmarginratio");
-            if (jcInfo->has("shortmarginratio")) sMargin = jcInfo->getDouble("shortmarginratio");
-            cInfo->setMarginRatios(lMargin, sMargin);
-
-            WTSContractList* contractList = (WTSContractList*)m_mapExchgContract->get(std::string(cInfo->getExchg()));
-            if (contractList == NULL) {
-                contractList = WTSContractList::create();
-                m_mapExchgContract->add(std::string(cInfo->getExchg()), contractList, false);
-            }
-            contractList->add(std::string(cInfo->getCode()), cInfo, false);
-
-            commInfo->addCode(code.c_str());
-
-            std::string key = std::string(cInfo->getCode());
-            WTSArray* ayInst = (WTSArray*)m_mapContracts->get(key);
-            if (ayInst == NULL) {
-                ayInst = WTSArray::create();
-                m_mapContracts->add(key, ayInst, false);
-            }
-
-            ayInst->append(cInfo, true);
+            WTSLogger::debug("Commodity {} has been automatically added", key.c_str());
         }
+
+        if (commInfo == NULL) {
+            WTSLogger::warn("Commodity {}.{} not found, contract {} skipped", item.exchg.c_str(), item.product.c_str(),
+                            item.code.c_str());
+            continue;
+        }
+
+        WTSContractInfo* cInfo =
+            WTSContractInfo::create(item.code.c_str(), item.name.c_str(), item.exchg.c_str(), pid.c_str());
+
+        cInfo->setCommInfo(commInfo);
+        cInfo->setVolumeLimits(item.maxmarketqty, item.maxlimitqty, item.minmarketqty, item.minlimitqty);
+        cInfo->setDates(item.opendate, item.expiredate);
+        cInfo->setMarginRatios(item.longmarginratio, item.shortmarginratio);
+
+        WTSContractList* contractList = (WTSContractList*)m_mapExchgContract->get(std::string(cInfo->getExchg()));
+        if (contractList == NULL) {
+            contractList = WTSContractList::create();
+            m_mapExchgContract->add(std::string(cInfo->getExchg()), contractList, false);
+        }
+        contractList->add(std::string(cInfo->getCode()), cInfo, false);
+
+        commInfo->addCode(item.code.c_str());
+
+        std::string key = std::string(cInfo->getCode());
+        WTSArray* ayInst = (WTSArray*)m_mapContracts->get(key);
+        if (ayInst == NULL) {
+            ayInst = WTSArray::create();
+            m_mapContracts->add(key, ayInst, false);
+        }
+
+        ayInst->append(cInfo, true);
     }
 
     WTSLogger::info("Contracts configuration file {} loaded, {} exchanges", filename, m_mapExchgContract->size());
-    root->release();
     return true;
 }
 
@@ -457,24 +383,18 @@ bool WTSBaseDataMgr::loadHolidays(const char* filename) {
         return false;
     }
 
-    QTVariant* root = WTSCfgLoader::load_from_file(filename);
-    if (root == NULL) {
+    std::vector<HolidayItemConfig> holidays;
+    if (!QtConfigLoader::loadHolidays(filename, holidays)) {
         WTSLogger::error("Loading holidays config file {} failed", filename);
         return false;
     }
 
-    for (const std::string& hid : root->memberNames()) {
-        QTVariant* jHolidays = root->get(hid);
-        if (!jHolidays->isArray()) continue;
-
-        TradingDayTpl& trdDayTpl = m_mapTradingDay[hid];
-        for (uint32_t i = 0; i < jHolidays->size(); i++) {
-            QTVariant* hItem = jHolidays->get(i);
-            trdDayTpl._holidays.insert(hItem->asUInt32());
+    for (const auto& item : holidays) {
+        TradingDayTpl& trdDayTpl = m_mapTradingDay[item.id];
+        for (uint32_t dt : item.dates) {
+            trdDayTpl._holidays.insert(dt);
         }
     }
-
-    root->release();
 
     return true;
 }

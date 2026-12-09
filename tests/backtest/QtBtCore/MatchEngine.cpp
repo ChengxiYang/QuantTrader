@@ -3,7 +3,7 @@
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -13,10 +13,8 @@
 
 extern uint32_t makeLocalOrderID();
 
-void MatchEngine::init(QTVariant* cfg) {
-    if (cfg == NULL) return;
-
-    _cancelrate = cfg->getDouble("cancelrate");
+void MatchEngine::init(const MatchEngineConfig& cfg) {
+    _cancelrate = cfg.cancelrate;
 }
 
 void MatchEngine::clear() { _orders.clear(); }

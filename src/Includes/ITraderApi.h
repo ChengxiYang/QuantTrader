@@ -10,7 +10,7 @@
 #include "QtTypes.h"
 
 NS_QT_BEGIN
-class QTVariant;
+struct TraderConfig;
 class WTSEntrust;
 class WTSOrderInfo;
 class WTSTradeInfo;
@@ -183,7 +183,7 @@ class ITraderApi {
     /*
      *	初始化解析管理器
      */
-    virtual bool init(QTVariant* params) { return false; }
+    virtual bool init(const TraderConfig& params) { (void)params; return false; }
 
     /*
      *	释放解析管理器

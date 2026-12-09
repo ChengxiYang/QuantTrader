@@ -6,9 +6,9 @@
 #include "Includes/ExecuteDefs.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/ITraderApi.h"
+#include "Includes/QtConfig.hpp"
 
 NS_QT_BEGIN
-class QTVariant;
 class ActionPolicyMgr;
 class WTSContractInfo;
 class WTSCommodityInfo;
@@ -78,7 +78,7 @@ class TraderAdapter : public ITraderSpi {
     } RiskParams;
 
    public:
-    bool init(const char* id, QTVariant* params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr);
+    bool init(const char* id, const TraderConfig& params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr);
     bool initExt(const char* id, ITraderApi* api, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr);
 
     void release();
@@ -186,7 +186,8 @@ class TraderAdapter : public ITraderSpi {
     virtual void handleTraderLog(QTLogLevel ll, const char* message) override;
 
    private:
-    QTVariant* _cfg;
+    TraderConfig _cfg;
+    bool _inited = false;
     std::string _id;
     std::string _order_pattern;
 

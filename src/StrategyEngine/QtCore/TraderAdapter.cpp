@@ -24,7 +24,6 @@
 #include "Includes/QtRiskDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
 #include "Includes/QtTradeDef.hpp"
-#include "Includes/QtVariant.hpp"
 #include "Includes/QtVersion.h"
 
 #include "Common/Tools/QtLogger.h"
@@ -69,7 +68,6 @@ inline const char* formatAction(QTDirectionType dType, QTOffsetType oType) {
 
 TraderAdapter::TraderAdapter(EventNotifier* caster /* = NULL */)
     : _id(""),
-      _cfg(NULL),
       _state(AS_NOTLOGIN),
       _trader_api(NULL),
       _orders(NULL),
@@ -83,46 +81,41 @@ TraderAdapter::~TraderAdapter() {
     if (_stat_map) _stat_map->release();
 }
 
-bool TraderAdapter::init(const char* id, QTVariant* params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr) {
-    if (params == NULL) return false;
-
+bool TraderAdapter::init(const char* id, const TraderConfig& params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr) {
     _policy_mgr = policyMgr;
     _bd_mgr = bdMgr;
     _id = id;
 
     _order_pattern = fmt::format("otp.{}", id);
 
-    if (_cfg != NULL) return false;
+    if (_inited) return false;
 
     _cfg = params;
-    _cfg->retain();
+    _inited = true;
 
-    _ignore_sefmatch = _cfg->getBoolean("ignore_selfmatch");
-    _save_data = _cfg->getBoolean("savedata");
+    _ignore_sefmatch = _cfg.ignore_selfmatch;
+    _save_data = _cfg.savedata;
     if (_save_data) initSaveData();
 
     // 这里解析流量风控参数
-    QTVariant* cfgRisk = params->get("riskmon");
-    if (cfgRisk) {
-        if (cfgRisk->getBoolean("active")) {
+    if (_cfg.riskmon.active || !_cfg.riskmon.policy.empty()) {
+        if (_cfg.riskmon.active) {
             _risk_mon_enabled = true;
 
-            QTVariant* cfgPolicy = cfgRisk->get("policy");
-            auto keys = cfgPolicy->memberNames();
-            for (auto it = keys.begin(); it != keys.end(); it++) {
-                const char* product = (*it).c_str();
-                QTVariant* vProdItem = cfgPolicy->get(product);
+            for (const auto& kv : _cfg.riskmon.policy) {
+                const std::string& product = kv.first;
+                const auto& vProdItem = kv.second;
                 RiskParams& rParam = _risk_params_map[product];
-                rParam._cancel_total_limits = vProdItem->getUInt32("cancel_total_limits");
-                rParam._cancel_times_boundary = vProdItem->getUInt32("cancel_times_boundary");
-                rParam._cancel_stat_timespan = vProdItem->getUInt32("cancel_stat_timespan");
+                rParam._cancel_total_limits = vProdItem.cancel_total_limits;
+                rParam._cancel_times_boundary = vProdItem.cancel_times_boundary;
+                rParam._cancel_stat_timespan = vProdItem.cancel_stat_timespan;
 
-                rParam._order_total_limits = vProdItem->getUInt32("order_total_limits");
-                rParam._order_times_boundary = vProdItem->getUInt32("order_times_boundary");
-                rParam._order_stat_timespan = vProdItem->getUInt32("order_stat_timespan");
+                rParam._order_total_limits = vProdItem.order_total_limits;
+                rParam._order_times_boundary = vProdItem.order_times_boundary;
+                rParam._order_stat_timespan = vProdItem.order_stat_timespan;
 
                 WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                                   "[{}] Risk control rule {} of trading channel loaded", _id.c_str(), product);
+                                   "[{}] Risk control rule {} of trading channel loaded", _id.c_str(), product.c_str());
             }
 
             auto it = _risk_params_map.find("default");
@@ -141,9 +134,9 @@ bool TraderAdapter::init(const char* id, QTVariant* params, IBaseDataMgr* bdMgr,
                            _id.c_str());
     }
 
-    if (params->getString("module").empty()) return false;
+    if (params.module.empty()) return false;
 
-    std::string module = DLLHelper::wrap_module(params->getCString("module"), "lib");
+    std::string module = DLLHelper::wrap_module(params.module.c_str(), "lib");
     ;
 
     // 先看工作目录下是否有交易模块
@@ -192,13 +185,14 @@ bool TraderAdapter::initExt(const char* id, ITraderApi* api, IBaseDataMgr* bdMgr
 
     _order_pattern = fmt::format("otp.{}", id);
 
-    if (_cfg != NULL) return false;
+    if (_inited) return false;
+    _inited = true;
 
     _save_data = true;
     if (_save_data) initSaveData();
 
     _trader_api = api;
-    if (!_trader_api->init(NULL)) {
+    if (!_trader_api->init(TraderConfig{})) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trader initializing failed", id);
         return false;
     }
@@ -1249,7 +1243,7 @@ uint32_t TraderAdapter::closeShort(const char* stdCode, double price, double qty
 void TraderAdapter::handleEvent(QTTraderEvent e, int32_t ec) {
     if (e == WTE_Connect) {
         if (ec == 0) {
-            _trader_api->login(_cfg->getCString("user"), _cfg->getCString("pass"), WT_PRODUCT);
+            _trader_api->login(_cfg.user.c_str(), _cfg.pass.c_str(), WT_PRODUCT);
         } else {
             WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trading channel connecting failed: {}",
                                _id.c_str(), ec);

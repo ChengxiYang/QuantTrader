@@ -23,9 +23,7 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Includes/ILogHandler.h"
-#include "Includes/QtVariant.hpp"
-
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 
 #include "QtLogger.h"
 
@@ -35,15 +33,13 @@
 #include <spdlog/sinks/ostream_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-const char* DYN_PATTERN = "dyn_pattern";
-
 ILogHandler* WTSLogger::m_logHandler = NULL;
 QTLogLevel WTSLogger::m_logLevel = LL_NONE;
 bool WTSLogger::m_bStopped = false;
 bool WTSLogger::m_bInited = false;
 bool WTSLogger::m_bTpInited = false;
 SpdLoggerPtr WTSLogger::m_rootLogger = NULL;
-WTSLogger::LogPatterns* WTSLogger::m_mapPatterns = NULL;
+std::unordered_map<std::string, LoggerItemConfig> WTSLogger::m_mapPatterns;
 thread_local char WTSLogger::m_buffer[];
 std::set<std::string> WTSLogger::m_setDynLoggers;
 
@@ -106,43 +102,41 @@ void WTSLogger::print_message(const char* buffer) {
     fmt::print("\r\n");
 }
 
-void WTSLogger::initLogger(const char* catName, QTVariant* cfgLogger) {
-    bool bAsync = cfgLogger->getBoolean("async");
-    const char* level = cfgLogger->getCString("level");
+void WTSLogger::initLogger(const char* catName, const LoggerItemConfig& cfgLogger) {
+    bool bAsync = cfgLogger.async;
+    const char* level = cfgLogger.level.c_str();
 
-    QTVariant* cfgSinks = cfgLogger->get("sinks");
     std::vector<spdlog::sink_ptr> sinks;
-    for (uint32_t idx = 0; idx < cfgSinks->size(); idx++) {
-        QTVariant* cfgSink = cfgSinks->get(idx);
-        const char* type = cfgSink->getCString("type");
+    for (const auto& cfgSink : cfgLogger.sinks) {
+        const char* type = cfgSink.type.c_str();
         if (strcmp(type, "daily_file_sink") == 0) {
-            std::string filename = cfgSink->getString("filename");
+            std::string filename = cfgSink.filename;
             StrUtil::replace(filename, "%s", catName);
             checkDirs(filename.c_str());
             auto sink = std::make_shared<spdlog::sinks::daily_file_sink_mt>(filename, 0, 0);
-            sink->set_pattern(cfgSink->getCString("pattern"));
+            sink->set_pattern(cfgSink.pattern.c_str());
             sinks.emplace_back(sink);
         } else if (strcmp(type, "basic_file_sink") == 0) {
-            std::string filename = cfgSink->getString("filename");
+            std::string filename = cfgSink.filename;
             StrUtil::replace(filename, "%s", catName);
             checkDirs(filename.c_str());
-            auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(filename, cfgSink->getBoolean("truncate"));
-            sink->set_pattern(cfgSink->getCString("pattern"));
+            auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(filename, cfgSink.truncate);
+            sink->set_pattern(cfgSink.pattern.c_str());
             sinks.emplace_back(sink);
         } else if (strcmp(type, "console_sink") == 0) {
             auto sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-            sink->set_pattern(cfgSink->getCString("pattern"));
+            sink->set_pattern(cfgSink.pattern.c_str());
             sinks.emplace_back(sink);
         } else if (strcmp(type, "ostream_sink") == 0) {
             auto sink = std::make_shared<spdlog::sinks::ostream_sink_mt>(std::cout, true);
-            sink->set_pattern(cfgSink->getCString("pattern"));
+            sink->set_pattern(cfgSink.pattern.c_str());
             sinks.emplace_back(sink);
         }
     }
 
     if (!bAsync) {
         auto logger = std::make_shared<spdlog::logger>(catName, sinks.begin(), sinks.end());
-        logger->set_level(str_to_level(cfgLogger->getCString("level")));
+        logger->set_level(str_to_level(level));
         spdlog::register_logger(logger);
     } else {
         if (!m_bTpInited) {
@@ -152,12 +146,12 @@ void WTSLogger::initLogger(const char* catName, QTVariant* cfgLogger) {
 
         auto logger = std::make_shared<spdlog::async_logger>(catName, sinks.begin(), sinks.end(), spdlog::thread_pool(),
                                                              spdlog::async_overflow_policy::block);
-        logger->set_level(str_to_level(cfgLogger->getCString("level")));
+        logger->set_level(str_to_level(level));
         spdlog::register_logger(logger);
     }
 
     if (strcmp(catName, "root") == 0) {
-        m_logLevel = str_to_ll(cfgLogger->getCString("level"));
+        m_logLevel = str_to_ll(level);
     }
 }
 
@@ -167,24 +161,16 @@ void WTSLogger::init(const char* propFile /* = "logcfg.json" */, bool isFile /* 
 
     if (isFile && !StdFile::exists(propFile)) return;
 
-    QTVariant* cfg = isFile ? WTSCfgLoader::load_from_file(propFile) : WTSCfgLoader::load_from_content(propFile, false);
-    if (cfg == NULL) return;
+    LogConfig cfg;
+    bool loaded = isFile ? QtConfigLoader::loadLogConfig(propFile, cfg)
+                         : QtConfigLoader::loadLogConfigFromContent(propFile, cfg);
+    if (!loaded) return;
 
-    auto keys = cfg->memberNames();
-    for (std::string& key : keys) {
-        QTVariant* cfgItem = cfg->get(key.c_str());
-        if (key == DYN_PATTERN) {
-            auto pkeys = cfgItem->memberNames();
-            for (std::string& pkey : pkeys) {
-                QTVariant* cfgPattern = cfgItem->get(pkey.c_str());
-                if (m_mapPatterns == NULL) m_mapPatterns = LogPatterns::create();
-
-                m_mapPatterns->add(pkey.c_str(), cfgPattern, true);
-            }
-            continue;
-        }
-
-        initLogger(key.c_str(), cfgItem);
+    for (const auto& kv : cfg.dyn_patterns) {
+        m_mapPatterns[kv.first] = kv.second;
+    }
+    for (const auto& kv : cfg.loggers) {
+        initLogger(kv.first.c_str(), kv.second);
     }
 
     m_rootLogger = getLogger("root");
@@ -203,7 +189,7 @@ void WTSLogger::registerHandler(ILogHandler* handler /* = NULL */) { m_logHandle
 
 void WTSLogger::stop() {
     m_bStopped = true;
-    if (m_mapPatterns) m_mapPatterns->release();
+    m_mapPatterns.clear();
     spdlog::shutdown();
 }
 
@@ -354,12 +340,10 @@ SpdLoggerPtr WTSLogger::getLogger(const char* logger, const char* pattern /* = "
     SpdLoggerPtr ret = spdlog::get(logger);
     if (ret == NULL && strlen(pattern) > 0) {
         // 当成动态的日志来处理
-        if (m_mapPatterns == NULL) return SpdLoggerPtr();
+        auto it = m_mapPatterns.find(pattern);
+        if (it == m_mapPatterns.end()) return SpdLoggerPtr();
 
-        QTVariant* cfg = (QTVariant*)m_mapPatterns->get(pattern);
-        if (cfg == NULL) return SpdLoggerPtr();
-
-        initLogger(logger, cfg);
+        initLogger(logger, it->second);
 
         m_setDynLoggers.insert(logger);
 

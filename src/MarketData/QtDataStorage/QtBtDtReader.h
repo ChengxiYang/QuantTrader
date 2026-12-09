@@ -10,7 +10,7 @@
 #include "DataDefine.h"
 
 NS_QT_BEGIN
-class QTVariant;
+struct DataStoreConfig;
 class WTSTickSlice;
 class WTSKlineSlice;
 class WTSOrdDtlSlice;
@@ -30,7 +30,7 @@ class WtBtDtReader : public IBtDtReader {
     //////////////////////////////////////////////////////////////////////////
     // IBtDtReader
    public:
-    virtual void init(QTVariant* cfg, IBtDtReaderSink* sink);
+    virtual void init(const DataStoreConfig& cfg, IBtDtReaderSink* sink) override;
 
     virtual bool read_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, std::string& buffer) override;
     virtual bool read_raw_ticks(const char* exchg, const char* code, uint32_t uDate, std::string& buffer) override;

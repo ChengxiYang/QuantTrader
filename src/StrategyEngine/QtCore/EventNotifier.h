@@ -24,7 +24,7 @@ typedef void (*FuncRegCallbacks)(FuncLogCallback);
 NS_QT_BEGIN
 class WTSTradeInfo;
 class WTSOrderInfo;
-class QTVariant;
+struct NotifierConfig;
 
 class EventNotifier {
    public:
@@ -38,7 +38,7 @@ class EventNotifier {
                      std::string& output);
 
    public:
-    bool init(QTVariant* cfg);
+    bool init(const NotifierConfig& cfg);
 
     void notify(const char* trader, uint32_t localid, const char* stdCode, WTSTradeInfo* trdInfo);
     void notify(const char* trader, uint32_t localid, const char* stdCode, WTSOrderInfo* ordInfo);

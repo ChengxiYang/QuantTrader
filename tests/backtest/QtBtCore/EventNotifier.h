@@ -23,7 +23,7 @@ typedef void (*FuncLogCallback)(unsigned long, const char*, bool);
 typedef void (*FuncRegCallbacks)(FuncLogCallback);
 
 NS_QT_BEGIN
-class QTVariant;
+struct NotifierConfig;
 
 class EventNotifier {
    public:
@@ -31,7 +31,7 @@ class EventNotifier {
     ~EventNotifier();
 
    public:
-    bool init(QTVariant* cfg);
+    bool init(const NotifierConfig& cfg);
     void notifyEvent(const char* evtType);
     void notifyData(const char* topic, void* data, uint32_t dataLen);
     void notifyFund(const char* topic, uint32_t uDate, double total_profit, double dynprofit, double dynbalance,

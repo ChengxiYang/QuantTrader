@@ -9,10 +9,9 @@
  */
 #include "QtHotMgr.h"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 
 #include "Includes/QtSwitchItem.hpp"
-#include "Includes/QtVariant.hpp"
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
@@ -160,8 +159,8 @@ bool WTSHotMgr::loadCustomRules(const char* tag, const char* filename) {
         return false;
     }
 
-    QTVariant* root = WTSCfgLoader::load_from_file(filename);
-    if (root == NULL) return false;
+    std::vector<HotSwitchItemConfig> items;
+    if (!QtConfigLoader::loadHotRules(filename, items)) return false;
 
     if (m_mapCustRules == NULL) m_mapCustRules = WTSCustomSwitchMap::create();
 
@@ -171,38 +170,31 @@ bool WTSHotMgr::loadCustomRules(const char* tag, const char* filename) {
         m_mapCustRules->add(tag, prodMap, false);
     }
 
-    for (const std::string& exchg : root->memberNames()) {
-        QTVariant* jExchg = root->get(exchg);
+    std::unordered_map<std::string, double> factorMap;
+    std::unordered_map<std::string, std::string> lastCodeMap;
 
-        for (const std::string& pid : jExchg->memberNames()) {
-            QTVariant* jProduct = jExchg->get(pid);
-            std::string fullPid = fmt::format("{}.{}", exchg, pid);
-
-            WTSDateHotMap* dateMap = WTSDateHotMap::create();
+    for (const auto& item : items) {
+        std::string fullPid = fmt::format("{}.{}", item.exchg, item.pid);
+        WTSDateHotMap* dateMap = (WTSDateHotMap*)prodMap->get(fullPid.c_str());
+        if (dateMap == NULL) {
+            dateMap = WTSDateHotMap::create();
             prodMap->add(fullPid.c_str(), dateMap, false);
-
-            std::string lastCode;
-            double factor = 1.0;
-            for (uint32_t i = 0; i < jProduct->size(); i++) {
-                QTVariant* jHotItem = jProduct->get(i);
-                WTSSwitchItem* pItem = WTSSwitchItem::create(exchg.c_str(), pid.c_str(), jHotItem->getCString("from"),
-                                                             jHotItem->getCString("to"), jHotItem->getUInt32("date"));
-
-                // 计算复权因子
-                double oldclose = jHotItem->getDouble("oldclose");
-                double newclose = jHotItem->getDouble("newclose");
-                factor *= (decimal::eq(oldclose, 0.0) ? 1.0 : (oldclose / newclose));
-                pItem->set_factor(factor);
-                dateMap->add(pItem->switch_date(), pItem, false);
-                lastCode = jHotItem->getCString("to");
-            }
-
-            std::string fullCode = fmt::format("{}.{}", exchg.c_str(), lastCode.c_str());
-            m_mapCustCodes[tag].insert(fullCode);
+            factorMap[fullPid] = 1.0;
         }
+
+        WTSSwitchItem* pItem = WTSSwitchItem::create(item.exchg.c_str(), item.pid.c_str(), item.from.c_str(),
+                                                     item.to.c_str(), item.date);
+
+        double& factor = factorMap[fullPid];
+        factor *= (decimal::eq(item.oldclose, 0.0) ? 1.0 : (item.oldclose / item.newclose));
+        pItem->set_factor(factor);
+        dateMap->add(pItem->switch_date(), pItem, false);
+        lastCodeMap[fullPid] = fmt::format("{}.{}", item.exchg, item.to);
     }
 
-    root->release();
+    for (const auto& kv : lastCodeMap) {
+        m_mapCustCodes[tag].insert(kv.second);
+    }
     return true;
 }
 

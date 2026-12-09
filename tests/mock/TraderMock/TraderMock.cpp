@@ -17,7 +17,7 @@
 #include "Includes/QtCollection.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtError.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 template <typename... Args>
 inline void write_trader_log(ITraderSpi* sink, QTLogLevel ll, const char* format, const Args&... args) {
@@ -63,49 +63,41 @@ std::string TraderMock::makePosKey(const std::string& exchg, const std::string& 
     return fmt::format("{}.{}", exchg, code);
 }
 
-bool TraderMock::init(QTVariant* params) {
+bool TraderMock::init(const TraderConfig& params) {
     _trading_date = TimeUtils::getCurDate();
 
-    if (params != NULL) {
-        if (params->has("init_cash")) _init_cash = params->getDouble("init_cash");
-        if (params->has("commission_rate")) _commission_rate = params->getDouble("commission_rate");
-        if (params->has("fill_delay_ms")) _fill_delay_ms = params->getUInt32("fill_delay_ms");
-        if (params->has("t_plus_one")) _t_plus_one = params->getBoolean("t_plus_one");
-        if (params->has("trading_date")) {
-            uint32_t cfgDate = params->getUInt32("trading_date");
-            if (cfgDate > 0) _trading_date = cfgDate;
-        }
+    _init_cash = params.init_cash;
+    _commission_rate = params.commission_rate;
+    _fill_delay_ms = params.fill_delay_ms;
+    _t_plus_one = params.t_plus_one;
+    if (params.trading_date > 0) _trading_date = params.trading_date;
 
-        std::string modeStr = params->getString("fill_mode");
-        if (qt_stricmp(modeStr.c_str(), "delayed") == 0) {
-            _fill_mode = FillMode::Delayed;
-        } else if (qt_stricmp(modeStr.c_str(), "partial") == 0) {
-            _fill_mode = FillMode::Partial;
-        } else {
-            _fill_mode = FillMode::Instant;
-        }
+    const std::string& modeStr = params.fill_mode;
+    if (qt_stricmp(modeStr.c_str(), "delayed") == 0) {
+        _fill_mode = FillMode::Delayed;
+    } else if (qt_stricmp(modeStr.c_str(), "partial") == 0) {
+        _fill_mode = FillMode::Partial;
+    } else {
+        _fill_mode = FillMode::Instant;
+    }
 
-        _balance = _init_cash;
-        _available = _init_cash;
-        _frozen_cash = 0.0;
-        _commission = 0.0;
+    _balance = _init_cash;
+    _available = _init_cash;
+    _frozen_cash = 0.0;
+    _commission = 0.0;
 
-        QTVariant* cfgPos = params->get("init_positions");
-        if (cfgPos != NULL && cfgPos->isArray()) {
-            std::lock_guard<std::mutex> lock(_mtx_state);
-            for (uint32_t i = 0; i < cfgPos->size(); ++i) {
-                QTVariant* item = cfgPos->get(i);
-                if (item == NULL) continue;
-                PositionRecord rec;
-                rec.exchg = item->getString("exchg");
-                rec.code = item->getString("code");
-                rec.pre_pos = item->getDouble("pre_pos");
-                rec.avail_pre_pos = rec.pre_pos;
-                rec.avg_price = item->getDouble("avg_price");
-                rec.total_cost = rec.pre_pos * rec.avg_price;
-                if (!rec.exchg.empty() && !rec.code.empty() && rec.pre_pos > 0.0) {
-                    _positions[makePosKey(rec.exchg, rec.code)] = rec;
-                }
+    if (!params.init_positions.empty()) {
+        std::lock_guard<std::mutex> lock(_mtx_state);
+        for (const auto& item : params.init_positions) {
+            PositionRecord rec;
+            rec.exchg = item.exchg;
+            rec.code = item.code;
+            rec.pre_pos = item.pre_pos;
+            rec.avail_pre_pos = rec.pre_pos;
+            rec.avg_price = item.avg_price;
+            rec.total_cost = rec.pre_pos * rec.avg_price;
+            if (!rec.exchg.empty() && !rec.code.empty() && rec.pre_pos > 0.0) {
+                _positions[makePosKey(rec.exchg, rec.code)] = rec;
             }
         }
     }

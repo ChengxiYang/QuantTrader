@@ -7,7 +7,7 @@
 #include "Includes/IHftStraCtx.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 extern const char* FACT_NAME;
 
@@ -75,35 +75,33 @@ const char* QtStraIndexArbi::getName() { return "IndexCashCarryArbi"; }
 
 const char* QtStraIndexArbi::getFactName() { return FACT_NAME; }
 
-bool QtStraIndexArbi::init(QTVariant* cfg) {
-    if (cfg == nullptr) return false;
-
-    _fut_code = cfg->getCString("fut_code");
-    _spot_code = cfg->getCString("spot_code");
+bool QtStraIndexArbi::init(const HftStrategyConfig& cfg) {
+    _fut_code = cfg.getString("fut_code");
+    _spot_code = cfg.getString("spot_code");
     if (_fut_code.empty() || _spot_code.empty()) return false;
 
-    if (cfg->has("spot_scale")) _spot_scale = cfg->getDouble("spot_scale");
-    if (cfg->has("fair_basis_pts")) _fair_basis_pts = cfg->getDouble("fair_basis_pts");
-    if (cfg->has("open_basis_pts")) _open_basis_pts = cfg->getDouble("open_basis_pts");
-    if (cfg->has("close_basis_pts")) _close_basis_pts = cfg->getDouble("close_basis_pts");
-    if (cfg->has("allow_reverse")) _allow_reverse = cfg->getBoolean("allow_reverse");
-    if (cfg->has("rev_open_basis_pts")) _rev_open_basis_pts = cfg->getDouble("rev_open_basis_pts");
-    if (cfg->has("rev_close_basis_pts")) _rev_close_basis_pts = cfg->getDouble("rev_close_basis_pts");
+    if (cfg.has("spot_scale")) _spot_scale = cfg.getDouble("spot_scale", _spot_scale);
+    if (cfg.has("fair_basis_pts")) _fair_basis_pts = cfg.getDouble("fair_basis_pts", _fair_basis_pts);
+    if (cfg.has("open_basis_pts")) _open_basis_pts = cfg.getDouble("open_basis_pts", _open_basis_pts);
+    if (cfg.has("close_basis_pts")) _close_basis_pts = cfg.getDouble("close_basis_pts", _close_basis_pts);
+    if (cfg.has("allow_reverse")) _allow_reverse = cfg.getBool("allow_reverse", _allow_reverse);
+    if (cfg.has("rev_open_basis_pts")) _rev_open_basis_pts = cfg.getDouble("rev_open_basis_pts", _rev_open_basis_pts);
+    if (cfg.has("rev_close_basis_pts")) _rev_close_basis_pts = cfg.getDouble("rev_close_basis_pts", _rev_close_basis_pts);
 
-    if (cfg->has("fut_lots")) _fut_lots = cfg->getDouble("fut_lots");
-    if (cfg->has("spot_qty")) _spot_qty_fixed = cfg->getDouble("spot_qty");
-    if (cfg->has("spot_lot_step")) _spot_lot_step = cfg->getDouble("spot_lot_step");
-    if (cfg->has("fut_vol_scale")) _fut_vol_scale = cfg->getDouble("fut_vol_scale");
-    if (cfg->has("min_bbo_qty")) _min_bbo_qty = cfg->getDouble("min_bbo_qty");
+    if (cfg.has("fut_lots")) _fut_lots = cfg.getDouble("fut_lots", _fut_lots);
+    if (cfg.has("spot_qty")) _spot_qty_fixed = cfg.getDouble("spot_qty", _spot_qty_fixed);
+    if (cfg.has("spot_lot_step")) _spot_lot_step = cfg.getDouble("spot_lot_step", _spot_lot_step);
+    if (cfg.has("fut_vol_scale")) _fut_vol_scale = cfg.getDouble("fut_vol_scale", _fut_vol_scale);
+    if (cfg.has("min_bbo_qty")) _min_bbo_qty = cfg.getDouble("min_bbo_qty", _min_bbo_qty);
 
-    if (cfg->has("price_offset_ticks")) _price_offset_ticks = cfg->getInt32("price_offset_ticks");
-    if (cfg->has("chase_offset_ticks")) _chase_offset_ticks = cfg->getInt32("chase_offset_ticks");
-    if (cfg->has("order_flag")) _order_flag = cfg->getInt32("order_flag");
-    if (cfg->has("max_groups")) _max_groups = cfg->getUInt32("max_groups");
-    if (cfg->has("max_quote_lag_ms")) _max_quote_lag_ms = cfg->getUInt32("max_quote_lag_ms");
-    if (cfg->has("order_timeout_ms")) _order_timeout_ms = cfg->getUInt32("order_timeout_ms");
-    if (cfg->has("max_chase_retries")) _max_chase_retries = cfg->getUInt32("max_chase_retries");
-    if (cfg->has("t_plus_1_spot")) _t_plus_1_spot = cfg->getBoolean("t_plus_1_spot");
+    if (cfg.has("price_offset_ticks")) _price_offset_ticks = cfg.getInt32("price_offset_ticks", _price_offset_ticks);
+    if (cfg.has("chase_offset_ticks")) _chase_offset_ticks = cfg.getInt32("chase_offset_ticks", _chase_offset_ticks);
+    if (cfg.has("order_flag")) _order_flag = cfg.getInt32("order_flag", _order_flag);
+    if (cfg.has("max_groups")) _max_groups = cfg.getUInt32("max_groups", _max_groups);
+    if (cfg.has("max_quote_lag_ms")) _max_quote_lag_ms = cfg.getUInt32("max_quote_lag_ms", _max_quote_lag_ms);
+    if (cfg.has("order_timeout_ms")) _order_timeout_ms = cfg.getUInt32("order_timeout_ms", _order_timeout_ms);
+    if (cfg.has("max_chase_retries")) _max_chase_retries = cfg.getUInt32("max_chase_retries", _max_chase_retries);
+    if (cfg.has("t_plus_1_spot")) _t_plus_1_spot = cfg.getBool("t_plus_1_spot", _t_plus_1_spot);
 
     if (_spot_scale <= 0.0) _spot_scale = 1000.0;
     if (_fut_lots <= 0.0) _fut_lots = 1.0;

@@ -8,7 +8,7 @@
 #include "Includes/IHftStraCtx.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 extern const char* HFT_FACT_NAME;
 
@@ -49,25 +49,23 @@ const char* QtStraObiMarketMaker::getName() { return "ObiMarketMaker"; }
 
 const char* QtStraObiMarketMaker::getFactName() { return HFT_FACT_NAME; }
 
-bool QtStraObiMarketMaker::init(QTVariant* cfg) {
-    if (cfg == nullptr) return false;
-
-    _code = cfg->getCString("code");
+bool QtStraObiMarketMaker::init(const HftStrategyConfig& cfg) {
+    _code = cfg.getString("code");
     if (_code.empty()) return false;
 
-    if (cfg->has("depth_levels")) _depth_levels = cfg->getInt32("depth_levels");
-    if (cfg->has("order_lots")) _order_lots = cfg->getDouble("order_lots");
-    if (cfg->has("max_inventory")) _max_inventory = cfg->getDouble("max_inventory");
-    if (cfg->has("base_half_spread_ticks")) _base_half_spread_ticks = cfg->getDouble("base_half_spread_ticks");
-    if (cfg->has("obi_alpha_ticks")) _obi_alpha_ticks = cfg->getDouble("obi_alpha_ticks");
-    if (cfg->has("inv_skew_ticks")) _inv_skew_ticks = cfg->getDouble("inv_skew_ticks");
-    if (cfg->has("toxic_obi_threshold")) _toxic_obi_threshold = cfg->getDouble("toxic_obi_threshold");
-    if (cfg->has("min_bbo_qty")) _min_bbo_qty = cfg->getDouble("min_bbo_qty");
-    if (cfg->has("requote_ticks")) _requote_ticks = cfg->getInt32("requote_ticks");
-    if (cfg->has("min_quote_life_ms")) _min_quote_life_ms = cfg->getUInt32("min_quote_life_ms");
-    if (cfg->has("max_cancels_per_day")) _max_cancels_per_day = cfg->getUInt32("max_cancels_per_day");
-    if (cfg->has("max_daily_loss")) _max_daily_loss = cfg->getDouble("max_daily_loss");
-    if (cfg->has("use_lock_position")) _use_lock_position = cfg->getBoolean("use_lock_position");
+    if (cfg.has("depth_levels")) _depth_levels = cfg.getInt32("depth_levels", _depth_levels);
+    if (cfg.has("order_lots")) _order_lots = cfg.getDouble("order_lots", _order_lots);
+    if (cfg.has("max_inventory")) _max_inventory = cfg.getDouble("max_inventory", _max_inventory);
+    if (cfg.has("base_half_spread_ticks")) _base_half_spread_ticks = cfg.getDouble("base_half_spread_ticks", _base_half_spread_ticks);
+    if (cfg.has("obi_alpha_ticks")) _obi_alpha_ticks = cfg.getDouble("obi_alpha_ticks", _obi_alpha_ticks);
+    if (cfg.has("inv_skew_ticks")) _inv_skew_ticks = cfg.getDouble("inv_skew_ticks", _inv_skew_ticks);
+    if (cfg.has("toxic_obi_threshold")) _toxic_obi_threshold = cfg.getDouble("toxic_obi_threshold", _toxic_obi_threshold);
+    if (cfg.has("min_bbo_qty")) _min_bbo_qty = cfg.getDouble("min_bbo_qty", _min_bbo_qty);
+    if (cfg.has("requote_ticks")) _requote_ticks = cfg.getInt32("requote_ticks", _requote_ticks);
+    if (cfg.has("min_quote_life_ms")) _min_quote_life_ms = cfg.getUInt32("min_quote_life_ms", _min_quote_life_ms);
+    if (cfg.has("max_cancels_per_day")) _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
+    if (cfg.has("max_daily_loss")) _max_daily_loss = cfg.getDouble("max_daily_loss", _max_daily_loss);
+    if (cfg.has("use_lock_position")) _use_lock_position = cfg.getBool("use_lock_position", _use_lock_position);
 
     if (_depth_levels < 1) _depth_levels = 1;
     if (_depth_levels > 5) _depth_levels = 5;

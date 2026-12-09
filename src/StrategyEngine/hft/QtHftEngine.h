@@ -12,11 +12,11 @@
 #endif
 #include "Includes/IHftStraCtx.h"
 
+#include "Includes/QtConfig.hpp"
 #include "StrategyEngine/QtCore/QtEngine.h"
 
 NS_QT_BEGIN
 
-class QTVariant;
 class WtHftRtTicker;
 
 typedef std::shared_ptr<IHftStraCtx> HftContextPtr;
@@ -90,7 +90,7 @@ class WtHftEngine : public QtEngine {
    public:
     //////////////////////////////////////////////////////////////////////////
     // WtEngine 接口
-    virtual void init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
+    virtual void init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
                       EventNotifier* notifier) override;
 
     virtual void run() override;
@@ -135,7 +135,7 @@ class WtHftEngine : public QtEngine {
     ContextMap _ctx_map;
 
     WtHftRtTicker* _tm_ticker;
-    QTVariant* _cfg;
+    EnvConfig _cfg;
 
     StraSubMap _ordque_sub_map;  // 委托队列订阅表
     StraSubMap _orddtl_sub_map;  // 委托明细订阅表

@@ -10,6 +10,8 @@
 #pragma once
 #include <memory>
 #include <set>
+#include <unordered_map>
+#include "Includes/QtConfig.hpp"
 #include <sstream>
 #include <thread>
 
@@ -26,7 +28,6 @@ typedef std::shared_ptr<spdlog::logger> SpdLoggerPtr;
 
 NS_QT_BEGIN
 class ILogHandler;
-class QTVariant;
 NS_QT_END
 
 USING_NS_QT;
@@ -41,7 +42,7 @@ class WTSLogger {
     static void error_imp(SpdLoggerPtr logger, const char* message);
     static void fatal_imp(SpdLoggerPtr logger, const char* message);
 
-    static void initLogger(const char* catName, QTVariant* cfgLogger);
+    static void initLogger(const char* catName, const LoggerItemConfig& cfgLogger);
     static SpdLoggerPtr getLogger(const char* logger, const char* pattern = "");
 
     static void print_message(const char* buffer);
@@ -207,8 +208,7 @@ class WTSLogger {
 
     static SpdLoggerPtr m_rootLogger;
 
-    typedef WTSHashMap<std::string> LogPatterns;
-    static LogPatterns* m_mapPatterns;
+    static std::unordered_map<std::string, LoggerItemConfig> m_mapPatterns;
     static std::set<std::string> m_setDynLoggers;
 
     static thread_local char m_buffer[MAX_LOG_BUF_SIZE];

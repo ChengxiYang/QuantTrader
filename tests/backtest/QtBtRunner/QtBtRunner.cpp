@@ -4,13 +4,12 @@
  *
  * \brief HFT/Arbi backtest runner
  */
-#include "Includes/QtVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/cppcli.hpp"
 
 #include "Common/Tools/QtLogger.h"
 #include "Common/SysUtils/SignalHook.hpp"
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 
 #include "../QtBtCore/HftMocker.h"
 #include "../QtBtCore/HisDataReplayer.h"
@@ -46,25 +45,23 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    QTVariant* cfg = WTSCfgLoader::load_from_file(filename.c_str());
-    if (cfg == NULL) {
+    QtBacktestConfig cfg;
+    if (!QtConfigLoader::loadBacktestConfig(filename, cfg)) {
         WTSLogger::info("Loading configuration file {} failed", filename);
         return -1;
     }
 
     HisDataReplayer replayer;
-    replayer.init(cfg->get("replayer"));
+    replayer.init(cfg.replayer);
 
-    QTVariant* cfgHft = cfg->get("hft");
-    if (cfgHft == NULL) {
+    if (cfg.hft.module.empty()) {
         WTSLogger::error("Missing 'hft' section in backtest config {}", filename);
         return -1;
     }
 
     HftMocker* mocker = new HftMocker(&replayer, "hft");
-    mocker->init_hft_factory(cfgHft);
-    const char* stra_id = cfgHft->get("strategy")->getCString("id");
-    replayer.register_sink(mocker, stra_id);
+    mocker->init_hft_factory(cfg.hft);
+    replayer.register_sink(mocker, cfg.hft.strategy.id.c_str());
 
     replayer.prepare();
     replayer.run(true);

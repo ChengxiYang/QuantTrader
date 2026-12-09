@@ -63,7 +63,7 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
    public:
     //////////////////////////////////////////////////////////////////////////
     // ITraderApi 接口
-    virtual bool init(QTVariant* params) override;
+    virtual bool init(const TraderConfig& params) override;
 
     virtual void release() override;
 

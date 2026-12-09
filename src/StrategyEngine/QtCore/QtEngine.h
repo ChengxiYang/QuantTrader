@@ -22,7 +22,8 @@ class WTSContractInfo;
 class IBaseDataMgr;
 class IHotMgr;
 
-class QTVariant;
+struct EnvConfig;
+struct RiskMonConfig;
 
 class QTTickData;
 struct WTSBarStruct;
@@ -130,7 +131,7 @@ class QtEngine : public QtPortContext, public IParserStub {
     virtual void handle_push_quote(QTTickData* newTick) override;
 
    public:
-    virtual void init(QTVariant* cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier);
+    virtual void init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier);
 
     virtual void run() = 0;
 
@@ -159,7 +160,7 @@ class QtEngine : public QtPortContext, public IParserStub {
 
     void update_fund_dynprofit();
 
-    bool init_riskmon(QTVariant* cfg);
+    bool init_riskmon(const RiskMonConfig& cfg);
 
    private:
     void init_outputs();

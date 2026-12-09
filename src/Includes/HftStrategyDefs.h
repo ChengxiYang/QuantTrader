@@ -14,7 +14,7 @@
 #include "../Includes/QtMarcos.h"
 
 NS_QT_BEGIN
-class QTVariant;
+struct HftStrategyConfig;
 class IHftStraCtx;
 class QTTickData;
 class WTSOrdDtlData;
@@ -44,7 +44,7 @@ class HftStrategy {
     /*
      *	初始化
      */
-    virtual bool init(QTVariant* cfg) { return true; }
+    virtual bool init(const HftStrategyConfig& cfg) { (void)cfg; return true; }
 
     virtual const char* id() const { return _id.c_str(); }
 

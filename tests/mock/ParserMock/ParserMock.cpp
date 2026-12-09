@@ -20,7 +20,7 @@
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "MarketData/QtDataStorage/DataDefine.h"
 
@@ -62,10 +62,8 @@ ParserMock::ParserMock()
 
 ParserMock::~ParserMock() { release(); }
 
-bool ParserMock::init(QTVariant* config) {
-    if (config == NULL) return true;
-
-    std::string modeStr = config->getString("mode");
+bool ParserMock::init(const ParserConfig& config) {
+    const std::string& modeStr = config.mode;
     if (qt_stricmp(modeStr.c_str(), "csv") == 0) {
         _mode = MockMode::Csv;
     } else if (qt_stricmp(modeStr.c_str(), "binary") == 0 || qt_stricmp(modeStr.c_str(), "bin") == 0) {
@@ -74,31 +72,25 @@ bool ParserMock::init(QTVariant* config) {
         _mode = MockMode::Synthetic;
     }
 
-    _file_path = config->getString("file");
-    if (config->has("interval_ms")) _interval_ms = config->getUInt32("interval_ms");
-    if (config->has("loop")) _loop = config->getBoolean("loop");
-    if (config->has("rewrite_time")) _rewrite_time = config->getBoolean("rewrite_time");
-    if (config->has("use_local_time")) _use_local_time = config->getBoolean("use_local_time");
-    if (config->has("start_date")) _start_date = config->getUInt32("start_date");
-    if (config->has("start_time")) _start_time = config->getUInt32("start_time");
-    if (config->has("time_step_ms"))
-        _time_step_ms = config->getUInt32("time_step_ms");
-    else
-        _time_step_ms = (_interval_ms > 0) ? _interval_ms : 500;
+    _file_path = config.file;
+    _interval_ms = config.interval_ms;
+    _loop = config.loop;
+    _rewrite_time = config.rewrite_time;
+    _use_local_time = config.use_local_time;
+    _start_date = config.start_date;
+    _start_time = config.start_time;
+    _time_step_ms = config.has_time_step_ms ? config.time_step_ms : ((_interval_ms > 0) ? _interval_ms : 500);
 
-    if (config->has("base_price")) _base_price = config->getDouble("base_price");
-    if (config->has("volatility")) _volatility = config->getDouble("volatility");
-    if (config->has("price_tick")) _default_price_tick = config->getDouble("price_tick");
-    if (config->has("seed")) _seed = config->getUInt32("seed");
+    _base_price = config.base_price;
+    _volatility = config.volatility;
+    _default_price_tick = config.price_tick;
+    _seed = config.seed;
 
-    QTVariant* cfgPrices = config->get("prices");
-    if (cfgPrices != NULL && cfgPrices->isObject()) {
-        for (const std::string& k : cfgPrices->memberNames()) {
-            _init_prices[k] = cfgPrices->getDouble(k.c_str());
-        }
+    for (const auto& kv : config.prices) {
+        _init_prices[kv.first] = kv.second;
     }
 
-    std::string strCodes = config->getString("code");
+    const std::string& strCodes = config.code;
     if (!strCodes.empty()) {
         StringVector ay = StrUtil::split(strCodes, ",");
         for (const std::string& c : ay) {

@@ -13,7 +13,7 @@
 #include "DataDefine.h"
 
 NS_QT_BEGIN
-class QTVariant;
+struct DataStoreConfig;
 class WTSTickSlice;
 class WTSKlineSlice;
 class WTSOrdDtlSlice;
@@ -215,7 +215,7 @@ class WtRdmDtReader : public IRdmDtReader {
     //////////////////////////////////////////////////////////////////////////
     // IRdmDtReader
    public:
-    virtual void init(QTVariant* cfg, IRdmDtReaderSink* sink);
+    virtual void init(const DataStoreConfig& cfg, IRdmDtReaderSink* sink) override;
 
     virtual WTSOrdDtlSlice* readOrdDtlSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) override;
     virtual WTSOrdQueSlice* readOrdQueSliceByRange(const char* stdCode, uint64_t stime, uint64_t etime = 0) override;

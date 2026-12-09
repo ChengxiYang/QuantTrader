@@ -10,9 +10,8 @@
 #include "ActionPolicyMgr.h"
 
 #include "Common/Base/StdUtils.hpp"
-#include "Includes/QtVariant.hpp"
 
-#include "Common/SysUtils/QtCfgLoader.h"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/QtLogger.h"
 
 USING_NS_QT;
@@ -22,55 +21,39 @@ ActionPolicyMgr::ActionPolicyMgr() {}
 ActionPolicyMgr::~ActionPolicyMgr() {}
 
 bool ActionPolicyMgr::init(const char* filename) {
-    QTVariant* cfg = WTSCfgLoader::load_from_file(filename);
-    if (cfg == NULL) return false;
+    std::vector<ActionPolicyGroupConfig> groups;
+    if (!QtConfigLoader::loadActionPolicies(filename, groups)) return false;
 
-    auto keys = cfg->memberNames();
-    for (auto it = keys.begin(); it != keys.end(); it++) {
-        const char* gpName = (*it).c_str();
-        QTVariant* vGpItem = cfg->get(gpName);
-        ActionRuleGroup& gp = _rules[gpName];
+    for (const auto& group : groups) {
+        ActionRuleGroup& gp = _rules[group.group_name];
 
-        QTVariant* vOrds = vGpItem->get("order");
-        if (vOrds != NULL && vOrds->isArray()) {
-            for (uint32_t i = 0; i < vOrds->size(); i++) {
-                QTVariant* vObj = vOrds->get(i);
-                ActionRule aRule;
-                const char* action = vObj->getCString("action");
-                uint32_t uLimit = vObj->getUInt32("limit");
-                uint32_t uLimitS = vObj->getUInt32("limit_s");
-                uint32_t uLimitL = vObj->getUInt32("limit_l");
-                if (qt_stricmp(action, "open") == 0)
-                    aRule._atype = AT_Open;
-                else if (qt_stricmp(action, "close") == 0)
-                    aRule._atype = AT_Close;
-                else if (qt_stricmp(action, "closetoday") == 0)
-                    aRule._atype = AT_CloseToday;
-                else if (qt_stricmp(action, "closeyestoday") == 0)
-                    aRule._atype = AT_CloseYestoday;
-                else {
-                    WTSLogger::error("Loading action policy failed: unrecognized type {}", action);
-                    continue;
-                }
-
-                aRule._limit = uLimit;
-                aRule._limit_s = uLimitS;
-                aRule._limit_l = uLimitL;
-                aRule._pure = vObj->getBoolean("pure");
-                gp.emplace_back(aRule);
+        for (const auto& item : group.orders) {
+            ActionRule aRule;
+            const char* action = item.action.c_str();
+            if (qt_stricmp(action, "open") == 0)
+                aRule._atype = AT_Open;
+            else if (qt_stricmp(action, "close") == 0)
+                aRule._atype = AT_Close;
+            else if (qt_stricmp(action, "closetoday") == 0)
+                aRule._atype = AT_CloseToday;
+            else if (qt_stricmp(action, "closeyestoday") == 0)
+                aRule._atype = AT_CloseYestoday;
+            else {
+                WTSLogger::error("Loading action policy failed: unrecognized type {}", action);
+                continue;
             }
+
+            aRule._limit = item.limit;
+            aRule._limit_s = item.limit_s;
+            aRule._limit_l = item.limit_l;
+            aRule._pure = item.pure;
+            gp.emplace_back(aRule);
         }
 
-        QTVariant* filters = vGpItem->get("filters");
-        if (filters != NULL && filters->isArray() && filters->size() > 0) {
-            for (uint32_t i = 0; i < filters->size(); i++) {
-                const char* commid = filters->get(i)->asCString();
-                _comm_rule_map[commid] = gpName;
-            }
+        for (const auto& commid : group.filters) {
+            _comm_rule_map[commid] = group.group_name;
         }
     }
-
-    cfg->release();
     return true;
 }
 

@@ -180,7 +180,7 @@ class WtDataReader : public IDataReader {
     bool loadStkAdjFactorsFromLoader();
 
    public:
-    virtual void init(QTVariant* cfg, IDataReaderSink* sink, IHisDataLoader* loader = NULL) override;
+    virtual void init(const DataStoreConfig& cfg, IDataReaderSink* sink, IHisDataLoader* loader = NULL) override;
 
     virtual void onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTDate = 0) override;
 

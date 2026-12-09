@@ -3,9 +3,9 @@
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IParserApi.h"
+#include "Includes/QtConfig.hpp"
 
 NS_QT_BEGIN
-class QTVariant;
 class IHotMgr;
 
 class IParserStub {
@@ -26,7 +26,7 @@ class ParserAdapter : public IParserSpi {
     ~ParserAdapter();
 
    public:
-    bool init(const char* id, QTVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
+    bool init(const char* id, const ParserConfig& cfg, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
 
     bool initExt(const char* id, IParserApi* api, IParserStub* stub, IBaseDataMgr* bgMgr, IHotMgr* hotMgr = NULL);
 
@@ -90,7 +90,8 @@ class ParserAdapter : public IParserSpi {
     IBaseDataMgr* _bd_mgr;
     IHotMgr* _hot_mgr;
     IParserStub* _stub;
-    QTVariant* _cfg;
+    ParserConfig _cfg;
+    bool _inited = false;
     std::string _id;
 };
 

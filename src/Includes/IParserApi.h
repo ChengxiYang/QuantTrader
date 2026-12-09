@@ -13,7 +13,7 @@ class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
-class QTVariant;
+struct ParserConfig;
 class WTSArray;
 class IBaseDataMgr;
 
@@ -84,7 +84,7 @@ class IParserApi {
      *	@config	模块配置
      *	返回值	是否初始化成功
      */
-    virtual bool init(QTVariant* config) { return false; }
+    virtual bool init(const ParserConfig& config) { (void)config; return false; }
 
     /*
      *	释放解析模块

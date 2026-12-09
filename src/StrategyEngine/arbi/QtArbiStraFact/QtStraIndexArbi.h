@@ -24,7 +24,7 @@ class QtStraIndexArbi : public HftStrategy {
    public:
     virtual const char* getName() override;
     virtual const char* getFactName() override;
-    virtual bool init(QTVariant* cfg) override;
+    virtual bool init(const HftStrategyConfig& cfg) override;
 
     virtual void on_init(IHftStraCtx* ctx) override;
     virtual void on_session_begin(IHftStraCtx* ctx, uint32_t uTDate) override;

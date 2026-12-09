@@ -12,7 +12,7 @@
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 #include "Common/Tools/QtDataFactory.h"
 #include "Common/Tools/QtLogger.h"
@@ -39,10 +39,8 @@ WtDtMgr::~WtDtMgr() {
     if (_rt_tick_map) _rt_tick_map->release();
 }
 
-bool WtDtMgr::initStore(QTVariant* cfg) {
-    if (cfg == NULL) return false;
-
-    std::string module = cfg->getCString("module");
+bool WtDtMgr::initStore(const DataStoreConfig& cfg) {
+    std::string module = cfg.module;
     if (module.empty())
         module = WtHelper::getInstDir() + DLLHelper::wrap_module("QtDataStorage");
     else
@@ -74,10 +72,10 @@ bool WtDtMgr::initStore(QTVariant* cfg) {
     return true;
 }
 
-bool WtDtMgr::init(QTVariant* cfg, QtEngine* engine, bool bForceCache /* = false */) {
+bool WtDtMgr::init(const DataMgrConfig& cfg, QtEngine* engine, bool bForceCache /* = false */) {
     _engine = engine;
 
-    _align_by_section = cfg->getBoolean("align_by_section");
+    _align_by_section = cfg.align_by_section;
 
     _force_cache = bForceCache;
 
@@ -85,7 +83,7 @@ bool WtDtMgr::init(QTVariant* cfg, QtEngine* engine, bool bForceCache /* = false
 
     WTSLogger::info("Force to cache bars: {}", _force_cache ? "yes" : " no");
 
-    return initStore(cfg->get("store"));
+    return initStore(cfg.store);
 }
 
 void WtDtMgr::on_all_bar_updated(uint32_t updateTime) {

@@ -13,7 +13,7 @@
 #include "../Includes/QtTypes.h"
 
 NS_QT_BEGIN
-class QTVariant;
+struct DataStoreConfig;
 
 /*
  *	@brief 数据读取模块回调接口
@@ -38,7 +38,7 @@ class IBtDtReader {
     virtual ~IBtDtReader() {}
 
    public:
-    virtual void init(QTVariant* cfg, IBtDtReaderSink* sink) { _sink = sink; }
+    virtual void init(const DataStoreConfig& cfg, IBtDtReaderSink* sink) { (void)cfg; _sink = sink; }
 
     virtual bool read_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, std::string& buffer) = 0;
     virtual bool read_raw_ticks(const char* exchg, const char* code, uint32_t uDate, std::string& buffer) = 0;

@@ -4,7 +4,7 @@
 #include <iostream>
 #include <string>
 
-#include "Includes/QtVariant.hpp"
+#include "Includes/QtConfig.hpp"
 
 extern "C" unsigned long test_published_count();
 extern "C" unsigned long test_destroyed_count();
@@ -21,11 +21,10 @@ int main(int argc, char* argv[]) {
     const unsigned long expected_count = scenario == "drain" ? 100 : 0;
     {
         quant_trader::EventNotifier notifier;
-        auto* config = quant_trader::QTVariant::createObject();
-        config->append("active", true);
-        config->append("url", "test://local");
+        quant_trader::NotifierConfig config;
+        config.active = true;
+        config.url = "test://local";
         const bool initialized = notifier.init(config);
-        config->release();
         if (!initialized) {
             std::cerr << "Notifier initialization failed\n";
             return 1;

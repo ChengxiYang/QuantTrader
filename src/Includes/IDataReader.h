@@ -21,7 +21,7 @@ class WTSOrdQueSlice;
 class WTSOrdDtlSlice;
 class WTSTransSlice;
 struct WTSBarStruct;
-class QTVariant;
+struct DataStoreConfig;
 class IBaseDataMgr;
 class IHotMgr;
 
@@ -154,7 +154,8 @@ class IDataReader {
      *	@param cfg	模块配置项
      *	@param sink	模块回调接口
      */
-    virtual void init(QTVariant* cfg, IDataReaderSink* sink, IHisDataLoader* loader = NULL) {
+    virtual void init(const DataStoreConfig& cfg, IDataReaderSink* sink, IHisDataLoader* loader = NULL) {
+        (void)cfg;
         _sink = sink;
         _loader = loader;
     }

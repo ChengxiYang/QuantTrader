@@ -26,7 +26,7 @@ class ParserMock : public IParserApi {
     ~ParserMock() override;
 
    public:
-    bool init(QTVariant* config) override;
+    bool init(const ParserConfig& config) override;
     void release() override;
 
     bool connect() override;

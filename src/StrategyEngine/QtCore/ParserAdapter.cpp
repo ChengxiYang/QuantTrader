@@ -8,7 +8,6 @@
 #include "Includes/IHotMgr.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtVariant.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -20,7 +19,7 @@ USING_NS_QT;
 //////////////////////////////////////////////////////////////////////////
 // ParserAdapter
 ParserAdapter::ParserAdapter()
-    : _parser_api(NULL), _remover(NULL), _stopped(false), _bd_mgr(NULL), _stub(NULL), _cfg(NULL) {}
+    : _parser_api(NULL), _remover(NULL), _stopped(false), _bd_mgr(NULL), _stub(NULL) {}
 
 ParserAdapter::~ParserAdapter() {}
 
@@ -37,7 +36,7 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
     if (_parser_api) {
         _parser_api->registerSpi(this);
 
-        if (_parser_api->init(NULL)) {
+        if (_parser_api->init(ParserConfig{})) {
             ContractSet contractSet;
             WTSArray* ayContract = _bd_mgr->getContracts();
             WTSArray::Iterator it = ayContract->begin();
@@ -59,28 +58,26 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
     return true;
 }
 
-bool ParserAdapter::init(const char* id, QTVariant* cfg, IParserStub* stub, IBaseDataMgr* bgMgr,
+bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* stub, IBaseDataMgr* bgMgr,
                          IHotMgr* hotMgr /* = NULL*/) {
-    if (cfg == NULL) return false;
-
     _stub = stub;
     _bd_mgr = bgMgr;
     _hot_mgr = hotMgr;
     _id = id;
 
-    if (_cfg != NULL) return false;
+    if (_inited) return false;
 
     _cfg = cfg;
-    _cfg->retain();
+    _inited = true;
 
-    _check_time = cfg->getBoolean("check_time");
-    _pin_core = cfg->has("core") ? cfg->getInt32("core") : -1;
+    _check_time = cfg.check_time;
+    _pin_core = cfg.core;
 
     {
         // 加载模块
-        if (cfg->getString("module").empty()) return false;
+        if (cfg.module.empty()) return false;
 
-        std::string module = DLLHelper::wrap_module(cfg->getCString("module"), "lib");
+        std::string module = DLLHelper::wrap_module(cfg.module.c_str(), "lib");
         ;
 
         // 先看工作目录下是否有交易模块
@@ -114,7 +111,7 @@ bool ParserAdapter::init(const char* id, QTVariant* cfg, IParserStub* stub, IBas
         _remover = (FuncDeleteParser)DLLHelper::get_symbol(hInst, "deleteParser");
     }
 
-    const std::string& strFilter = cfg->getString("filter");
+    const std::string& strFilter = cfg.filter;
     if (!strFilter.empty()) {
         const StringVector& ayFilter = StrUtil::split(strFilter, ",");
         auto it = ayFilter.begin();
@@ -123,7 +120,7 @@ bool ParserAdapter::init(const char* id, QTVariant* cfg, IParserStub* stub, IBas
         }
     }
 
-    std::string strCodes = cfg->getString("code");
+    const std::string& strCodes = cfg.code;
     if (!strCodes.empty()) {
         const StringVector& ayCodes = StrUtil::split(strCodes, ",");
         auto it = ayCodes.begin();
