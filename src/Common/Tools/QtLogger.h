@@ -13,9 +13,9 @@
 #include <sstream>
 #include <thread>
 
+#include "Common/Base/fmtlib.h"
 #include "Includes/QtCollection.hpp"
 #include "Includes/QtTypes.h"
-#include "Common/Base/fmtlib.h"
 
 // By Wesley @ 2022.01.05
 // spdlog升级到1.9.2
@@ -24,12 +24,12 @@
 
 typedef std::shared_ptr<spdlog::logger> SpdLoggerPtr;
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class ILogHandler;
 class QTVariant;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 #define MAX_LOG_BUF_SIZE 2048
 

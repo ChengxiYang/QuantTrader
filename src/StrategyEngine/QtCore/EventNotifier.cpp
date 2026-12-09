@@ -9,11 +9,11 @@
  */
 #include "EventNotifier.h"
 
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/TimeUtils.hpp"
 #include "Includes/QtCollection.hpp"
 #include "Includes/QtTradeDef.hpp"
 #include "Includes/QtVariant.hpp"
-#include "Common/Base/DLLHelper.hpp"
-#include "Common/Base/TimeUtils.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -24,23 +24,15 @@
 #include <rapidjson/writer.h>
 namespace rj = rapidjson;
 
-USING_NS_WTP;
+USING_NS_QT;
 
 void on_mq_log(unsigned long id, const char* message, bool bServer) {}
 
 EventNotifier::EventNotifier()
-    : _mq_sid(0),
-      _creator(nullptr),
-      _remover(nullptr),
-      _publisher(NULL),
-      _register(nullptr),
-      _work_guard(boost::asio::make_work_guard(_io_context)) {}
+    : _mq_sid(0), _creator(nullptr), _remover(nullptr), _publisher(NULL), _register(nullptr) {}
 
 EventNotifier::~EventNotifier() {
-    _work_guard.reset();
-    if (_worker && _worker->joinable()) _worker->join();
-
-    _io_context.stop();
+    _worker.stop(true);
 
     if (_remover && _mq_sid != 0) _remover(_mq_sid);
 }
@@ -80,9 +72,7 @@ bool EventNotifier::init(QTVariant* cfg) {
 
     WTSLogger::info("EventNotifier initialized with channel {}", _url.c_str());
 
-    if (_worker == NULL) {
-        _worker.reset(new StdThread([this]() { _io_context.run(); }));
-    }
+    _worker.start();
 
     return true;
 }
@@ -92,7 +82,7 @@ void EventNotifier::notify_log(const char* tag, const char* message) {
 
     std::string strTag = tag;
     std::string strMsg = message;
-    boost::asio::post(_io_context, [this, strTag, strMsg]() {
+    _worker.post([this, strTag, strMsg]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);
@@ -117,7 +107,7 @@ void EventNotifier::notify_event(const char* message) {
     if (_mq_sid == 0) return;
 
     std::string strMsg = message;
-    boost::asio::post(_io_context, [this, strMsg]() {
+    _worker.post([this, strMsg]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);
@@ -141,7 +131,7 @@ void EventNotifier::notify(const char* trader, const char* message) {
 
     std::string strTrader = trader;
     std::string strMsg = message;
-    boost::asio::post(_io_context, [this, strTrader, strMsg]() {
+    _worker.post([this, strTrader, strMsg]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);
@@ -167,7 +157,7 @@ void EventNotifier::notify(const char* trader, uint32_t localid, const char* std
     std::string strTrader = trader;
     std::string strCode = stdCode;
     trdInfo->retain();
-    boost::asio::post(_io_context, [this, strTrader, strCode, localid, trdInfo]() {
+    _worker.post([this, strTrader, strCode, localid, trdInfo]() {
         std::string data;
         tradeToJson(strTrader.c_str(), localid, strCode.c_str(), trdInfo, data);
         if (_publisher) _publisher(_mq_sid, "TRD_TRADE", data.c_str(), (unsigned long)data.size());
@@ -181,7 +171,7 @@ void EventNotifier::notify(const char* trader, uint32_t localid, const char* std
     std::string strTrader = trader;
     std::string strCode = stdCode;
     ordInfo->retain();
-    boost::asio::post(_io_context, [this, strTrader, strCode, localid, ordInfo]() {
+    _worker.post([this, strTrader, strCode, localid, ordInfo]() {
         std::string data;
         orderToJson(strTrader.c_str(), localid, strCode.c_str(), ordInfo, data);
         if (_publisher) _publisher(_mq_sid, "TRD_ORDER", data.c_str(), (unsigned long)data.size());
@@ -268,7 +258,7 @@ void EventNotifier::notify_chart_index(uint64_t time, const char* straId, const 
     std::string sid = straId;
     std::string iname = idxName;
     std::string lname = lineName;
-    boost::asio::post(_io_context, [this, time, sid, iname, lname, val]() {
+    _worker.post([this, time, sid, iname, lname, val]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);
@@ -297,7 +287,7 @@ void EventNotifier::notify_chart_marker(uint64_t time, const char* straId, doubl
     std::string sid = straId;
     std::string sIcon = icon;
     std::string sTag = tag;
-    boost::asio::post(_io_context, [this, time, sid, sIcon, sTag, price]() {
+    _worker.post([this, time, sid, sIcon, sTag, price]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);
@@ -326,7 +316,7 @@ void EventNotifier::notify_trade(const char* straId, const char* stdCode, bool i
     std::string sid = straId;
     std::string code = stdCode;
     std::string tag = userTag;
-    boost::asio::post(_io_context, [this, sid, code, tag, isLong, isOpen, curTime, price]() {
+    _worker.post([this, sid, code, tag, isLong, isOpen, curTime, price]() {
         std::string data;
         {
             rj::Document root(rj::kObjectType);

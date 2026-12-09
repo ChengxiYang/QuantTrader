@@ -21,7 +21,7 @@
 #include "HisDataMgr.h"
 #include "MarketData/QtDataStorage/DataDefine.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTTickData;
 class QTVariant;
 class WTSKlineSlice;
@@ -37,9 +37,9 @@ class WTSOrdQueData;
 class WTSTransData;
 
 class EventNotifier;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class IDataSink {
    public:

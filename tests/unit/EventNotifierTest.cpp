@@ -14,14 +14,14 @@ int main(int argc, char* argv[]) {
 
     const std::string scenario = argv[1];
     if (scenario == "uninitialized") {
-        wtp::EventNotifier notifier;
+        quant_trader::EventNotifier notifier;
         return 0;
     }
 
     const unsigned long expected_count = scenario == "drain" ? 100 : 0;
     {
-        wtp::EventNotifier notifier;
-        auto* config = wtp::QTVariant::createObject();
+        quant_trader::EventNotifier notifier;
+        auto* config = quant_trader::QTVariant::createObject();
         config->append("active", true);
         config->append("url", "test://local");
         const bool initialized = notifier.init(config);

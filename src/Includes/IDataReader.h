@@ -13,7 +13,7 @@
 #include "../Includes/QtMarcos.h"
 #include "../Includes/QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSKlineData;
 class WTSKlineSlice;
 class WTSTickSlice;
@@ -243,4 +243,4 @@ typedef IDataReader* (*FuncCreateDataReader)();
 // 删除数据存储对象
 typedef void (*FuncDeleteDataReader)(IDataReader* store);
 
-NS_WTP_END
+NS_QT_END

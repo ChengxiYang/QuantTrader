@@ -15,7 +15,7 @@
 #include "Common/Base/StdUtils.hpp"
 #include "Includes/QtMarcos.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSSessionInfo;
 class IDataReader;
 class QTTickData;
@@ -55,4 +55,4 @@ class WtHftRtTicker {
     StdThreadPtr _thrd;
 };
 
-NS_WTP_END
+NS_QT_END

@@ -1,224 +1,177 @@
-﻿/*!
- * \file BoostFile.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- * 
- * \brief boost库文件操作的辅助对象
- */
 #pragma once
-#include <boost/version.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/interprocess/detail/os_file_functions.hpp>
+
+#include <cstdint>
+#include <cstring>
+#include <fcntl.h>
+#include <filesystem>
+#include <memory>
 #include <string>
-
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#else
+#include <sys/stat.h>
 #include <unistd.h>
-#endif
 
-//struct OVERLAPPED;
-//extern "C" __declspec(dllimport) int __stdcall ReadFile(void *hnd, void *buffer, unsigned long bytes_to_write,unsigned long *bytes_written, OVERLAPPED* overlapped);
-class BoostFile
-{
-public:
-	BoostFile()
-	{
-		_handle=boost::interprocess::ipcdetail::invalid_file(); 
-	}
-	~BoostFile()
-	{
-		close_file();
-	}
+/*
+ * Linux POSIX + C++17 std::filesystem 文件操作封装（零 Boost 依赖，保持原 BoostFile 接口兼容）
+ */
+class BoostFile {
+   public:
+    static constexpr int kModeReadOnly = O_RDONLY;
+    static constexpr int kModeReadWrite = O_RDWR;
 
-	bool create_new_file(const char *name, boost::interprocess::mode_t mode = boost::interprocess::read_write, bool temporary = false)
-	{
-		_handle=boost::interprocess::ipcdetail::create_or_open_file(name,mode,boost::interprocess::permissions(),temporary);
+    BoostFile() : _fd(-1) {}
 
-		if (valid())
-			return truncate_file(0);
-		return false;
-	}
+    ~BoostFile() { close_file(); }
 
-	bool create_or_open_file(const char *name, boost::interprocess::mode_t mode = boost::interprocess::read_write, bool temporary = false)
-	{
-		_handle=boost::interprocess::ipcdetail::create_or_open_file(name,mode,boost::interprocess::permissions(),temporary);
+    bool create_new_file(const char* name, int mode = kModeReadWrite, bool temporary = false) {
+        (void)temporary;
+        close_file();
+        const int flags = (mode == kModeReadOnly ? O_RDONLY : O_RDWR) | O_CREAT | O_TRUNC;
+        _fd = ::open(name, flags, 0644);
+        return valid();
+    }
 
-		return valid();
-	}
+    bool create_or_open_file(const char* name, int mode = kModeReadWrite, bool temporary = false) {
+        (void)temporary;
+        close_file();
+        const int flags = (mode == kModeReadOnly ? O_RDONLY : O_RDWR) | O_CREAT;
+        _fd = ::open(name, flags, 0644);
+        return valid();
+    }
 
-	bool open_existing_file(const char *name, boost::interprocess::mode_t mode = boost::interprocess::read_write, bool temporary = false)
-	{
-		_handle=boost::interprocess::ipcdetail::open_existing_file(name,mode,temporary);
-		return valid();
-	}
+    bool open_existing_file(const char* name, int mode = kModeReadWrite, bool temporary = false) {
+        (void)temporary;
+        close_file();
+        const int flags = (mode == kModeReadOnly ? O_RDONLY : O_RDWR);
+        _fd = ::open(name, flags);
+        return valid();
+    }
 
-	bool is_invalid_file()
-	{  
-		return _handle==boost::interprocess::ipcdetail::invalid_file();  
-	}
+    bool is_invalid_file() const { return _fd < 0; }
 
-	bool valid()
-	{
-		return _handle!=boost::interprocess::ipcdetail::invalid_file();
-	}
+    bool valid() const { return _fd >= 0; }
 
-	void close_file()
-	{
-		if(!is_invalid_file())
-		{
-			boost::interprocess::ipcdetail::close_file(_handle);
-			_handle=boost::interprocess::ipcdetail::invalid_file();
-		}
-	}
+    void close_file() {
+        if (_fd >= 0) {
+            ::close(_fd);
+            _fd = -1;
+        }
+    }
 
-	bool truncate_file (std::size_t size)
-	{
-		return boost::interprocess::ipcdetail::truncate_file(_handle,size);
-	}
+    bool truncate_file(std::size_t size) {
+        if (!valid()) return false;
+        return ::ftruncate(_fd, static_cast<off_t>(size)) == 0;
+    }
 
-	bool get_file_size(boost::interprocess::offset_t &size)
-	{
-		return boost::interprocess::ipcdetail::get_file_size(_handle,size);
-	}
+    bool get_file_size(int64_t& size) const {
+        if (!valid()) return false;
+        struct stat st {};
+        if (::fstat(_fd, &st) != 0) return false;
+        size = static_cast<int64_t>(st.st_size);
+        return true;
+    }
 
-	unsigned long long get_file_size()
-	{
-		boost::interprocess::offset_t size=0;
-		if(!get_file_size(size))
-			size=0;
-		return size;
-	}
+    unsigned long long get_file_size() const {
+        int64_t sz = 0;
+        if (!get_file_size(sz) || sz < 0) return 0ULL;
+        return static_cast<unsigned long long>(sz);
+    }
 
-	static unsigned long long get_file_size(const char *name)
-	{
-		BoostFile bf;
-		if (!bf.open_existing_file(name))
-			return 0;
+    static unsigned long long get_file_size(const char* name) {
+        std::error_code ec;
+        auto sz = std::filesystem::file_size(name, ec);
+        return ec ? 0ULL : static_cast<unsigned long long>(sz);
+    }
 
-		auto ret = bf.get_file_size();
-		bf.close_file();
-		return ret;
-	}
+    bool set_file_pointer(int64_t off, int whence) {
+        if (!valid()) return false;
+        return ::lseek(_fd, static_cast<off_t>(off), whence) != static_cast<off_t>(-1);
+    }
 
-	bool set_file_pointer(boost::interprocess::offset_t off, boost::interprocess::file_pos_t pos)
-	{
-		return boost::interprocess::ipcdetail::set_file_pointer(_handle,off,pos);
-	}
+    bool seek_to_begin(int offsize = 0) { return set_file_pointer(offsize, SEEK_SET); }
 
-	bool seek_to_begin(int offsize=0)
-	{
-		return set_file_pointer(offsize,boost::interprocess::file_begin);
-	}
+    bool seek_current(int offsize = 0) { return set_file_pointer(offsize, SEEK_CUR); }
 
-	bool seek_current(int offsize=0)
-	{
-		return set_file_pointer(offsize,boost::interprocess::file_current);
-	}
+    bool seek_to_end(int offsize = 0) { return set_file_pointer(offsize, SEEK_END); }
 
-	bool seek_to_end(int offsize=0)
-	{
-		return set_file_pointer(offsize,boost::interprocess::file_end);
-	}
+    bool get_file_pointer(int64_t& off) const {
+        if (!valid()) return false;
+        const off_t cur = ::lseek(_fd, 0, SEEK_CUR);
+        if (cur == static_cast<off_t>(-1)) return false;
+        off = static_cast<int64_t>(cur);
+        return true;
+    }
 
-	bool get_file_pointer(boost::interprocess::offset_t &off)
-	{
-		return boost::interprocess::ipcdetail::get_file_pointer(_handle,off);
-	}
+    unsigned long long get_file_pointer() const {
+        int64_t off = 0;
+        if (!get_file_pointer(off) || off < 0) return 0ULL;
+        return static_cast<unsigned long long>(off);
+    }
 
-	unsigned long long get_file_pointer()
-	{
-		boost::interprocess::offset_t off=0;
-		if(!get_file_pointer(off))
-			return 0;
-		return off;
-	}
+    bool write_file(const void* data, std::size_t numdata) {
+        if (!valid()) return false;
+        const char* ptr = static_cast<const char*>(data);
+        std::size_t remain = numdata;
+        while (remain > 0) {
+            const ssize_t n = ::write(_fd, ptr, remain);
+            if (n <= 0) return false;
+            ptr += n;
+            remain -= static_cast<std::size_t>(n);
+        }
+        return true;
+    }
 
-	bool write_file(const void *data, std::size_t numdata)
-	{
-		return boost::interprocess::ipcdetail::write_file(_handle,data,numdata);
-	}
+    bool write_file(const std::string& data) { return write_file(data.data(), data.size()); }
 
-	bool write_file(const std::string& data)
-	{
-		return boost::interprocess::ipcdetail::write_file(_handle, data.data(), data.size());
-	}
+    bool read_file(void* data, std::size_t numdata) {
+        if (!valid()) return false;
+        const ssize_t n = ::read(_fd, data, numdata);
+        return n >= 0 && static_cast<std::size_t>(n) == numdata;
+    }
 
-	bool read_file(void *data, std::size_t numdata)
-	{
-		unsigned long readbytes = 0;
-#ifdef _WIN32
-		int ret = ReadFile(_handle, data, (DWORD)numdata, &readbytes, NULL);
-#else
-		readbytes = read(_handle, data, (std::size_t)numdata);
-#endif
-		return numdata == readbytes;
-	}
+    int read_file_length(void* data, std::size_t numdata) {
+        if (!valid()) return -1;
+        return static_cast<int>(::read(_fd, data, numdata));
+    }
 
-	int read_file_length(void *data, std::size_t numdata)
-	{
-		unsigned long readbytes = 0;
-#ifdef _WIN32
-		int ret = ReadFile(_handle, data, (DWORD)numdata, &readbytes, NULL);
-#else
-		readbytes = read(_handle, data, (std::size_t)numdata);
-#endif
-		return readbytes;
-	}
+   private:
+    int _fd;
 
-private:
-	boost::interprocess::file_handle_t _handle;
+   public:
+    static bool delete_file(const char* name) {
+        std::error_code ec;
+        return std::filesystem::remove(name, ec);
+    }
 
-public:
-	static bool delete_file(const char *name)
-	{
-		return boost::interprocess::ipcdetail::delete_file(name);
-	}
+    static bool read_file_contents(const char* filename, std::string& buffer) {
+        BoostFile bf;
+        if (!bf.open_existing_file(filename, kModeReadOnly)) return false;
+        const unsigned long long filesize = bf.get_file_size();
+        if (filesize == 0) return false;
+        buffer.resize(static_cast<std::size_t>(filesize));
+        return bf.read_file(&buffer[0], static_cast<std::size_t>(filesize));
+    }
 
-	static bool read_file_contents(const char *filename,std::string &buffer)
-	{
-		BoostFile bf;
-		if(!bf.open_existing_file(filename,boost::interprocess::read_only))
-			return false;
-		unsigned int filesize=(unsigned int)bf.get_file_size();
-		if(filesize==0)
-			return false;
-		buffer.resize(filesize);
-		return bf.read_file((void *)buffer.c_str(),filesize);
-	}
+    static bool write_file_contents(const char* filename, const void* pdata, uint32_t datalen) {
+        BoostFile bf;
+        if (!bf.create_new_file(filename)) return false;
+        return bf.write_file(pdata, datalen);
+    }
 
-	static bool write_file_contents(const char *filename,const void *pdata,uint32_t datalen)
-	{
-		BoostFile bf;
-		if(!bf.create_new_file(filename))
-			return false;
-		return bf.write_file(pdata,datalen);
-	}
+    static bool create_directory(const char* name) {
+        if (exists(name)) return true;
+        std::error_code ec;
+        return std::filesystem::create_directory(std::filesystem::path(name), ec);
+    }
 
-	static bool create_directory(const char *name)
-	{
-		if(exists(name))
-			return true;
+    static bool create_directories(const char* name) {
+        if (exists(name)) return true;
+        std::error_code ec;
+        return std::filesystem::create_directories(std::filesystem::path(name), ec);
+    }
 
-		return boost::filesystem::create_directory(boost::filesystem::path(name));
-	}
-
-	static bool create_directories(const char *name)
-	{
-		if(exists(name))
-			return true;
-
-		return boost::filesystem::create_directories(boost::filesystem::path(name));
-	}
-
-	static bool exists(const char* name)
-	{
-		return boost::filesystem::exists(boost::filesystem::path(name));
-	}
+    static bool exists(const char* name) {
+        std::error_code ec;
+        return std::filesystem::exists(std::filesystem::path(name), ec);
+    }
 };
 
-typedef boost::shared_ptr<BoostFile> BoostFilePtr;
+typedef std::shared_ptr<BoostFile> BoostFilePtr;

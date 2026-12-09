@@ -1,5 +1,7 @@
 ﻿#include "QtRunner.h"
 
+#include <filesystem>
+
 #include "Common/Base/StrUtil.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtVariant.hpp"
@@ -8,24 +10,20 @@
 #include "Common/SysUtils/QtCfgLoader.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "../../StrategyEngine/QtCore/QtDiffExecuter.h"
-#include "../../StrategyEngine/arbi/QtArbiExecuter.h"
 #include "../../StrategyEngine/QtCore/QtHelper.h"
-#include "../../StrategyEngine/cta/CtaStraContext.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
 
 const char* getBinDir() {
     static std::string basePath;
     if (basePath.empty()) {
-        basePath = boost::filesystem::initial_path().string();
-
+        basePath = std::filesystem::current_path().string();
         basePath = StrUtil::standardisePath(basePath);
     }
 
     return basePath.c_str();
 }
 
-QtRunner::QtRunner() : _is_hft(false), _to_exit(false) {
+QtRunner::QtRunner() : _config(nullptr), _engine(nullptr), _to_exit(false) {
     install_signal_hooks([](const char* message) { WTSLogger::error(message); },
                          [this](bool bStopped) {
                              _to_exit = bStopped;
@@ -111,7 +109,7 @@ bool QtRunner::config(const std::string& filename) {
         }
     }
 
-    // 初始化运行环境
+    // 初始化高频运行环境
     initEngine();
 
     // 初始化数据管理
@@ -123,18 +121,18 @@ bool QtRunner::config(const std::string& filename) {
     QTVariant* cfgParser = _config->get("parsers");
     if (cfgParser) {
         if (cfgParser->type() == QTVariant::VT_String) {
-            const char* filename = cfgParser->asCString();
-            if (StdFile::exists(filename)) {
-                WTSLogger::info("Reading parser config from {}...", filename);
-                QTVariant* var = WTSCfgLoader::load_from_file(filename);
+            const char* parserFile = cfgParser->asCString();
+            if (StdFile::exists(parserFile)) {
+                WTSLogger::info("Reading parser config from {}...", parserFile);
+                QTVariant* var = WTSCfgLoader::load_from_file(parserFile);
                 if (var) {
                     if (!initParsers(var->get("parsers"))) WTSLogger::error("Loading parsers failed");
                     var->release();
                 } else {
-                    WTSLogger::error("Loading parser config {} failed", filename);
+                    WTSLogger::error("Loading parser config {} failed", parserFile);
                 }
             } else {
-                WTSLogger::error("Parser configuration {} not exists", filename);
+                WTSLogger::error("Parser configuration {} not exists", parserFile);
             }
         } else if (cfgParser->type() == QTVariant::VT_Array) {
             initParsers(cfgParser);
@@ -145,18 +143,18 @@ bool QtRunner::config(const std::string& filename) {
     QTVariant* cfgTraders = _config->get("traders");
     if (cfgTraders) {
         if (cfgTraders->type() == QTVariant::VT_String) {
-            const char* filename = cfgTraders->asCString();
-            if (StdFile::exists(filename)) {
-                WTSLogger::info("Reading trader config from {}...", filename);
-                QTVariant* var = WTSCfgLoader::load_from_file(filename);
+            const char* traderFile = cfgTraders->asCString();
+            if (StdFile::exists(traderFile)) {
+                WTSLogger::info("Reading trader config from {}...", traderFile);
+                QTVariant* var = WTSCfgLoader::load_from_file(traderFile);
                 if (var) {
                     if (!initTraders(var->get("traders"))) WTSLogger::error("Loading traders failed");
                     var->release();
                 } else {
-                    WTSLogger::error("Loading trader config {} failed", filename);
+                    WTSLogger::error("Loading trader config {} failed", traderFile);
                 }
             } else {
-                WTSLogger::error("Trader configuration {} not exists", filename);
+                WTSLogger::error("Trader configuration {} not exists", traderFile);
             }
         } else if (cfgTraders->type() == QTVariant::VT_Array) {
             initTraders(cfgTraders);
@@ -165,68 +163,7 @@ bool QtRunner::config(const std::string& filename) {
 
     initEvtNotifier();
 
-    // 如果不是高频引擎,则需要配置执行模块
-    if (!_is_hft) {
-        QTVariant* cfgExec = _config->get("executers");
-        if (cfgExec != NULL) {
-            if (cfgExec->type() == QTVariant::VT_String) {
-                const char* filename = cfgExec->asCString();
-                if (StdFile::exists(filename)) {
-                    WTSLogger::info("Reading executer config from {}...", filename);
-                    QTVariant* var = WTSCfgLoader::load_from_file(filename);
-                    if (var) {
-                        if (!initExecuters(var->get("executers"))) WTSLogger::error("Loading executers failed");
-
-                        QTVariant* c = var->get("routers");
-                        if (c != NULL) _cta_engine.loadRouterRules(c);
-
-                        var->release();
-                    } else {
-                        WTSLogger::error("Loading executer config {} failed", filename);
-                    }
-                } else {
-                    WTSLogger::error("Trader configuration {} not exists", filename);
-                }
-            } else if (cfgExec->type() == QTVariant::VT_Array) {
-                initExecuters(cfgExec);
-            }
-        }
-
-        QTVariant* cfgRouter = _config->get("routers");
-        if (cfgRouter != NULL) _cta_engine.loadRouterRules(cfgRouter);
-    }
-
-    if (!_is_hft)
-        initCtaStrategies();
-    else
-        initHftStrategies();
-
-    return true;
-}
-
-bool QtRunner::initCtaStrategies() {
-    QTVariant* cfg = _config->get("strategies");
-    if (cfg == NULL || cfg->type() != QTVariant::VT_Object) return false;
-
-    cfg = cfg->get("cta");
-    if (cfg == NULL || cfg->type() != QTVariant::VT_Array) return false;
-
-    std::string path = WtHelper::getCWD() + "cta/";
-    _cta_stra_mgr.loadFactories(path.c_str());
-
-    for (uint32_t idx = 0; idx < cfg->size(); idx++) {
-        QTVariant* cfgItem = cfg->get(idx);
-        if (!cfgItem->getBoolean("active")) continue;
-
-        const char* id = cfgItem->getCString("id");
-        const char* name = cfgItem->getCString("name");
-        int32_t slippage = cfgItem->getInt32("slippage");
-        CtaStrategyPtr stra = _cta_stra_mgr.createStrategy(name, id);
-        stra->self()->init(cfgItem->get("params"));
-        CtaStraContext* ctx = new CtaStraContext(&_cta_engine, id, slippage);
-        ctx->set_strategy(stra->self());
-        _cta_engine.addContext(CtaContextPtr(ctx));
-    }
+    initHftStrategies();
 
     return true;
 }
@@ -275,25 +212,9 @@ bool QtRunner::initEngine() {
     QTVariant* cfg = _config->get("env");
     if (cfg == NULL) return false;
 
-    const char* name = cfg->getCString("name");
-
-    if (strlen(name) == 0 || qt_stricmp(name, "cta") == 0) {
-        _is_hft = false;
-    } else  // if (qt_stricmp(name, "hft") == 0)
-    {
-        _is_hft = true;
-    }
-
-    if (_is_hft) {
-        WTSLogger::info("Trading enviroment initialzied with engine: HFT");
-        _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
-        _engine = &_hft_engine;
-    } else {
-        WTSLogger::info("Trading enviroment initialzied with engine: CTA");
-        _cta_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
-        _engine = &_cta_engine;
-    }
-
+    WTSLogger::info("Trading environment initialized with engine: HFT");
+    _hft_engine.init(cfg, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
+    _engine = &_hft_engine;
     _engine->set_adapter_mgr(&_traders);
 
     return true;
@@ -320,8 +241,6 @@ bool QtRunner::initParsers(QTVariant* cfgParser) {
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
-        // By Wesley @ 2021.12.14
-        // 如果id为空，则生成自动id
         std::string realid = id;
         if (realid.empty()) {
             static uint32_t auto_parserid = 1000;
@@ -336,89 +255,6 @@ bool QtRunner::initParsers(QTVariant* cfgParser) {
     }
 
     WTSLogger::info("{} parsers loaded", count);
-    return true;
-}
-
-bool QtRunner::initExecuters(QTVariant* cfgExecuter) {
-    if (cfgExecuter == NULL || cfgExecuter->type() != QTVariant::VT_Array) return false;
-
-    std::string path = WtHelper::getCWD() + "executer/";
-    _exe_factory.loadFactories(path.c_str());
-
-    uint32_t count = 0;
-    for (uint32_t idx = 0; idx < cfgExecuter->size(); idx++) {
-        QTVariant* cfgItem = cfgExecuter->get(idx);
-        if (!cfgItem->getBoolean("active")) continue;
-
-        const char* id = cfgItem->getCString("id");
-        std::string name = cfgItem->getCString("name");  // local,diff,arbi,dist
-        if (name.empty()) name = "local";
-
-        if (name == "local") {
-            WtLocalExecuter* executer = new WtLocalExecuter(&_exe_factory, id, &_data_mgr);
-            if (!executer->init(cfgItem)) return false;
-
-            const char* tid = cfgItem->getCString("trader");
-            if (strlen(tid) == 0) {
-                WTSLogger::error("No Trader configured for Executer {}", id);
-            } else {
-                TraderAdapterPtr trader = _traders.getAdapter(tid);
-                if (trader) {
-                    executer->setTrader(trader.get());
-                    trader->addSink(executer);
-                } else {
-                    WTSLogger::error("Trader {} not exists, cannot configured for executer %s", tid, id);
-                }
-            }
-
-            _cta_engine.addExecuter(ExecCmdPtr(executer));
-        } else if (name == "diff") {
-            WtDiffExecuter* executer = new WtDiffExecuter(&_exe_factory, id, &_data_mgr, &_bd_mgr);
-            if (!executer->init(cfgItem)) return false;
-
-            const char* tid = cfgItem->getCString("trader");
-            if (strlen(tid) == 0) {
-                WTSLogger::error("No Trader configured for Executer {}", id);
-            } else {
-                TraderAdapterPtr trader = _traders.getAdapter(tid);
-                if (trader) {
-                    executer->setTrader(trader.get());
-                    trader->addSink(executer);
-                } else {
-                    WTSLogger::error("Trader {} not exists, cannot configured for executer %s", tid, id);
-                }
-            }
-
-            _cta_engine.addExecuter(ExecCmdPtr(executer));
-        } else if (name == "arbi") {
-            QtArbiExecuter* executer = new QtArbiExecuter(&_exe_factory, id, &_data_mgr);
-            if (!executer->init(cfgItem)) return false;
-
-            const char* tid = cfgItem->getCString("trader");
-            if (strlen(tid) == 0) {
-                WTSLogger::error("No Trader configured for Executer {}", id);
-            } else {
-                TraderAdapterPtr trader = _traders.getAdapter(tid);
-                if (trader) {
-                    executer->setTrader(trader.get());
-                    trader->addSink(executer);
-                } else {
-                    WTSLogger::error("Trader {} not exists, cannot configured for executer {}", tid, id);
-                }
-            }
-
-            _cta_engine.addExecuter(ExecCmdPtr(executer));
-        } else {
-            WtDistExecuter* executer = new WtDistExecuter(id);
-            if (!executer->init(cfgItem)) return false;
-
-            _cta_engine.addExecuter(ExecCmdPtr(executer));
-        }
-        count++;
-    }
-
-    WTSLogger::info("{} executers loaded", count);
-
     return true;
 }
 

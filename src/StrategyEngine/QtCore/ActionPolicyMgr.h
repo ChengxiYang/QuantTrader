@@ -14,7 +14,7 @@
 
 #include "Includes/FasterDefs.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 
 typedef enum tagActionType {
@@ -54,4 +54,4 @@ class ActionPolicyMgr {
     wt_hashmap<std::string, std::string> _comm_rule_map;  // 品种规则映射
 };
 
-NS_WTP_END
+NS_QT_END

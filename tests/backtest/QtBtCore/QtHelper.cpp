@@ -10,7 +10,7 @@
 #include "QtHelper.h"
 
 #include "Common/Base/StrUtil.hpp"
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #ifdef _MSC_VER
 #include <direct.h>
@@ -45,7 +45,7 @@ void WtHelper::setOutputDir(const char* out_dir)
 
 const char* WtHelper::getOutputDir()
 {
-	if (!boost::filesystem::exists(_out_dir.c_str()))
-        boost::filesystem::create_directories(_out_dir.c_str());
+	if (!std::filesystem::exists(_out_dir.c_str()))
+        std::filesystem::create_directories(_out_dir.c_str());
 	return _out_dir.c_str();
 }

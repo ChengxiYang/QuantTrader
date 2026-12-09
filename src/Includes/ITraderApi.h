@@ -9,7 +9,7 @@
 
 #include "QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class WTSEntrust;
 class WTSOrderInfo;
@@ -263,8 +263,8 @@ class ITraderApi {
     virtual int querySettlement(uint32_t uDate) { return 0; }
 };
 
-NS_WTP_END
+NS_QT_END
 
 // 获取IDataMgr的函数指针类型
-typedef wtp::ITraderApi* (*FuncCreateTrader)();
-typedef void (*FuncDeleteTrader)(wtp::ITraderApi*& trader);
+typedef quant_trader::ITraderApi* (*FuncCreateTrader)();
+typedef void (*FuncDeleteTrader)(quant_trader::ITraderApi*& trader);

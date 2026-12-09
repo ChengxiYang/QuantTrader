@@ -9,13 +9,10 @@
  */
 #pragma once
 
-#include <boost/asio/executor_work_guard.hpp>
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/post.hpp>
-
+#include "Common/Base/AsyncWorker.hpp"
+#include "Common/Base/StdUtils.hpp"
 #include "Includes/QtMarcos.h"
 #include "Includes/QtObject.hpp"
-#include "Common/Base/StdUtils.hpp"
 
 typedef unsigned long (*FuncCreateMQServer)(const char*);
 typedef void (*FuncDestroyMQServer)(unsigned long);
@@ -24,7 +21,7 @@ typedef void (*FundPublishMessage)(unsigned long, const char*, const char*, unsi
 typedef void (*FuncLogCallback)(unsigned long, const char*, bool);
 typedef void (*FuncRegCallbacks)(FuncLogCallback);
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSTradeInfo;
 class WTSOrderInfo;
 class QTVariant;
@@ -64,9 +61,7 @@ class EventNotifier {
     FundPublishMessage _publisher;
     FuncRegCallbacks _register;
 
-    boost::asio::io_context _io_context;
-    StdThreadPtr _worker;
-    boost::asio::executor_work_guard<boost::asio::io_context::executor_type> _work_guard;
+    AsyncWorker _worker;
 };
 
-NS_WTP_END
+NS_QT_END

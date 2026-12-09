@@ -9,6 +9,8 @@
  */
 #include "TraderAdapter.h"
 
+#include "Common/Base/DLLHelper.hpp"
+
 #include <atomic>
 #include <exception>
 
@@ -31,7 +33,6 @@
 #include "EventNotifier.h"
 #include "ITrdNotifySink.h"
 #include "QtHelper.h"
-#include "QtLocalExecuter.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>

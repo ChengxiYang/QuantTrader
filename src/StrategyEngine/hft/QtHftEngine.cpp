@@ -10,16 +10,16 @@
 
 #include "Common/Tools/QtLogger.h"
 
-#include "StrategyEngine/QtCore/TraderAdapter.h"
+#include "QtHftTicker.h"
 #include "StrategyEngine/QtCore/QtDtMgr.h"
 #include "StrategyEngine/QtCore/QtHelper.h"
-#include "QtHftTicker.h"
+#include "StrategyEngine/QtCore/TraderAdapter.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
 namespace rj = rapidjson;
 
-USING_NS_WTP;
+USING_NS_QT;
 
 WtHftEngine::WtHftEngine() : _cfg(NULL), _tm_ticker(NULL) {}
 

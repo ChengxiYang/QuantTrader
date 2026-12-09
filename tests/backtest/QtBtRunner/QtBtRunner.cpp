@@ -1,11 +1,8 @@
 ﻿/*!
- * \file WtBtRunner.cpp
- * \project	WonderTrader
+ * \file QtBtRunner.cpp
+ * \project QuantTrader
  *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
+ * \brief HFT/Arbi backtest runner
  */
 #include "Includes/QtVariant.hpp"
 #include "Common/Base/StdUtils.hpp"
@@ -15,11 +12,8 @@
 #include "Common/SysUtils/SignalHook.hpp"
 #include "Common/SysUtils/QtCfgLoader.h"
 
-#include "../QtBtCore/CtaMocker.h"
-#include "../QtBtCore/ExecMocker.h"
 #include "../QtBtCore/HftMocker.h"
 #include "../QtBtCore/HisDataReplayer.h"
-#include "../QtBtCore/UftMocker.h"
 #include "../QtBtCore/QtHelper.h"
 
 int main(int argc, char* argv[]) {
@@ -48,7 +42,7 @@ int main(int argc, char* argv[]) {
         filename = "./configbt.yaml";
 
     if (!StdFile::exists(filename.c_str())) {
-        fmt::print("confiture {} not exists", filename);
+        fmt::print("configure {} not exists", filename);
         return 0;
     }
 
@@ -61,42 +55,23 @@ int main(int argc, char* argv[]) {
     HisDataReplayer replayer;
     replayer.init(cfg->get("replayer"));
 
-    QTVariant* cfgEnv = cfg->get("env");
-    const char* mode = cfgEnv->getCString("mocker");
-    int32_t slippage = cfgEnv->getInt32("slippage");
-    if (strcmp(mode, "cta") == 0) {
-        CtaMocker* mocker = new CtaMocker(&replayer, "cta", slippage);
-        mocker->init_cta_factory(cfg->get("cta"));
-        const char* stra_id = cfg->get("cta")->get("strategy")->getCString("id");
-        // 加载增量回测的基础历史回测数据
-        const char* incremental_backtest_base = cfg->get("env")->getCString("incremental_backtest_base");
-        if (strlen(incremental_backtest_base) > 0) {
-            mocker->load_incremental_data(incremental_backtest_base);
-        }
-        replayer.register_sink(mocker, stra_id);
-    } else if (strcmp(mode, "hft") == 0) {
-        HftMocker* mocker = new HftMocker(&replayer, "hft");
-        mocker->init_hft_factory(cfg->get("hft"));
-        const char* stra_id = cfg->get("hft")->get("strategy")->getCString("id");
-        replayer.register_sink(mocker, stra_id);
-
-    } else if (strcmp(mode, "exec") == 0) {
-        ExecMocker* mocker = new ExecMocker(&replayer);
-        mocker->init(cfg->get("exec"));
-        replayer.register_sink(mocker, "exec");
-    } else if (strcmp(mode, "uft") == 0) {
-        UftMocker* mocker = new UftMocker(&replayer, "uft");
-        mocker->init_uft_factory(cfg->get("uft"));
-        const char* stra_id = cfg->get("uft")->get("strategy")->getCString("id");
-        replayer.register_sink(mocker, stra_id);
+    QTVariant* cfgHft = cfg->get("hft");
+    if (cfgHft == NULL) {
+        WTSLogger::error("Missing 'hft' section in backtest config {}", filename);
+        return -1;
     }
 
-    replayer.prepare();
+    HftMocker* mocker = new HftMocker(&replayer, "hft");
+    mocker->init_hft_factory(cfgHft);
+    const char* stra_id = cfgHft->get("strategy")->getCString("id");
+    replayer.register_sink(mocker, stra_id);
 
+    replayer.prepare();
     replayer.run(true);
 
     printf("press enter key to exit\r\n");
     getchar();
 
     WTSLogger::stop();
+    return 0;
 }

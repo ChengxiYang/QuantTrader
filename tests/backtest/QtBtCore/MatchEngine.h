@@ -9,12 +9,12 @@
 #include "Includes/QtCollection.hpp"
 #include "Includes/QtMarcos.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTTickData;
 class QTVariant;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 typedef std::vector<uint32_t> OrderIDs;
 

@@ -10,7 +10,7 @@
 #pragma once
 #include "QtObject.hpp"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 typedef struct _TradeStatInfo {
     char _code[MAX_INSTRUMENT_LENGTH];
     // 开平统计
@@ -164,4 +164,4 @@ class WTSPortFundInfo : public QTObject {
     WTSFundStruct _fund_info;
 };
 
-NS_WTP_END
+NS_QT_END

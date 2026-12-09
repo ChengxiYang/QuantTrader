@@ -8,7 +8,7 @@
  * \brief 代码辅助类,封装到一起方便使用
  */
 #pragma once
-#include <boost/xpressive/xpressive_dynamic.hpp>
+#include <regex>
 
 #include "Includes/IHotMgr.h"
 #include "Includes/QtTypes.h"
@@ -16,7 +16,7 @@
 #include "StrUtil.hpp"
 #include "fmtlib.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 // 主力合约后缀
 static const char* SUFFIX_HOT = ".HOT";
@@ -179,10 +179,9 @@ class CodeHelper {
      *	//CFFEX.IF.2007
      */
     static inline bool isStdMonthlyFutCode(const char* code) {
-        using namespace boost::xpressive;
         /* 定义正则表达式 */
-        static cregex reg_stk = cregex::compile("^[A-Z]+.[A-z]+.\\d{4}$");  // CFFEX.IO.2007
-        return regex_match(code, reg_stk);
+        static const std::regex reg_stk("^[A-Z]+\\.[A-Za-z]+\\.\\d{4}$");  // CFFEX.IO.2007
+        return std::regex_match(code, reg_stk);
     }
 
     /*
@@ -328,7 +327,6 @@ class CodeHelper {
     }
 
     static inline bool isMonthlyCode(const char* code) {
-        // using namespace boost::xpressive;
         // 最后3-6位都是数字，才是分月合约
         // static cregex reg_stk = cregex::compile("^.*[A-z|-]\\d{3,6}$");	//CFFEX.IO.2007
         // return 	regex_match(code, reg_stk);
@@ -380,10 +378,9 @@ class CodeHelper {
      *	-- 暂时没有地方调用 --
      */
     static inline std::string rawFutOptCodeToStdCode(const char* code, const char* exchg) {
-        using namespace boost::xpressive;
         /* 定义正则表达式 */
-        static cregex reg_stk = cregex::compile("^[A-z]+\\d{4}-(C|P)-\\d+$");  // 中金所、大商所格式IO2013-C-4000
-        bool bMatch = regex_match(code, reg_stk);
+        static const std::regex reg_stk("^[A-Za-z]+\\d{4}-(C|P)-\\d+$");  // 中金所、大商所格式IO2013-C-4000
+        bool bMatch = std::regex_match(code, reg_stk);
         if (bMatch) {
             std::string s = std::move(fmt::format("{}.{}", exchg, code));
             StrUtil::replace(s, "-", ".");

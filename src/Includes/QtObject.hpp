@@ -11,14 +11,12 @@
 #include <atomic>
 #include <stdint.h>
 
-#include <boost/smart_ptr/detail/spinlock.hpp>
-
 #include "Common/Base/ObjectPool.hpp"
 #include "Common/Base/SpinMutex.hpp"
 
 #include "QtMarcos.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTObject {
    public:
     QTObject() : m_uRefs(1) {}
@@ -95,4 +93,4 @@ class QTPoolObject : public QTObject {
         }
     }
 };
-NS_WTP_END
+NS_QT_END

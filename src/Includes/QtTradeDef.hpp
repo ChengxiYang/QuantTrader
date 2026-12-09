@@ -17,7 +17,7 @@
 #include "QtObject.hpp"
 #include "QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSContractInfo;
 
 //////////////////////////////////////////////////////////////////////////
@@ -632,4 +632,4 @@ class WTSAccountInfo : public QTPoolObject<WTSAccountInfo> {
     double m_dAvailable;         // 可用资金
 };
 
-NS_WTP_END
+NS_QT_END

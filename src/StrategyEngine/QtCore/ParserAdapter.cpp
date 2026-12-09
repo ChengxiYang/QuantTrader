@@ -12,11 +12,10 @@
 
 #include "Common/Tools/QtLogger.h"
 
-#include "StrategyEngine/QtCore/QtHelper.h"
-#include "StrategyEngine/cta/QtCtaTicker.h"
 #include "QtEngine.h"
+#include "StrategyEngine/QtCore/QtHelper.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 //////////////////////////////////////////////////////////////////////////
 // ParserAdapter

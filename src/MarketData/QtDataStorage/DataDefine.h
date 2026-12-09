@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "Includes/QtStruct.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 #pragma pack(push, 1)
 

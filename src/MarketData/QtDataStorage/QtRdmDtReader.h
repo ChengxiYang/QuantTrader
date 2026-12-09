@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "Common/Base/BoostMappingFile.hpp"
 #include "Common/Base/StdUtils.hpp"
@@ -11,7 +12,7 @@
 
 #include "DataDefine.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class WTSTickSlice;
 class WTSKlineSlice;
@@ -273,4 +274,4 @@ class WtRdmDtReader : public IRdmDtReader {
     }
 };
 
-NS_WTP_END
+NS_QT_END

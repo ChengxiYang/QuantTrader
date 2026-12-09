@@ -9,7 +9,7 @@
 
 #include "DataDefine.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class WTSTickSlice;
 class WTSKlineSlice;
@@ -46,4 +46,4 @@ class WtBtDtReader : public IBtDtReader {
     std::string _base_dir;
 };
 
-NS_WTP_END
+NS_QT_END

@@ -10,7 +10,7 @@
 #pragma once
 #include "HftStraBaseCtx.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class HftStrategy;
 

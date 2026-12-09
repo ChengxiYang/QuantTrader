@@ -11,9 +11,9 @@
 
 #include <queue>
 
+#include "Common/Base/StdUtils.hpp"
 #include "Includes/QtMarcos.h"
 #include "Includes/QtObject.hpp"
-#include "Common/Base/StdUtils.hpp"
 
 typedef unsigned long (*FuncCreateMQServer)(const char*, bool);
 typedef void (*FuncDestroyMQServer)(unsigned long);
@@ -22,7 +22,7 @@ typedef void (*FundPublishMessage)(unsigned long, const char*, const char*, unsi
 typedef void (*FuncLogCallback)(unsigned long, const char*, bool);
 typedef void (*FuncRegCallbacks)(FuncLogCallback);
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 
 class EventNotifier {
@@ -46,4 +46,4 @@ class EventNotifier {
     FuncRegCallbacks _register;
 };
 
-NS_WTP_END
+NS_QT_END

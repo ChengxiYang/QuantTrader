@@ -8,15 +8,15 @@
 #include "Common/Tools/QtHotMgr.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "StrategyEngine/QtCore/TraderAdapter.h"
-#include "StrategyEngine/QtCore/QtHelper.h"
 #include "QtHftEngine.h"
+#include "StrategyEngine/QtCore/QtHelper.h"
+#include "StrategyEngine/QtCore/TraderAdapter.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
 namespace rj = rapidjson;
 
-USING_NS_WTP;
+USING_NS_QT;
 
 inline uint32_t makeHftCtxId() {
     static std::atomic<uint32_t> _auto_context_id{6000};

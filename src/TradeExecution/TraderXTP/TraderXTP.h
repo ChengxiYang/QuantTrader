@@ -11,19 +11,16 @@
 
 #include <stdint.h>
 
-#include <boost/asio/executor_work_guard.hpp>
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/post.hpp>
-
 #include "xtp_trader_api.h"
 
+#include "Common/Base/AsyncWorker.hpp"
+#include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/QtKVCache.hpp"
+#include "Common/Base/StdUtils.hpp"
 #include "Includes/ITraderApi.h"
 #include "Includes/QtCollection.hpp"
-#include "Common/Base/DLLHelper.hpp"
-#include "Common/Base/StdUtils.hpp"
-#include "Common/Base/QtKVCache.hpp"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
    public:
@@ -141,10 +138,7 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
     std::atomic<uint32_t> _reqid;
     std::atomic<uint32_t> _ordref;  // 报单引用
 
-    boost::asio::io_context _io_context;
-    StdThreadPtr _thrd_worker;
-    typedef std::shared_ptr<boost::asio::executor_work_guard<boost::asio::io_context::executor_type>> BoostWorkerPtr;
-    BoostWorkerPtr _worker;
+    AsyncWorker _worker;
 
     DllHandle m_hInstXTP;
     typedef XTP::API::TraderApi* (*XTPCreator)(uint8_t, const char*, XTP_LOG_LEVEL);

@@ -1,15 +1,15 @@
 #pragma once
 
-#include "Includes/QtMarcos.h"
-
 #include <cstring>
+
+#include "Includes/QtMarcos.h"
 
 #if defined(__linux__)
 #include <pthread.h>
 #include <sched.h>
 #endif
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 /**
  * @brief Lightweight CPU affinity & spin-wait utilities for low-latency threads.
@@ -62,4 +62,4 @@ class CpuAffinity {
     }
 };
 
-NS_WTP_END
+NS_QT_END

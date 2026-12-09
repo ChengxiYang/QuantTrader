@@ -21,7 +21,7 @@
 
 #include "QtHftEngine.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 WtHftRtTicker::WtHftRtTicker(WtHftEngine* engine)
     : _engine(engine),

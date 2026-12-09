@@ -21,7 +21,7 @@
 #define INT64_FMT "%ld"
 #define UINT64_FMT "%lu"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 /*
  *	WTSVariant是一个通用数据容器,设计目标是Json的Value类
@@ -610,4 +610,4 @@ class QTVariant : public QTObject {
     ValueType _type;
 };
 
-NS_WTP_END
+NS_QT_END

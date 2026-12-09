@@ -5,7 +5,7 @@
 
 #include "Includes/HftStrategyDefs.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 /*
  * 盘口微观失衡驱动的库存受控做市策略（OBI / Micro-Price Skewed Market Maker）
@@ -33,8 +33,8 @@ class QtStraObiMarketMaker : public HftStrategy {
     virtual void on_session_begin(IHftStraCtx* ctx, uint32_t uTDate) override;
     virtual void on_session_end(IHftStraCtx* ctx, uint32_t uTDate) override;
     virtual void on_tick(IHftStraCtx* ctx, const char* code, QTTickData* newTick) override;
-    virtual void on_trade(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double vol,
-                          double price, const char* userTag) override;
+    virtual void on_trade(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double vol, double price,
+                          const char* userTag) override;
     virtual void on_order(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double totalQty,
                           double leftQty, double price, bool isCanceled, const char* userTag) override;
     virtual void on_channel_ready(IHftStraCtx* ctx) override;

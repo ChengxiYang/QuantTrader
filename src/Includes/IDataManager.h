@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "../Includes/QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSTickSlice;
 class WTSKlineSlice;
 class QTTickData;
@@ -33,4 +33,4 @@ class IDataManager {
     virtual uint32_t get_adjusting_flag() { return 0; }
 };
 
-NS_WTP_END
+NS_QT_END

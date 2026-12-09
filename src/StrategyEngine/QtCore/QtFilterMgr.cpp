@@ -1,6 +1,6 @@
 ﻿#include "QtFilterMgr.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #include "Common/Base/CodeHelper.hpp"
 #include "Includes/QtVariant.hpp"
@@ -10,7 +10,7 @@
 
 #include "EventNotifier.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 void WtFilterMgr::load_filters(const char* fileName) {
     if (_filter_file.empty() && (strlen(fileName) == 0)) return;
@@ -22,7 +22,9 @@ void WtFilterMgr::load_filters(const char* fileName) {
         return;
     }
 
-    uint64_t lastModTime = boost::filesystem::last_write_time(boost::filesystem::path(_filter_file));
+    std::error_code ec;
+    auto ftime = std::filesystem::last_write_time(std::filesystem::path(_filter_file), ec);
+    uint64_t lastModTime = ec ? 0 : static_cast<uint64_t>(ftime.time_since_epoch().count());
     if (lastModTime <= _filter_timestamp) return;
 
     if (_filter_timestamp != 0) {

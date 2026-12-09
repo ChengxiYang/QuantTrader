@@ -1,12 +1,10 @@
 ﻿#pragma once
 #include <memory>
 
-#include <boost/core/noncopyable.hpp>
-
 #include "Includes/FasterDefs.h"
 #include "Includes/IParserApi.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class IHotMgr;
 
@@ -19,7 +17,10 @@ class IParserStub {
     virtual void handle_push_transaction(WTSTransData* curTrans) {}
 };
 
-class ParserAdapter : public IParserSpi, private boost::noncopyable {
+class ParserAdapter : public IParserSpi {
+    ParserAdapter(const ParserAdapter&) = delete;
+    ParserAdapter& operator=(const ParserAdapter&) = delete;
+
    public:
     ParserAdapter();
     ~ParserAdapter();
@@ -96,7 +97,12 @@ class ParserAdapter : public IParserSpi, private boost::noncopyable {
 typedef std::shared_ptr<ParserAdapter> ParserAdapterPtr;
 typedef wt_hashmap<std::string, ParserAdapterPtr> ParserAdapterMap;
 
-class ParserAdapterMgr : private boost::noncopyable {
+class ParserAdapterMgr {
+   public:
+    ParserAdapterMgr() = default;
+    ParserAdapterMgr(const ParserAdapterMgr&) = delete;
+    ParserAdapterMgr& operator=(const ParserAdapterMgr&) = delete;
+
    public:
     void release();
 
@@ -110,4 +116,4 @@ class ParserAdapterMgr : private boost::noncopyable {
     ParserAdapterMap _adapters;
 };
 
-NS_WTP_END
+NS_QT_END

@@ -15,7 +15,7 @@
  *	风控模块只处理高效的风控策略
  */
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class WTSPortFundInfo;
 
@@ -144,4 +144,4 @@ typedef IRiskMonitorFact* (*FuncCreateRiskMonFact)();
 // 删除执行工厂
 typedef void (*FuncDeleteRiskMonFact)(IRiskMonitorFact*& fact);
 
-NS_WTP_END
+NS_QT_END

@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include <boost/core/noncopyable.hpp>
-
 #include "Common/Base/BoostFile.hpp"
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/StdUtils.hpp"
@@ -9,12 +7,11 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/ITraderApi.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class ActionPolicyMgr;
 class WTSContractInfo;
 class WTSCommodityInfo;
-class WtLocalExecuter;
 class EventNotifier;
 
 class ITrdNotifySink;
@@ -250,7 +247,12 @@ typedef wt_hashmap<std::string, TraderAdapterPtr> TraderAdapterMap;
 
 //////////////////////////////////////////////////////////////////////////
 // TraderAdapterMgr
-class TraderAdapterMgr : private boost::noncopyable {
+class TraderAdapterMgr {
+   public:
+    TraderAdapterMgr() = default;
+    TraderAdapterMgr(const TraderAdapterMgr&) = delete;
+    TraderAdapterMgr& operator=(const TraderAdapterMgr&) = delete;
+
    public:
     void release();
 
@@ -268,4 +270,4 @@ class TraderAdapterMgr : private boost::noncopyable {
     TraderAdapterMap _adapters;
 };
 
-NS_WTP_END
+NS_QT_END

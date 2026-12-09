@@ -6,11 +6,17 @@
 #include "../Includes/QtMarcos.h"
 #include "ExecuteDefs.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSCommodityInfo;
 class WTSTickSlice;
 class WTSKlineSlice;
 class QTTickData;
+class WTSOrdDtlData;
+class WTSOrdQueData;
+class WTSTransData;
+class WTSOrdDtlSlice;
+class WTSOrdQueSlice;
+class WTSTransSlice;
 struct WTSBarStruct;
 
 /*
@@ -172,4 +178,4 @@ class IHftStraCtx {
     std::string _name;
 };
 
-NS_WTP_END
+NS_QT_END

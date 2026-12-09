@@ -5,7 +5,7 @@
 
 #include "Includes/HftStrategyDefs.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 /*
  * 中金所股指期货跨期套利策略（如 IF/IH/IC/IM 当月 vs 季月）
@@ -32,8 +32,8 @@ class QtStraCalendarArbi : public HftStrategy {
     virtual void on_session_begin(IHftStraCtx* ctx, uint32_t uTDate) override;
     virtual void on_session_end(IHftStraCtx* ctx, uint32_t uTDate) override;
     virtual void on_tick(IHftStraCtx* ctx, const char* code, QTTickData* newTick) override;
-    virtual void on_trade(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double vol,
-                          double price, const char* userTag) override;
+    virtual void on_trade(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double vol, double price,
+                          const char* userTag) override;
     virtual void on_order(IHftStraCtx* ctx, uint32_t localid, const char* stdCode, bool isBuy, double totalQty,
                           double leftQty, double price, bool isCanceled, const char* userTag) override;
     virtual void on_channel_ready(IHftStraCtx* ctx) override;
@@ -43,14 +43,14 @@ class QtStraCalendarArbi : public HftStrategy {
    private:
     enum class SpreadState : uint8_t {
         IDLE = 0,
-        QUOTING_SHORT_SPREAD,   // Maker-Taker: 远月挂卖单等待成交
-        QUOTING_LONG_SPREAD,    // Maker-Taker: 远月挂买单等待成交
-        HEDGING_SHORT_SPREAD,   // 卖远月+买近月对冲/成交进行中
-        HEDGING_LONG_SPREAD,    // 买远月+卖近月对冲/成交进行中
-        HOLDING_SHORT_SPREAD,   // 持有空价差（空远月 + 多近月）
-        HOLDING_LONG_SPREAD,    // 持有多价差（多远月 + 空近月）
-        CLOSING_SHORT_SPREAD,   // 平空价差中（买远月 + 卖近月）
-        CLOSING_LONG_SPREAD     // 平多价差中（卖远月 + 买近月）
+        QUOTING_SHORT_SPREAD,  // Maker-Taker: 远月挂卖单等待成交
+        QUOTING_LONG_SPREAD,   // Maker-Taker: 远月挂买单等待成交
+        HEDGING_SHORT_SPREAD,  // 卖远月+买近月对冲/成交进行中
+        HEDGING_LONG_SPREAD,   // 买远月+卖近月对冲/成交进行中
+        HOLDING_SHORT_SPREAD,  // 持有空价差（空远月 + 多近月）
+        HOLDING_LONG_SPREAD,   // 持有多价差（多远月 + 空近月）
+        CLOSING_SHORT_SPREAD,  // 平空价差中（买远月 + 卖近月）
+        CLOSING_LONG_SPREAD    // 平多价差中（卖远月 + 买近月）
     };
 
     struct QuoteSnap {
@@ -101,30 +101,30 @@ class QtStraCalendarArbi : public HftStrategy {
 
    private:
     // --- 策略配置参数 ---
-    std::string _near_code;        // 近月主力合约，如 CFFEX.IF.IF2612
-    std::string _far_code;         // 远月合约，如 CFFEX.IF.IF2703
-    bool _maker_taker_mode;        // true=远月被动挂单+近月主动对冲; false=双腿主动吃单
-    bool _use_dynamic_ema;         // true=使用滚动EMA价差作为锚点; false=使用固定 fair_spread_pts
-    double _fair_spread_pts;       // 固定理论跨期价差（远月 - 近月，点数）
-    double _ema_alpha;             // 动态 EMA 平滑系数（默认 0.02）
-    uint32_t _warmup_ticks;        // 动态 EMA 预热 tick 数（默认 30）
+    std::string _near_code;   // 近月主力合约，如 CFFEX.IF.IF2612
+    std::string _far_code;    // 远月合约，如 CFFEX.IF.IF2703
+    bool _maker_taker_mode;   // true=远月被动挂单+近月主动对冲; false=双腿主动吃单
+    bool _use_dynamic_ema;    // true=使用滚动EMA价差作为锚点; false=使用固定 fair_spread_pts
+    double _fair_spread_pts;  // 固定理论跨期价差（远月 - 近月，点数）
+    double _ema_alpha;        // 动态 EMA 平滑系数（默认 0.02）
+    uint32_t _warmup_ticks;   // 动态 EMA 预热 tick 数（默认 30）
 
-    double _open_spread_pts;       // 开仓偏离阈值（点数，>= 触发空价差，<= -触发多价差）
-    double _close_spread_pts;      // 平仓回归阈值（点数）
-    double _lots;                  // 单组套利手数（默认 1）
-    double _price_tick;            // 最小变动价位（中金所股指 0.2）
-    double _min_bbo_qty;           // 近月对冲盘口最小深度
+    double _open_spread_pts;   // 开仓偏离阈值（点数，>= 触发空价差，<= -触发多价差）
+    double _close_spread_pts;  // 平仓回归阈值（点数）
+    double _lots;              // 单组套利手数（默认 1）
+    double _price_tick;        // 最小变动价位（中金所股指 0.2）
+    double _min_bbo_qty;       // 近月对冲盘口最小深度
 
-    int32_t _hedge_offset_ticks;   // 近月对冲激进偏移 tick 数
-    int32_t _chase_offset_ticks;   // 瘸腿追单偏移 tick 数
-    int32_t _requote_ticks;        // Maker 挂单重报最小价差（tick）
-    int32_t _hedge_order_flag;     // 近月对冲订单类型（0=Normal, 1=FAK, 2=FOK）
-    uint32_t _min_quote_life_ms;   // Maker 挂单最短存活时间（防止高频撤单超限）
-    uint32_t _max_quote_lag_ms;    // 近远月最大行情时间差（ms）
-    uint32_t _order_timeout_ms;    // 对冲/在途单超时阈值（ms）
-    uint32_t _max_chase_retries;   // 瘸腿追单上限
-    uint32_t _max_cancels_per_day; // 单交易日撤单上限保护
-    bool _use_lock_position;       // true=平仓改开反向新仓锁仓，规避中金所平今惩罚手续费
+    int32_t _hedge_offset_ticks;    // 近月对冲激进偏移 tick 数
+    int32_t _chase_offset_ticks;    // 瘸腿追单偏移 tick 数
+    int32_t _requote_ticks;         // Maker 挂单重报最小价差（tick）
+    int32_t _hedge_order_flag;      // 近月对冲订单类型（0=Normal, 1=FAK, 2=FOK）
+    uint32_t _min_quote_life_ms;    // Maker 挂单最短存活时间（防止高频撤单超限）
+    uint32_t _max_quote_lag_ms;     // 近远月最大行情时间差（ms）
+    uint32_t _order_timeout_ms;     // 对冲/在途单超时阈值（ms）
+    uint32_t _max_chase_retries;    // 瘸腿追单上限
+    uint32_t _max_cancels_per_day;  // 单交易日撤单上限保护
+    bool _use_lock_position;        // true=平仓改开反向新仓锁仓，规避中金所平今惩罚手续费
 
     // --- 运行态（零堆分配） ---
     IHftStraCtx* _ctx;

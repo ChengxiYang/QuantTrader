@@ -14,7 +14,7 @@
 #include "ParserAdapter.h"
 #include "QtFilterMgr.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSSessionInfo;
 class WTSCommodityInfo;
 class WTSContractInfo;
@@ -295,4 +295,4 @@ class QtEngine : public QtPortContext, public IParserStub {
     // 用于标记是否可以推送tickle
     bool _ready;
 };
-NS_WTP_END
+NS_QT_END

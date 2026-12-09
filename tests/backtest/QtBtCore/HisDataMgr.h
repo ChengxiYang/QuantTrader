@@ -5,11 +5,11 @@
 
 typedef std::function<void(std::string&)> FuncLoadDataCallback;
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class HisDataMgr : public IBtDtReaderSink {
    public:

@@ -8,7 +8,7 @@
 #include "FasterDefs.h"
 #include "QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
@@ -126,8 +126,8 @@ class IParserApi {
     virtual void registerSpi(IParserSpi* spi) {}
 };
 
-NS_WTP_END
+NS_QT_END
 
 // 获取IDataMgr的函数指针类型
-typedef wtp::IParserApi* (*FuncCreateParser)();
-typedef void (*FuncDeleteParser)(wtp::IParserApi*& parser);
+typedef quant_trader::IParserApi* (*FuncCreateParser)();
+typedef void (*FuncDeleteParser)(quant_trader::IParserApi*& parser);

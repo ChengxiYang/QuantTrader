@@ -1,4 +1,4 @@
-# TradeExecution modules: TraderXTP, QtExeFact, QtPorter, QtRunner
+# TradeExecution modules: TraderXTP, QtRunner
 
 # --- TraderXTP (optional live XTP adapter) ---
 if(WT_BUILD_XTP)
@@ -10,8 +10,6 @@ if(WT_BUILD_XTP)
 	target_link_libraries(TraderXTP PRIVATE
 		${CMAKE_DL_LIBS}
 		Threads::Threads
-		Boost::thread
-		Boost::filesystem
 	)
 	set_target_properties(TraderXTP PROPERTIES
 		LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
@@ -28,70 +26,6 @@ if(WT_BUILD_XTP)
 	)
 endif()
 
-# --- QtExeFact ---
-file(GLOB WTEXEFACT_SRCS CONFIGURE_DEPENDS QtExeFact/*.cpp)
-file(GLOB WTEXEFACT_HDRS CONFIGURE_DEPENDS QtExeFact/*.h)
-
-add_library(QtExeFact SHARED ${WTEXEFACT_SRCS} ${WTEXEFACT_HDRS})
-set_target_properties(QtExeFact PROPERTIES
-	LIBRARY_OUTPUT_DIRECTORY "${WT_BIN_DIR}"
-	CXX_VISIBILITY_PRESET hidden
-	C_VISIBILITY_PRESET hidden
-	VISIBILITY_INLINES_HIDDEN 1
-	LINK_FLAGS_RELEASE -s
-)
-
-# --- QtPorter ---
-set(WTPORTER_OUT_DIR "${WT_BIN_DIR}/QtPorter")
-file(GLOB WTPORTER_SRCS CONFIGURE_DEPENDS QtPorter/*.cpp)
-file(GLOB WTPORTER_HDRS CONFIGURE_DEPENDS QtPorter/*.h)
-
-add_library(QtPorter SHARED ${WTPORTER_SRCS} ${WTPORTER_HDRS})
-target_link_libraries(QtPorter PRIVATE
-	QtCore
-	QtTools
-	QtUtils
-	dl
-	pthread
-	Boost::filesystem
-	Boost::thread
-)
-add_dependencies(QtPorter QtExeFact QtDataStorage QtCtaStraFact QtArbiStraFact QtHftStraFact)
-set_target_properties(QtPorter PROPERTIES
-	LIBRARY_OUTPUT_DIRECTORY "${WTPORTER_OUT_DIR}"
-	CXX_VISIBILITY_PRESET hidden
-	VISIBILITY_INLINES_HIDDEN 1
-	LINK_FLAGS_RELEASE -s
-)
-
-file(MAKE_DIRECTORY
-	"${WTPORTER_OUT_DIR}/parsers/"
-	"${WTPORTER_OUT_DIR}/traders/"
-	"${WTPORTER_OUT_DIR}/executer/"
-	"${WTPORTER_OUT_DIR}/cta/"
-	"${WTPORTER_OUT_DIR}/hft/"
-)
-add_custom_command(TARGET QtPorter POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtExeFact>" "${WTPORTER_OUT_DIR}/executer/"
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtDataStorage>" "${WTPORTER_OUT_DIR}/"
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtCtaStraFact>" "${WTPORTER_OUT_DIR}/cta/"
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtArbiStraFact>" "${WTPORTER_OUT_DIR}/hft/"
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtHftStraFact>" "${WTPORTER_OUT_DIR}/hft/"
-	COMMENT "depends modules copied"
-)
-if(TARGET TraderXTP)
-	add_dependencies(QtPorter TraderXTP)
-	set_property(TARGET QtPorter APPEND PROPERTY LINK_DEPENDS
-		"$<TARGET_FILE:TraderXTP>" "${XTP_SDK_DIR}/libxtptraderapi.so"
-	)
-	add_custom_command(TARGET QtPorter POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:TraderXTP>" "${WTPORTER_OUT_DIR}/traders/"
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${XTP_SDK_DIR}/libxtptraderapi.so" "${WTPORTER_OUT_DIR}/traders/"
-		COMMENT "copy XTP trader module and SDK"
-		VERBATIM
-	)
-endif()
-
 # --- QtRunner ---
 set(QTRUNNER_OUT_DIR "${WT_BIN_DIR}/QtRunner")
 file(GLOB QTRUNNER_SRCS CONFIGURE_DEPENDS QtRunner/*.cpp)
@@ -104,10 +38,8 @@ target_link_libraries(QtRunner PRIVATE
 	QtUtils
 	dl
 	pthread
-	Boost::filesystem
-	Boost::thread
 )
-add_dependencies(QtRunner QtExeFact QtDataStorage QtCtaStraFact QtArbiStraFact QtHftStraFact)
+add_dependencies(QtRunner QtDataStorage QtArbiStraFact QtHftStraFact)
 set_target_properties(QtRunner PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${QTRUNNER_OUT_DIR}"
 	LINK_FLAGS_RELEASE -s
@@ -116,14 +48,10 @@ set_target_properties(QtRunner PROPERTIES
 file(MAKE_DIRECTORY
 	"${QTRUNNER_OUT_DIR}/parsers/"
 	"${QTRUNNER_OUT_DIR}/traders/"
-	"${QTRUNNER_OUT_DIR}/executer/"
-	"${QTRUNNER_OUT_DIR}/cta/"
 	"${QTRUNNER_OUT_DIR}/hft/"
 )
 add_custom_command(TARGET QtRunner POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtExeFact>" "${QTRUNNER_OUT_DIR}/executer/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtDataStorage>" "${QTRUNNER_OUT_DIR}/"
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtCtaStraFact>" "${QTRUNNER_OUT_DIR}/cta/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtArbiStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:QtHftStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
 	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/config" "${QTRUNNER_OUT_DIR}"

@@ -1612,7 +1612,7 @@ WtDataReader::TickBlockPair* WtDataReader::getRTTickBlock(const char* exchg, con
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTTickBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1622,7 +1622,7 @@ WtDataReader::TickBlockPair* WtDataReader::getRTTickBlock(const char* exchg, con
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTTickBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1646,7 +1646,7 @@ WtDataReader::OrdDtlBlockPair* WtDataReader::getRTOrdDtlBlock(const char* exchg,
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTOrdDtlBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1656,7 +1656,7 @@ WtDataReader::OrdDtlBlockPair* WtDataReader::getRTOrdDtlBlock(const char* exchg,
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTOrdDtlBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1680,7 +1680,7 @@ WtDataReader::OrdQueBlockPair* WtDataReader::getRTOrdQueBlock(const char* exchg,
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTOrdQueBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1690,7 +1690,7 @@ WtDataReader::OrdQueBlockPair* WtDataReader::getRTOrdQueBlock(const char* exchg,
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTOrdQueBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1714,7 +1714,7 @@ WtDataReader::TransBlockPair* WtDataReader::getRTTransBlock(const char* exchg, c
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTTransBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1724,7 +1724,7 @@ WtDataReader::TransBlockPair* WtDataReader::getRTTransBlock(const char* exchg, c
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTTransBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1769,7 +1769,7 @@ WtDataReader::RTKlineBlockPair* WtDataReader::getRTKilneBlock(const char* exchg,
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTKlineBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;
@@ -1783,7 +1783,7 @@ WtDataReader::RTKlineBlockPair* WtDataReader::getRTKilneBlock(const char* exchg,
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path, boost::interprocess::read_only, boost::interprocess::read_only)) return NULL;
+        if (!block._file->map(path, O_RDONLY, PROT_READ)) return NULL;
 
         block._block = (RTKlineBlock*)block._file->addr();
         block._last_cap = block._block->_capacity;

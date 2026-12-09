@@ -1,19 +1,19 @@
-# Common libraries: QtUtils (SysUtils + ThirdParty) and QtTools (Tools)
+# Common libraries: QtUtils (SysUtils) and QtTools (Tools)
 
 # --- QtUtils ---
 file(GLOB QTUTILS_SRCS CONFIGURE_DEPENDS
 	SysUtils/*.cpp
 	SysUtils/StackTracer/StackTracer.cpp
-	ThirdParty/zstdlib/*.c
-	ThirdParty/yamlcpp/*.cpp
 )
 file(GLOB QTUTILS_HDRS CONFIGURE_DEPENDS
 	SysUtils/*.h
-	ThirdParty/zstdlib/*.h
 )
 
 add_library(QtUtils STATIC ${QTUTILS_SRCS} ${QTUTILS_HDRS})
-target_include_directories(QtUtils PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/yamlcpp")
+target_link_libraries(QtUtils PUBLIC
+	${QT_YAML_CPP_TARGET}
+	${ZSTD_LIBRARY}
+)
 set_target_properties(QtUtils PROPERTIES
 	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
 )

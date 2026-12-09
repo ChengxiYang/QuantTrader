@@ -12,7 +12,7 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/StdUtils.hpp"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #ifdef _MSC_VER
 #include <direct.h>
@@ -55,7 +55,7 @@ const char* WtHelper::getStraDataDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "stradata/";
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }
 
@@ -63,7 +63,7 @@ const char* WtHelper::getExecDataDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "execdata/";
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }
 
@@ -71,7 +71,7 @@ const char* WtHelper::getStraUsrDatDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "userdata/";
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }
 
@@ -79,7 +79,7 @@ const char* WtHelper::getPortifolioDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "portfolio/";
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }
 
@@ -87,7 +87,7 @@ const char* WtHelper::getOutputDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir) + "outputs/";
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }
 
@@ -95,6 +95,6 @@ const char* WtHelper::getBaseDir()
 {
 	static std::string folder = StrUtil::standardisePath(_gen_dir);
 	if (!StdFile::exists(folder.c_str()))
-		boost::filesystem::create_directories(folder);
+		std::filesystem::create_directories(folder);
 	return folder.c_str();
 }

@@ -17,7 +17,7 @@
 #include <sys/time.h>
 #endif
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
@@ -87,7 +87,7 @@ inline void checkDirs(const char* filename) {
 
     pos++;
 
-    if (!StdFile::exists(s.substr(0, pos).c_str())) boost::filesystem::create_directories(s.substr(0, pos).c_str());
+    if (!StdFile::exists(s.substr(0, pos).c_str())) std::filesystem::create_directories(s.substr(0, pos).c_str());
 }
 
 inline void print_timetag(bool bWithSpace = true) {

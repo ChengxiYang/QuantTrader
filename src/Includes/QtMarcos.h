@@ -33,9 +33,9 @@
 #endif
 #endif
 
-#define NS_WTP_BEGIN namespace wtp {
-#define NS_WTP_END }  // namespace wtp
-#define USING_NS_WTP using namespace wtp
+#define NS_QT_BEGIN namespace quant_trader {
+#define NS_QT_END }  // namespace quant_trader
+#define USING_NS_QT using namespace quant_trader
 
 #ifndef EXPORT_FLAG
 #define EXPORT_FLAG __attribute__((__visibility__("default")))

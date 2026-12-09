@@ -11,8 +11,8 @@
 
 namespace fmt {
 template <>
-struct formatter<wtp::QTKlinePeriod> : formatter<const char*> {
-    auto format(wtp::QTKlinePeriod period, format_context& ctx) const {
+struct formatter<quant_trader::QTKlinePeriod> : formatter<const char*> {
+    auto format(quant_trader::QTKlinePeriod period, format_context& ctx) const {
         const char* label = "unknown";
         static constexpr const char* names[] = {"tick", "min1", "min5", "day", "week", "month"};
         const auto idx = static_cast<int>(period);

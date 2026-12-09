@@ -9,9 +9,8 @@
  */
 #include "HisDataReplayer.h"
 
+#include <filesystem>
 #include <fstream>
-
-#include <boost/filesystem.hpp>
 
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
@@ -154,7 +153,7 @@ bool HisDataReplayer::init(QTVariant* cfg, EventNotifier* notifier /* = NULL */,
         _base_dir = StrUtil::standardisePath(cfg->getCString("path"));
     }
 
-    if (_mode == "storage" || _mode == "bin" || _mode == "wtp") {
+    if (_mode == "storage" || _mode == "bin" || _mode == "quant_trader") {
         if (cfg->has("store")) {
             _his_dt_mgr.init(cfg->get("store"));
         } else {
@@ -473,7 +472,7 @@ void HisDataReplayer::dump_btstate(const char* stdCode, QTKlinePeriod period, ui
     std::string folder = WtHelper::getOutputDir();
     folder += _stra_name;
     folder += "/";
-    boost::filesystem::create_directories(folder.c_str());
+    std::filesystem::create_directories(folder.c_str());
     std::string filename = folder + "btenv.json";
     StdFile::write_file_content(filename.c_str(), output.c_str(), output.size());
 }
@@ -2869,7 +2868,7 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
     std::stringstream ss;
     ss << _base_dir << "bin/ticks/";
     std::string path = ss.str();
-    if (!StdFile::exists(path.c_str())) boost::filesystem::create_directories(path.c_str());
+    if (!StdFile::exists(path.c_str())) std::filesystem::create_directories(path.c_str());
     ss << stdCode << "_tick_" << uDate << ".dsb";
     std::string filename = ss.str();
     if (StdFile::exists(filename.c_str())) {
@@ -3008,7 +3007,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
 
     std::stringstream ss;
     ss << _base_dir << "his/" << dirname << "/" << cInfo._exchg << "/";
-    if (!StdFile::exists(ss.str().c_str())) boost::filesystem::create_directories(ss.str().c_str());
+    if (!StdFile::exists(ss.str().c_str())) std::filesystem::create_directories(ss.str().c_str());
 
     const char* ruleTag = cInfo._ruletag;
 
@@ -3159,7 +3158,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
     ss << _base_dir << "his/" << dirname << "/" << cInfo._exchg << "/";
 
     // 这里自动创建，是因为后面转储需要
-    if (!StdFile::exists(ss.str().c_str())) boost::filesystem::create_directories(ss.str().c_str());
+    if (!StdFile::exists(ss.str().c_str())) std::filesystem::create_directories(ss.str().c_str());
 
     const char* ruleTag = cInfo._ruletag;
     if (strlen(ruleTag) > 0 && commInfo->isFuture()) {

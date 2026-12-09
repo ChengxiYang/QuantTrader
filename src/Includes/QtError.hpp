@@ -11,7 +11,7 @@
 #include "QtObject.hpp"
 #include "QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 class WTSError : public QTObject {
    protected:
@@ -35,4 +35,4 @@ class WTSError : public QTObject {
     std::string m_strMsg;
 };
 
-NS_WTP_END
+NS_QT_END

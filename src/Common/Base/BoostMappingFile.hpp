@@ -1,100 +1,85 @@
-﻿/*!
- * \file BoostMappingFile.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- * 
- * \brief boost的内存映射文件组件的封装,方便使用
- */
 #pragma once
-#include <boost/filesystem.hpp>
-#include <boost/interprocess/file_mapping.hpp>
-#include <boost/interprocess/mapped_region.hpp>
 
-class BoostMappingFile
-{
-public:
-	BoostMappingFile()
-	{
-		_file_map=NULL;
-		_map_region=NULL;
-	}
+#include <cstddef>
+#include <fcntl.h>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
-	~BoostMappingFile()
-	{
-		close();
-	}
+/*
+ * Linux POSIX mmap 内存映射文件封装（零 Boost 依赖，保持原 BoostMappingFile 接口兼容）
+ */
+class BoostMappingFile {
+   public:
+    BoostMappingFile() : _fd(-1), _addr(nullptr), _size(0) {}
 
-	void close()
-	{
-		if(_map_region!=NULL)
-			delete _map_region;
+    ~BoostMappingFile() { close(); }
 
-		if(_file_map!=NULL)
-			delete _file_map;
+    BoostMappingFile(const BoostMappingFile&) = delete;
+    BoostMappingFile& operator=(const BoostMappingFile&) = delete;
 
-		_file_map=NULL;
-		_map_region=NULL;
-	}
+    void close() {
+        if (_addr != nullptr && _size > 0) {
+            ::munmap(_addr, _size);
+        }
+        if (_fd >= 0) {
+            ::close(_fd);
+        }
+        _addr = nullptr;
+        _size = 0;
+        _fd = -1;
+    }
 
-	void sync()
-	{
-		if(_map_region)
-			_map_region->flush();
-	}
+    void sync() {
+        if (_addr != nullptr && _size > 0) {
+            ::msync(_addr, _size, MS_SYNC);
+        }
+    }
 
-	void *addr()
-	{
-		if(_map_region)
-			return _map_region->get_address();
-		return NULL;
-	}
+    void* addr() { return _addr; }
 
-	size_t size()
-	{
-		if(_map_region)
-			return _map_region->get_size();
-		return 0;
-	}
+    size_t size() const { return _size; }
 
-	bool map(const char *filename,
-		int mode=boost::interprocess::read_write,
-		int mapmode=boost::interprocess::read_write,bool zeroother=true)
-	{
-		if (!boost::filesystem::exists(filename))
-		{
-			return false;
-		}
-		_file_name = filename;
+    bool map(const char* filename, int mode = O_RDWR, int mapmode = PROT_READ | PROT_WRITE, bool zeroother = true) {
+        (void)zeroother;
+        close();
 
-		_file_map = new boost::interprocess::file_mapping(filename,(boost::interprocess::mode_t)mode);
-		if(_file_map==NULL)
-			return false;
+        std::error_code ec;
+        if (!std::filesystem::exists(filename, ec)) return false;
 
-		_map_region = new boost::interprocess::mapped_region(*_file_map,(boost::interprocess::mode_t)mapmode);
-		if(_map_region==NULL)
-		{
-			delete _file_map;
-			return false;
-		}
+        const bool readOnly = (mode == O_RDONLY);
+        _fd = ::open(filename, readOnly ? O_RDONLY : O_RDWR);
+        if (_fd < 0) return false;
 
-		return true;
-	}
+        struct stat st {};
+        if (::fstat(_fd, &st) != 0 || st.st_size <= 0) {
+            close();
+            return false;
+        }
 
-	const char* filename()
-	{
-		return _file_name.c_str();
-	}
+        const int prot = readOnly ? PROT_READ : (mapmode ? mapmode : (PROT_READ | PROT_WRITE));
+        void* ptr = ::mmap(nullptr, static_cast<size_t>(st.st_size), prot, MAP_SHARED, _fd, 0);
+        if (ptr == MAP_FAILED) {
+            close();
+            return false;
+        }
 
-	bool valid() const
-	{
-		return _file_map != NULL;
-	}
+        _file_name = filename;
+        _addr = ptr;
+        _size = static_cast<size_t>(st.st_size);
+        return true;
+    }
 
-private:
-	std::string _file_name;
-	boost::interprocess::file_mapping *_file_map;
-	boost::interprocess::mapped_region *_map_region;
+    const char* filename() const { return _file_name.c_str(); }
+
+    bool valid() const { return _addr != nullptr; }
+
+   private:
+    std::string _file_name;
+    int _fd;
+    void* _addr;
+    size_t _size;
 };
-

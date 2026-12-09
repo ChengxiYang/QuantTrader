@@ -9,9 +9,9 @@
  */
 #include "EventNotifier.h"
 
-#include "Includes/QtVariant.hpp"
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
+#include "Includes/QtVariant.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -21,7 +21,7 @@
 #include <rapidjson/prettywriter.h>
 namespace rj = rapidjson;
 
-USING_NS_WTP;
+USING_NS_QT;
 
 void on_mq_log(unsigned long id, const char* message, bool bServer) {}
 

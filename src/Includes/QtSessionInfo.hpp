@@ -11,9 +11,10 @@
 #include <vector>
 
 #include "Common/Base/TimeUtils.hpp"
+
 #include "QtObject.hpp"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 static const char* DEFAULT_SESSIONID = "TRADING";
 
@@ -451,4 +452,4 @@ class WTSSessionInfo : public QTObject {
     }
 };
 
-NS_WTP_END
+NS_QT_END

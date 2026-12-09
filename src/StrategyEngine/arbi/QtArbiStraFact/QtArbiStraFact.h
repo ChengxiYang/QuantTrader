@@ -2,7 +2,7 @@
 
 #include "Includes/HftStrategyDefs.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class WtArbiStraFact : public IHftStrategyFact {
    public:

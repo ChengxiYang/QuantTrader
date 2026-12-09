@@ -1,13 +1,5 @@
-﻿/*!
- * \file WTSCollection.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt集合组件定义文件
- */
-#pragma once
+﻿#pragma once
+
 #include <algorithm>
 #include <deque>
 #include <functional>
@@ -17,7 +9,7 @@
 #include "FasterDefs.h"
 #include "QtObject.hpp"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 //////////////////////////////////////////////////////////////////////////
 // WTSArray
@@ -636,4 +628,4 @@ class WTSQueue : public QTObject {
     std::deque<QTObject*> _queue;
 };
 
-NS_WTP_END
+NS_QT_END

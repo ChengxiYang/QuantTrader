@@ -13,9 +13,8 @@
 #include "Includes/IHftStraCtx.h"
 
 #include "StrategyEngine/QtCore/QtEngine.h"
-#include "StrategyEngine/QtCore/QtLocalExecuter.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 class QTVariant;
 class WtHftRtTicker;
@@ -152,4 +151,4 @@ class WtHftEngine : public QtEngine {
     std::atomic<uint64_t> _spsc_drops{0};
 };
 
-NS_WTP_END
+NS_QT_END

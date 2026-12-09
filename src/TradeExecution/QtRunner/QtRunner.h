@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include <string>
-#include <unordered_map>
 
 #include "Includes/ILogHandler.h"
 
@@ -11,20 +10,16 @@
 #include "../../StrategyEngine/QtCore/ActionPolicyMgr.h"
 #include "../../StrategyEngine/QtCore/EventNotifier.h"
 #include "../../StrategyEngine/QtCore/ParserAdapter.h"
-#include "../../StrategyEngine/QtCore/TraderAdapter.h"
-#include "../../StrategyEngine/QtCore/QtDistExecuter.h"
 #include "../../StrategyEngine/QtCore/QtDtMgr.h"
-#include "../../StrategyEngine/QtCore/QtLocalExecuter.h"
-#include "../../StrategyEngine/cta/CtaStrategyMgr.h"
-#include "../../StrategyEngine/cta/QtCtaEngine.h"
+#include "../../StrategyEngine/QtCore/TraderAdapter.h"
 #include "../../StrategyEngine/hft/HftStrategyMgr.h"
 #include "../../StrategyEngine/hft/QtHftEngine.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class QtRunner : public ILogHandler {
    public:
@@ -41,10 +36,8 @@ class QtRunner : public ILogHandler {
    private:
     bool initTraders(QTVariant* cfgTrader);
     bool initParsers(QTVariant* cfgParser);
-    bool initExecuters(QTVariant* cfgExecuter);
     bool initDataMgr();
     bool initEvtNotifier();
-    bool initCtaStrategies();
     bool initHftStrategies();
     bool initActionPolicy();
 
@@ -59,9 +52,7 @@ class QtRunner : public ILogHandler {
     QTVariant* _config;
     TraderAdapterMgr _traders;
     ParserAdapterMgr _parsers;
-    QtExecuterFactory _exe_factory;
 
-    WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
     QtEngine* _engine;
 
@@ -71,11 +62,8 @@ class QtRunner : public ILogHandler {
     WTSHotMgr _hot_mgr;
     EventNotifier _notifier;
 
-    CtaStrategyMgr _cta_stra_mgr;
     HftStrategyMgr _hft_stra_mgr;
     ActionPolicyMgr _act_policy;
-
-    bool _is_hft;
 
     bool _to_exit;
 };

@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include <boost/circular_buffer.hpp>
+#include <deque>
 
 #include "Common/Base/BoostFile.hpp"
 #include "Common/Base/fmtlib.h"
@@ -18,7 +18,7 @@
 
 #include "StrategyEngine/QtCore/ITrdNotifySink.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 class WtHftEngine;
 class TraderAdapter;
@@ -228,7 +228,10 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
         return (*it)._usertag;
     }
 
-    inline void setUserTag(uint32_t localid, const char* usertag) { _orders.push_back({localid, usertag}); }
+    inline void setUserTag(uint32_t localid, const char* usertag) {
+        if (_orders.size() >= 1024) _orders.pop_front();
+        _orders.push_back({localid, usertag});
+    }
 
     inline void eraseOrderTag(uint32_t localid) {
         thread_local static OrderTag oTag;
@@ -307,7 +310,7 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
     } OrderTag;
     // typedef wt_hashmap<uint32_t, std::string> OrderMap;
     // OrderMap		_orders;
-    boost::circular_buffer<OrderTag> _orders;
+    std::deque<OrderTag> _orders;
 
     typedef struct _StraFundInfo {
         double _total_profit;
@@ -323,4 +326,4 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
     PriceMap _price_map;
 };
 
-NS_WTP_END
+NS_QT_END

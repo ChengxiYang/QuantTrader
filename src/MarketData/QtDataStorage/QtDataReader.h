@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 #include "Common/Base/BoostMappingFile.hpp"
 #include "Includes/FasterDefs.h"
@@ -8,7 +9,7 @@
 
 #include "DataDefine.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 typedef std::shared_ptr<BoostMappingFile> BoostMFPtr;
 
@@ -234,4 +235,4 @@ class WtDataReader : public IDataReader {
     const AdjFactorList& getAdjFactors(const char* code, const char* exchg, const char* pid);
 };
 
-NS_WTP_END
+NS_QT_END

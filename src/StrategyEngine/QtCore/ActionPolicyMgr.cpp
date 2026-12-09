@@ -15,7 +15,7 @@
 #include "Common/SysUtils/QtCfgLoader.h"
 #include "Common/Tools/QtLogger.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 ActionPolicyMgr::ActionPolicyMgr() {}
 

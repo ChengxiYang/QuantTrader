@@ -13,7 +13,7 @@
 
 #include "../Includes/QtMarcos.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class IHftStraCtx;
 class QTTickData;
@@ -21,9 +21,9 @@ class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
 struct WTSBarStruct;
-NS_WTP_END
+NS_QT_END
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class HftStrategy {
    public:

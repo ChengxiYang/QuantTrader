@@ -22,7 +22,7 @@
 #include <rapidjson/prettywriter.h>
 namespace rj = rapidjson;
 
-USING_NS_WTP;
+USING_NS_QT;
 
 QtEngine::QtEngine()
     : _port_fund(NULL),

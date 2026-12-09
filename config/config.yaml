@@ -1,4 +1,4 @@
-# QuantTrader 试运行主配置文件（CTA 引擎 + ParserMock + TraderMock）
+# QuantTrader 极简高频/套利引擎主配置文件（纯 HFT 引擎 + ParserMock + TraderMock）
 # 编译完成后，CMake 会自动将 config/ 下所有文件拷贝到 QtRunner 输出目录，
 # 直接在 build/build_x64/<BuildType>/bin/QtRunner 下执行 ./QtRunner 即可启动。
 
@@ -9,12 +9,11 @@ basefiles:
   holiday: "./holidays.json"
 
 env:
-  name: "cta"
+  name: "hft"
   mode: "product"
-  poolsize: 2
   product:
-    # 默认使用 ALLDAY（00:00-24:00），方便在非A股盘中随时全链路试运行；
-    # 实盘或模拟盘中时段测试时可切换为 STK_SHSZ（09:30-11:30, 13:00-15:00）
+    # 默认使用 ALLDAY（00:00-24:00），方便在非盘中随时全链路试运行；
+    # 实盘或模拟盘中时段测试时可切换为 STK_SHSZ 或 CFFEX 交易时段
     session: "ALLDAY"
 
 data:
@@ -29,13 +28,10 @@ parsers:
   - active: true
     id: "parser_mock"
     module: "ParserMock"
-    # 过滤/订阅的合约列表（格式：交易所.代码）
     code: "SSE.600000,SSE.510300,SZSE.159915"
-    # Mock 模式下关闭时间戳与系统时间偏差检查
     check_time: false
-    # 模式选择：synthetic（合成行情）| csv（CSV文件回放）| binary（二进制WTSTickStruct/dsb回放）
     mode: "synthetic"
-    interval_ms: 500
+    interval_ms: 200
     volatility: 0.0012
     seed: 42
     use_local_time: true
@@ -43,20 +39,6 @@ parsers:
       "SSE.600000": 10.20
       "SSE.510300": 4.150
       "SZSE.159915": 2.180
-
-    # --- 切换到 CSV 回放模式示例（将上面 mode 改为 csv 并取消下面注释） ---
-    # mode: "csv"
-    # file: "./sample_ticks.csv"
-    # interval_ms: 200
-    # loop: true
-    # rewrite_time: true
-
-    # --- 切换到二进制回放模式示例（支持无压缩 RT/His TickBlock 或原始 WTSTickStruct 流） ---
-    # mode: "binary"
-    # file: "./sample_ticks.bin"
-    # interval_ms: 50
-    # loop: false
-    # rewrite_time: true
 
 # 交易通道配置
 traders:
@@ -66,62 +48,38 @@ traders:
     user: "mock_user"
     pass: "mock_pass"
     savedata: false
-    # 模拟账户资金与撮合参数
     init_cash: 1000000.0
     commission_rate: 0.0003
-    # 撮合模式：instant（立即全成）| delayed（延迟全成）| partial（分两笔部分成交）
     fill_mode: "instant"
-    fill_delay_ms: 100
-    # 是否启用 A 股 T+1 卖出校验（true: 仅昨仓可卖；false: 今仓亦可卖）
-    t_plus_one: true
-    # 预置昨仓（方便直接测试卖出/平仓链路）
+    fill_delay_ms: 50
+    t_plus_one: false
     init_positions:
-      - exchg: "SSE"
-        code: "600000"
-        pre_pos: 2000
-        avg_price: 10.10
       - exchg: "SSE"
         code: "510300"
         pre_pos: 5000
         avg_price: 4.120
 
-# 本地执行器配置（负责将策略目标仓位拆单并路由给 TraderMock）
-executers:
-  - active: true
-    id: "exec_mock"
-    name: "local"
-    trader: "trader_mock"
-    scale: 1.0
-    strict_sync: false
-    poolsize: 2
-    clear:
-      active: false
-    policy:
-      default:
-        name: "QtExeFact.WtStockMinImpactExeUnit"
-        offset: 0
-        expire: 5
-        pricemode: 1
-        span: 500
-        byrate: false
-        lots: 100
-        rate: 0.2
-        min_order: 100
-        is_cancel_unmanaged_order: true
-        max_cancel_time: 3
-
-# 策略配置
+# HFT / 套利策略配置（策略插件统一加载自 hft/ 目录：libQtHftStraFact.so、libQtArbiStraFact.so）
 strategies:
-  cta:
+  hft:
     - active: true
-      id: "cta_dt_600000"
-      name: "QtCtaStraFact.DualThrust"
+      id: "hft_obi_mm_510300"
+      name: "QtHftStraFact.ObiMarketMaker"
+      trader: "trader_mock"
+      agent: true
       slippage: 0
       params:
-        code: "SSE.STK.600000"
-        period: "m1"
-        count: 30
-        days: 5
-        k1: 0.5
-        k2: 0.5
-        stock: true
+        code: "SSE.ETF.510300"
+        tick_size: 0.001
+        order_qty: 100
+        max_inventory: 500
+        obi_levels: 5
+        obi_alpha: 0.5
+        base_half_spread_ticks: 1.0
+        inv_skew_ticks: 0.2
+        reprice_threshold_ticks: 1.0
+        min_requote_ms: 200
+        max_spread_ticks: 5.0
+        adverse_cancel_obi: 0.75
+        cooldown_ms: 500
+        flat_before_close_time: 145500000

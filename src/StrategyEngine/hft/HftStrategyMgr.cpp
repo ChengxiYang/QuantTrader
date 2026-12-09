@@ -9,7 +9,7 @@
  */
 #include "HftStrategyMgr.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/StdUtils.hpp"
@@ -35,11 +35,11 @@ bool HftStrategyMgr::loadFactories(const char* path)
 	}
 
 	uint32_t count = 0;
-	boost::filesystem::path myPath(path);
-	boost::filesystem::directory_iterator endIter;
-	for (boost::filesystem::directory_iterator iter(myPath); iter != endIter; iter++)
+	std::filesystem::path myPath(path);
+	std::filesystem::directory_iterator endIter;
+	for (std::filesystem::directory_iterator iter(myPath); iter != endIter; iter++)
 	{
-		if (boost::filesystem::is_directory(iter->path()))
+		if (std::filesystem::is_directory(iter->path()))
 			continue;
 
 #ifdef _WIN32

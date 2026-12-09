@@ -9,7 +9,6 @@
  */
 #pragma once
 #include <memory>
-#include <boost/core/noncopyable.hpp>
 
 #include "Includes/FasterDefs.h"
 #include "Includes/HftStrategyDefs.h"
@@ -38,8 +37,10 @@ private:
 
 typedef std::shared_ptr<HftStraWrapper>	HftStrategyPtr;
 
-class HftStrategyMgr : private boost::noncopyable
+class HftStrategyMgr
 {
+	HftStrategyMgr(const HftStrategyMgr&) = delete;
+	HftStrategyMgr& operator=(const HftStrategyMgr&) = delete;
 public:
 	HftStrategyMgr();
 	~HftStrategyMgr();

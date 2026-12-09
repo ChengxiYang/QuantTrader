@@ -1795,7 +1795,7 @@ WtRdmDtReader::TickBlockPair* WtRdmDtReader::getRTTickBlock(const char* exchg, c
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTTickBlock*)block._file->addr();
@@ -1806,7 +1806,7 @@ WtRdmDtReader::TickBlockPair* WtRdmDtReader::getRTTickBlock(const char* exchg, c
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTTickBlock*)block._file->addr();
@@ -1829,7 +1829,7 @@ WtRdmDtReader::OrdDtlBlockPair* WtRdmDtReader::getRTOrdDtlBlock(const char* exch
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTOrdDtlBlock*)block._file->addr();
@@ -1840,7 +1840,7 @@ WtRdmDtReader::OrdDtlBlockPair* WtRdmDtReader::getRTOrdDtlBlock(const char* exch
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTOrdDtlBlock*)block._file->addr();
@@ -1863,7 +1863,7 @@ WtRdmDtReader::OrdQueBlockPair* WtRdmDtReader::getRTOrdQueBlock(const char* exch
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTOrdQueBlock*)block._file->addr();
@@ -1874,7 +1874,7 @@ WtRdmDtReader::OrdQueBlockPair* WtRdmDtReader::getRTOrdQueBlock(const char* exch
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTOrdQueBlock*)block._file->addr();
@@ -1897,7 +1897,7 @@ WtRdmDtReader::TransBlockPair* WtRdmDtReader::getRTTransBlock(const char* exchg,
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTTransBlock*)block._file->addr();
@@ -1908,7 +1908,7 @@ WtRdmDtReader::TransBlockPair* WtRdmDtReader::getRTTransBlock(const char* exchg,
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTTransBlock*)block._file->addr();
@@ -1947,7 +1947,7 @@ WtRdmDtReader::RTKlineBlockPair* WtRdmDtReader::getRTKilneBlock(const char* exch
             block._file.reset(new BoostMappingFile());
         }
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTKlineBlock*)block._file->addr();
@@ -1958,7 +1958,7 @@ WtRdmDtReader::RTKlineBlockPair* WtRdmDtReader::getRTKilneBlock(const char* exch
         block._last_cap = 0;
         block._block = NULL;
 
-        if (!block._file->map(path.c_str(), boost::interprocess::read_only, boost::interprocess::read_only))
+        if (!block._file->map(path.c_str(), O_RDONLY, PROT_READ))
             return NULL;
 
         block._block = (RTKlineBlock*)block._file->addr();

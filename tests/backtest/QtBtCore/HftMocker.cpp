@@ -11,7 +11,7 @@
 
 #include <stdarg.h>
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
@@ -832,7 +832,7 @@ void HftMocker::dump_outputs() {
     std::string folder = WtHelper::getOutputDir();
     folder += _name;
     folder += "/";
-    boost::filesystem::create_directories(folder.c_str());
+    std::filesystem::create_directories(folder.c_str());
 
     std::string filename = folder + "trades.csv";
     std::string content = "code,time,direct,action,price,qty,fee,usertag\n";

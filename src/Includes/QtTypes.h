@@ -7,7 +7,7 @@
 
 #include "QtMarcos.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 /*
  *	合约分类
@@ -313,4 +313,4 @@ typedef uint32_t QTOrdDetailType;
 #define ODT_AnyPrice '1'    // 市价
 #define ODT_LimitPrice '2'  // 限价
 
-NS_WTP_END
+NS_QT_END

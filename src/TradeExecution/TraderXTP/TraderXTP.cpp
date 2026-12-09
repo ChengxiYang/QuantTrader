@@ -9,7 +9,7 @@
  */
 #include "TraderXTP.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 #include "Common/Base/ModuleHelper.hpp"
 #include "Includes/IBaseDataMgr.h"
@@ -156,7 +156,7 @@ TraderXTP::TraderXTP()
       _tradingday(0),
       _inited(false) {}
 
-TraderXTP::~TraderXTP() {}
+TraderXTP::~TraderXTP() { _worker.stop(true); }
 
 #pragma region "XTP::API::TraderSpi"
 
@@ -294,7 +294,7 @@ WTSTradeInfo* TraderXTP::makeTradeInfo(XTPQueryTradeRsp* trade_info) {
 void TraderXTP::OnDisconnected(uint64_t session_id, int reason) {
     if (_sink) _sink->handleEvent(WTE_Close, reason);
 
-    boost::asio::post(_io_context, [this]() {
+    _worker.post([this]() {
         write_log(_sink, LL_WARN, "[TraderrXTP] Connection lost, relogin in 2 seconds...");
         std::this_thread::sleep_for(std::chrono::seconds(2));
         doLogin();
@@ -529,6 +529,7 @@ bool TraderXTP::init(QTVariant* params) {
 }
 
 void TraderXTP::release() {
+    _worker.stop(true);
     if (_api) {
         _api->RegisterSpi(NULL);
         _api->Release();
@@ -558,7 +559,7 @@ void TraderXTP::reconnect() {
 
     std::stringstream ss;
     ss << _flowdir << "flows/" << _user << "/";
-    boost::filesystem::create_directories(ss.str().c_str());
+    std::filesystem::create_directories(ss.str().c_str());
     _api = m_funcCreator(_client, ss.str().c_str(), XTP_LOG_LEVEL_DEBUG);  // 创建UserApi
     if (_api == NULL) {
         if (_sink) _sink->handleEvent(WTE_Connect, -1);
@@ -584,17 +585,7 @@ void TraderXTP::reconnect() {
 void TraderXTP::connect() {
     reconnect();
 
-    if (_thrd_worker == NULL) {
-        _worker = std::make_shared<boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>(
-            _io_context.get_executor());
-        _thrd_worker.reset(new StdThread([this]() {
-            while (true) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
-                _io_context.run_one();
-                // m_asyncIO.run();
-            }
-        }));
-    }
+    _worker.start();
 }
 
 void TraderXTP::disconnect() { release(); }
@@ -638,7 +629,7 @@ void TraderXTP::doLogin() {
         write_log(_sink, LL_ERROR, "[TraderXTP] Login failed: {}", error_info->error_msg);
         std::string msg = error_info->error_msg;
         _state = TS_LOGINFAILED;
-        boost::asio::post(_io_context, [this, msg] { _sink->onLoginResult(false, msg.c_str(), 0); });
+        _worker.post([this, msg] { _sink->onLoginResult(false, msg.c_str(), 0); });
     } else {
         _sessionid = iResult;
         if (!_inited) {
@@ -649,7 +640,7 @@ void TraderXTP::doLogin() {
                 std::stringstream ss;
                 ss << "./xtpdata/local/";
                 std::string path = StrUtil::standardisePath(ss.str());
-                if (!StdFile::exists(path.c_str())) boost::filesystem::create_directories(path.c_str());
+                if (!StdFile::exists(path.c_str())) std::filesystem::create_directories(path.c_str());
                 ss << _user << "_eid.sc";
                 m_eidCache.init(ss.str().c_str(), _tradingday,
                                 [this](const char* message) { write_log(_sink, LL_WARN, message); });
@@ -660,7 +651,7 @@ void TraderXTP::doLogin() {
                 std::stringstream ss;
                 ss << "./xtpdata/local/";
                 std::string path = StrUtil::standardisePath(ss.str());
-                if (!StdFile::exists(path.c_str())) boost::filesystem::create_directories(path.c_str());
+                if (!StdFile::exists(path.c_str())) std::filesystem::create_directories(path.c_str());
                 ss << _user << "_oid.sc";
                 m_oidCache.init(ss.str().c_str(), _tradingday,
                                 [this](const char* message) { write_log(_sink, LL_WARN, message); });
@@ -671,7 +662,7 @@ void TraderXTP::doLogin() {
 
             _state = TS_LOGINED;
             _inited = true;
-            boost::asio::post(_io_context, [this] {
+            _worker.post([this] {
                 _state = TS_ALLREADY;
                 _sink->onLoginResult(true, 0, _tradingday);
             });

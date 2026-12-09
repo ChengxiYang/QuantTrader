@@ -18,10 +18,18 @@ if(MyDeps)
 	list(PREPEND CMAKE_PREFIX_PATH "${MyDeps}")
 endif()
 
-find_package(Boost 1.90 REQUIRED CONFIG COMPONENTS filesystem thread)
 find_package(Threads REQUIRED)
+find_package(yaml-cpp REQUIRED)
+if(TARGET yaml-cpp::yaml-cpp)
+	set(QT_YAML_CPP_TARGET yaml-cpp::yaml-cpp)
+else()
+	set(QT_YAML_CPP_TARGET yaml-cpp)
+endif()
 
-set(INCS "${CMAKE_SOURCE_DIR}/src" ${Boost_INCLUDE_DIRS})
+find_path(ZSTD_INCLUDE_DIR NAMES zstd.h REQUIRED)
+find_library(ZSTD_LIBRARY NAMES zstd REQUIRED)
+
+set(INCS "${CMAKE_SOURCE_DIR}/src" "${ZSTD_INCLUDE_DIR}")
 set(LNKS "")
 
 if(MyDeps)
@@ -42,7 +50,6 @@ set(WT_OUT_BASE "${CMAKE_BINARY_DIR}/build_${PLATFORM}/${CMAKE_BUILD_TYPE}")
 set(WT_LIB_DIR "${WT_OUT_BASE}/libs")
 set(WT_BIN_DIR "${WT_OUT_BASE}/bin")
 
-add_compile_definitions(BOOST_ASIO_NO_DEPRECATED)
 option(WT_WARNINGS_AS_ERRORS "Treat enabled compiler warnings as errors" ON)
 if(WT_WARNINGS_AS_ERRORS)
 	add_compile_options(-Werror)
@@ -73,7 +80,3 @@ add_subdirectory(src/TradeExecution)
 
 include(CTest)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/tests" "${CMAKE_BINARY_DIR}/tests")
-
-# Explicitly exclude non-stock / non-ETF modules from this build
-# The old WonderTrader modules for futures, options, unrelated brokers and utility scaffolds
-# are intentionally not included in this A-share / ETF-only project.

@@ -20,7 +20,7 @@
 #include "Includes/ITraderApi.h"
 #include "Includes/QtTradeDef.hpp"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class TraderMock : public ITraderApi {
    public:

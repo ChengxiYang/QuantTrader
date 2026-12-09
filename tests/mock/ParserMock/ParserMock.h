@@ -18,7 +18,7 @@
 #include "Includes/IParserApi.h"
 #include "Includes/QtStruct.h"
 
-USING_NS_WTP;
+USING_NS_QT;
 
 class ParserMock : public IParserApi {
    public:

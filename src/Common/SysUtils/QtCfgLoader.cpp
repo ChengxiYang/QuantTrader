@@ -98,7 +98,7 @@ QTVariant* WTSCfgLoader::load_from_json(const char* content) {
     return ret;
 }
 
-#include "Common/ThirdParty/yamlcpp/yaml.h"
+#include <yaml-cpp/yaml.h>
 bool yaml_to_variant(const YAML::Node& root, QTVariant* params) {
     if (root.IsNull() && params->type() != QTVariant::VT_Object) return false;
 

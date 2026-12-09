@@ -13,7 +13,7 @@ typedef std::shared_ptr<BoostMappingFile> BoostMFPtr;
 
 #pragma warning(disable : 4200)
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 
 typedef std::function<void(const char*)> CacheLogger;
 
@@ -204,4 +204,4 @@ class WtKVCache {
     }
 };
 
-NS_WTP_END
+NS_QT_END

@@ -15,7 +15,7 @@
 #include "QtObject.hpp"
 #include "QtTypes.h"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSSessionInfo;
 
 class WTSCommodityInfo : public QTObject {
@@ -353,7 +353,7 @@ class WTSContractInfo : public QTObject {
     std::string m_strHotCode;
 
     uint32_t m_uTotalIdx;  // 合约全局索引，每次启动可能不同，只能在内存里用
-    void* m_pExtData;  // 扩展数据，主要是绑定一些和合约相关的数据，这样可以避免在很多地方建map，导致多次查找
+    void* m_pExtData;      // 扩展数据，主要是绑定一些和合约相关的数据，这样可以避免在很多地方建map，导致多次查找
 };
 
-NS_WTP_END
+NS_QT_END

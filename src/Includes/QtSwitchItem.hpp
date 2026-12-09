@@ -10,7 +10,7 @@
 #pragma once
 #include "QtObject.hpp"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSSwitchItem : public QTObject {
    protected:
     WTSSwitchItem() : _factor(1.0) {}
@@ -45,4 +45,4 @@ class WTSSwitchItem : public QTObject {
     uint32_t _dt;
     double _factor;
 };
-NS_WTP_END
+NS_QT_END

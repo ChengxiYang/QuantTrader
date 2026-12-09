@@ -14,7 +14,7 @@
 
 // USING_NS_WTP;
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSKlineData;
 class WTSHisTrendData;
 class QTTickData;
@@ -80,4 +80,4 @@ class IDataFactory {
     virtual bool mergeKlineData(WTSKlineData* klineData, WTSKlineData* newKline) = 0;
 };
 
-NS_WTP_END
+NS_QT_END

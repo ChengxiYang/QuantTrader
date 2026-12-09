@@ -15,7 +15,7 @@
 #include "Includes/IDataReader.h"
 #include "Includes/QtCollection.hpp"
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class QTVariant;
 class QTTickData;
 class WTSKlineSlice;
@@ -101,4 +101,4 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     std::vector<NotifyItem> _bar_notifies;
 };
 
-NS_WTP_END
+NS_QT_END

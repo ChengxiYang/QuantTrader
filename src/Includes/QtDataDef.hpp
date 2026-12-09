@@ -24,7 +24,7 @@ using namespace std;
 
 #pragma warning(disable : 4267)
 
-NS_WTP_BEGIN
+NS_QT_BEGIN
 class WTSContractInfo;
 /*
  *	数值数组的内部封装
@@ -1281,4 +1281,4 @@ class WTSTransSlice : public QTObject {
     }
 };
 
-NS_WTP_END
+NS_QT_END
