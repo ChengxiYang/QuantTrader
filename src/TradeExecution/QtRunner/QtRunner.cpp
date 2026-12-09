@@ -9,6 +9,7 @@
 #include "Common/Tools/WTSLogger.h"
 
 #include "../../StrategyEngine/WtCore/WtDiffExecuter.h"
+#include "../../StrategyEngine/arbi/WtArbiExecuter.h"
 #include "../../StrategyEngine/WtCore/WtHelper.h"
 #include "../../StrategyEngine/cta/CtaStraContext.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
@@ -350,7 +351,7 @@ bool QtRunner::initExecuters(QTVariant* cfgExecuter) {
         if (!cfgItem->getBoolean("active")) continue;
 
         const char* id = cfgItem->getCString("id");
-        std::string name = cfgItem->getCString("name");  // local,diff,dist
+        std::string name = cfgItem->getCString("name");  // local,diff,arbi,dist
         if (name.empty()) name = "local";
 
         if (name == "local") {
@@ -385,6 +386,24 @@ bool QtRunner::initExecuters(QTVariant* cfgExecuter) {
                     trader->addSink(executer);
                 } else {
                     WTSLogger::error("Trader {} not exists, cannot configured for executer %s", tid, id);
+                }
+            }
+
+            _cta_engine.addExecuter(ExecCmdPtr(executer));
+        } else if (name == "arbi") {
+            QtArbiExecuter* executer = new QtArbiExecuter(&_exe_factory, id, &_data_mgr);
+            if (!executer->init(cfgItem)) return false;
+
+            const char* tid = cfgItem->getCString("trader");
+            if (strlen(tid) == 0) {
+                WTSLogger::error("No Trader configured for Executer {}", id);
+            } else {
+                TraderAdapterPtr trader = _traders.getAdapter(tid);
+                if (trader) {
+                    executer->setTrader(trader.get());
+                    trader->addSink(executer);
+                } else {
+                    WTSLogger::error("Trader {} not exists, cannot configured for executer {}", tid, id);
                 }
             }
 

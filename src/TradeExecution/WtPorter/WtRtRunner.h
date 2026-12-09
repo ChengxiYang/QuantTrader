@@ -20,7 +20,7 @@
 #include "../../StrategyEngine/WtCore/EventNotifier.h"
 #include "../../StrategyEngine/WtCore/ParserAdapter.h"
 #include "../../StrategyEngine/WtCore/TraderAdapter.h"
-#include "../../StrategyEngine/WtCore/WtArbiExecuter.h"
+#include "../../StrategyEngine/arbi/WtArbiExecuter.h"
 #include "../../StrategyEngine/WtCore/WtDiffExecuter.h"
 #include "../../StrategyEngine/WtCore/WtDistExecuter.h"
 #include "../../StrategyEngine/WtCore/WtDtMgr.h"

@@ -1,4 +1,58 @@
 {
+  "CFFEX": {
+    "IF": {
+      "name": "沪深300股指期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.2,
+      "volscale": 300,
+      "lotstick": 1,
+      "minlots": 1
+    },
+    "IH": {
+      "name": "上证50股指期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.2,
+      "volscale": 300,
+      "lotstick": 1,
+      "minlots": 1
+    },
+    "IC": {
+      "name": "中证500股指期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.2,
+      "volscale": 200,
+      "lotstick": 1,
+      "minlots": 1
+    },
+    "IM": {
+      "name": "中证1000股指期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.2,
+      "volscale": 200,
+      "lotstick": 1,
+      "minlots": 1
+    }
+  },
   "SSE": {
     "STK": {
       "name": "上交所A股",

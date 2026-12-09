@@ -1,4 +1,46 @@
 {
+  "CFFEX": {
+    "IF2612": {
+      "code": "IF2612",
+      "exchg": "CFFEX",
+      "name": "沪深300股指2612",
+      "product": "IF",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "IH2612": {
+      "code": "IH2612",
+      "exchg": "CFFEX",
+      "name": "上证50股指2612",
+      "product": "IH",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "IC2612": {
+      "code": "IC2612",
+      "exchg": "CFFEX",
+      "name": "中证500股指2612",
+      "product": "IC",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "IM2612": {
+      "code": "IM2612",
+      "exchg": "CFFEX",
+      "name": "中证1000股指2612",
+      "product": "IM",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    }
+  },
   "SSE": {
     "600000": {
       "code": "600000",
@@ -14,6 +56,36 @@
       "code": "510300",
       "exchg": "SSE",
       "name": "沪深300ETF",
+      "product": "ETF",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    },
+    "510050": {
+      "code": "510050",
+      "exchg": "SSE",
+      "name": "上证50ETF",
+      "product": "ETF",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    },
+    "510500": {
+      "code": "510500",
+      "exchg": "SSE",
+      "name": "中证500ETF",
+      "product": "ETF",
+      "maxlimitqty": 1000000,
+      "maxmarketqty": 1000000,
+      "minlimitqty": 100,
+      "minmarketqty": 100
+    },
+    "512100": {
+      "code": "512100",
+      "exchg": "SSE",
+      "name": "中证1000ETF",
       "product": "ETF",
       "maxlimitqty": 1000000,
       "maxmarketqty": 1000000,

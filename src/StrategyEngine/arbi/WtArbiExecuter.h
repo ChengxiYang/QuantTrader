@@ -4,9 +4,9 @@
 #include "Common/Base/threadpool.hpp"
 #include "Includes/ExecuteDefs.h"
 
-#include "IExecCommand.h"
-#include "ITrdNotifySink.h"
-#include "WtExecuterFactory.h"
+#include "../WtCore/IExecCommand.h"
+#include "../WtCore/ITrdNotifySink.h"
+#include "../WtCore/WtExecuterFactory.h"
 
 NS_WTP_BEGIN
 class QTVariant;

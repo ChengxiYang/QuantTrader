@@ -8,8 +8,8 @@
 
 #include "Common/Tools/WTSLogger.h"
 
-#include "TraderAdapter.h"
-#include "WtEngine.h"
+#include "../WtCore/TraderAdapter.h"
+#include "../WtCore/WtEngine.h"
 
 USING_NS_WTP;
 
