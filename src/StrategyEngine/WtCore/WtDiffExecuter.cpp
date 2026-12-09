@@ -28,7 +28,7 @@ namespace rj = rapidjson;
 
 USING_NS_WTP;
 
-WtDiffExecuter::WtDiffExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr, IBaseDataMgr* bdMgr)
+WtDiffExecuter::WtDiffExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr, IBaseDataMgr* bdMgr)
     : IExecCommand(name),
       _factory(factory),
       _data_mgr(dataMgr),

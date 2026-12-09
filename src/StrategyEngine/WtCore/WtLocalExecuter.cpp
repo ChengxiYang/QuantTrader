@@ -22,7 +22,7 @@
 
 USING_NS_WTP;
 
-WtLocalExecuter::WtLocalExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr)
+WtLocalExecuter::WtLocalExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr)
     : IExecCommand(name),
       _factory(factory),
       _data_mgr(dataMgr),

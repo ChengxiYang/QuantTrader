@@ -27,7 +27,7 @@ class IHotMgr;
 // 本地执行器
 class WtDiffExecuter : public ExecuteContext, public ITrdNotifySink, public IExecCommand {
    public:
-    WtDiffExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr, IBaseDataMgr* bdMgr);
+    WtDiffExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr, IBaseDataMgr* bdMgr);
     virtual ~WtDiffExecuter();
 
    public:
@@ -125,7 +125,7 @@ class WtDiffExecuter : public ExecuteContext, public ITrdNotifySink, public IExe
    private:
     ExecuteUnitMap _unit_map;
     TraderAdapter* _trader;
-    WtExecuterFactory* _factory;
+    QtExecuterFactory* _factory;
     IDataManager* _data_mgr;
     IBaseDataMgr* _bd_mgr;
     QTVariant* _config;

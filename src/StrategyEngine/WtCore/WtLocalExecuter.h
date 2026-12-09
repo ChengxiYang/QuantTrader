@@ -25,7 +25,7 @@ class IHotMgr;
 // 本地执行器
 class WtLocalExecuter : public ExecuteContext, public ITrdNotifySink, public IExecCommand {
    public:
-    WtLocalExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr);
+    WtLocalExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr);
     virtual ~WtLocalExecuter();
 
    public:
@@ -120,7 +120,7 @@ class WtLocalExecuter : public ExecuteContext, public ITrdNotifySink, public IEx
    private:
     ExecuteUnitMap _unit_map;
     TraderAdapter* _trader;
-    WtExecuterFactory* _factory;
+    QtExecuterFactory* _factory;
     IDataManager* _data_mgr;
     QTVariant* _config;
 

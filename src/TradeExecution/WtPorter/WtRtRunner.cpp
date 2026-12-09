@@ -724,7 +724,7 @@ bool WtRtRunner::initExecuters(QTVariant* cfgExecuter) {
 
             _cta_engine.addExecuter(ExecCmdPtr(executer));
         } else if (name == "arbi") {
-            WtArbiExecuter* executer = new WtArbiExecuter(&_exe_factory, id, &_data_mgr);
+            QtArbiExecuter* executer = new QtArbiExecuter(&_exe_factory, id, &_data_mgr);
             if (!executer->init(cfgItem)) return false;
 
             const char* tid = cfgItem->getCString("trader");

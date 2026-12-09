@@ -1,13 +1,5 @@
-﻿/*!
- * \file WtExecuter.h
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#pragma once
+﻿#pragma once
+
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/threadpool.hpp"
 #include "Includes/ExecuteDefs.h"
@@ -23,10 +15,10 @@ class TraderAdapter;
 class IHotMgr;
 
 // 本地执行器
-class WtArbiExecuter : public ExecuteContext, public ITrdNotifySink, public IExecCommand {
+class QtArbiExecuter : public ExecuteContext, public ITrdNotifySink, public IExecCommand {
    public:
-    WtArbiExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr);
-    virtual ~WtArbiExecuter();
+    QtArbiExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr);
+    virtual ~QtArbiExecuter();
 
    public:
     /*
@@ -120,7 +112,7 @@ class WtArbiExecuter : public ExecuteContext, public ITrdNotifySink, public IExe
    private:
     ExecuteUnitMap _unit_map;
     TraderAdapter* _trader;
-    WtExecuterFactory* _factory;
+    QtExecuterFactory* _factory;
     IDataManager* _data_mgr;
     QTVariant* _config;
 

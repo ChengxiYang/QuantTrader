@@ -1,13 +1,4 @@
-﻿/*!
- * \file WtExecuter.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "WtArbiExecuter.h"
+﻿#include "WtArbiExecuter.h"
 
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/decimal.h"
@@ -22,7 +13,7 @@
 
 USING_NS_WTP;
 
-WtArbiExecuter::WtArbiExecuter(WtExecuterFactory* factory, const char* name, IDataManager* dataMgr)
+QtArbiExecuter::QtArbiExecuter(QtExecuterFactory* factory, const char* name, IDataManager* dataMgr)
     : IExecCommand(name),
       _factory(factory),
       _data_mgr(dataMgr),
@@ -31,17 +22,17 @@ WtArbiExecuter::WtArbiExecuter(WtExecuterFactory* factory, const char* name, IDa
       _auto_clear(true),
       _trader(NULL) {}
 
-WtArbiExecuter::~WtArbiExecuter() {
+QtArbiExecuter::~QtArbiExecuter() {
     if (_pool) _pool->wait();
 }
 
-void WtArbiExecuter::setTrader(TraderAdapter* adapter) {
+void QtArbiExecuter::setTrader(TraderAdapter* adapter) {
     _trader = adapter;
     // 设置的时候读取一下trader的状态
     if (_trader) _channel_ready = _trader->isReady();
 }
 
-bool WtArbiExecuter::init(QTVariant* params) {
+bool QtArbiExecuter::init(QTVariant* params) {
     if (params == NULL) return false;
 
     _config = params;
@@ -111,7 +102,7 @@ bool WtArbiExecuter::init(QTVariant* params) {
     return true;
 }
 
-ExecuteUnitPtr WtArbiExecuter::getUnit(const char* stdCode, bool bAutoCreate /* = true */) {
+ExecuteUnitPtr QtArbiExecuter::getUnit(const char* stdCode, bool bAutoCreate /* = true */) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, NULL);
     std::string commID = codeInfo.stdCommID();
 
@@ -147,72 +138,72 @@ ExecuteUnitPtr WtArbiExecuter::getUnit(const char* stdCode, bool bAutoCreate /* 
 //////////////////////////////////////////////////////////////////////////
 // ExecuteContext
 #pragma region Context回调接口
-WTSTickSlice* WtArbiExecuter::getTicks(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
+WTSTickSlice* QtArbiExecuter::getTicks(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
     if (_data_mgr == NULL) return NULL;
 
     return _data_mgr->get_tick_slice(stdCode, count);
 }
 
-QTTickData* WtArbiExecuter::grabLastTick(const char* stdCode) {
+QTTickData* QtArbiExecuter::grabLastTick(const char* stdCode) {
     if (_data_mgr == NULL) return NULL;
 
     return _data_mgr->grab_last_tick(stdCode);
 }
 
-double WtArbiExecuter::getPosition(const char* stdCode, bool validOnly /* = true */, int32_t flag /* = 3 */) {
+double QtArbiExecuter::getPosition(const char* stdCode, bool validOnly /* = true */, int32_t flag /* = 3 */) {
     if (NULL == _trader) return 0.0;
 
     return _trader->getPosition(stdCode, validOnly, flag);
 }
 
-double WtArbiExecuter::getUndoneQty(const char* stdCode) {
+double QtArbiExecuter::getUndoneQty(const char* stdCode) {
     if (NULL == _trader) return 0.0;
 
     return _trader->getUndoneQty(stdCode);
 }
 
-OrderMap* WtArbiExecuter::getOrders(const char* stdCode) {
+OrderMap* QtArbiExecuter::getOrders(const char* stdCode) {
     if (NULL == _trader) return NULL;
 
     return _trader->getOrders(stdCode);
 }
 
-OrderIDs WtArbiExecuter::buy(const char* stdCode, double price, double qty, bool bForceClose /* = false*/) {
+OrderIDs QtArbiExecuter::buy(const char* stdCode, double price, double qty, bool bForceClose /* = false*/) {
     if (!_channel_ready) return OrderIDs();
 
     return _trader->buy(stdCode, price, qty, 0, bForceClose);
 }
 
-OrderIDs WtArbiExecuter::sell(const char* stdCode, double price, double qty, bool bForceClose /* = false*/) {
+OrderIDs QtArbiExecuter::sell(const char* stdCode, double price, double qty, bool bForceClose /* = false*/) {
     if (!_channel_ready) return OrderIDs();
 
     return _trader->sell(stdCode, price, qty, 0, bForceClose);
 }
 
-bool WtArbiExecuter::cancel(uint32_t localid) {
+bool QtArbiExecuter::cancel(uint32_t localid) {
     if (!_channel_ready) return false;
 
     return _trader->cancel(localid);
 }
 
-OrderIDs WtArbiExecuter::cancel(const char* stdCode, bool isBuy, double qty) {
+OrderIDs QtArbiExecuter::cancel(const char* stdCode, bool isBuy, double qty) {
     if (!_channel_ready) return OrderIDs();
 
     return _trader->cancel(stdCode, isBuy, qty);
 }
 
-void WtArbiExecuter::writeLog(const char* message) {
+void QtArbiExecuter::writeLog(const char* message) {
     static thread_local char szBuf[2048] = {0};
     fmtutil::format_to(szBuf, "[{}]", _name.c_str());
     strcat(szBuf, message);
     WTSLogger::log_dyn_raw("executer", _name.c_str(), LL_INFO, szBuf);
 }
 
-WTSCommodityInfo* WtArbiExecuter::getCommodityInfo(const char* stdCode) { return _stub->get_comm_info(stdCode); }
+WTSCommodityInfo* QtArbiExecuter::getCommodityInfo(const char* stdCode) { return _stub->get_comm_info(stdCode); }
 
-WTSSessionInfo* WtArbiExecuter::getSessionInfo(const char* stdCode) { return _stub->get_sess_info(stdCode); }
+WTSSessionInfo* QtArbiExecuter::getSessionInfo(const char* stdCode) { return _stub->get_sess_info(stdCode); }
 
-uint64_t WtArbiExecuter::getCurTime() {
+uint64_t QtArbiExecuter::getCurTime() {
     return _stub->get_real_time();
     // return TimeUtils::makeTime(_stub->get_date(), _stub->get_raw_time() * 100000 + _stub->get_secs());
 }
@@ -222,7 +213,7 @@ uint64_t WtArbiExecuter::getCurTime() {
 //////////////////////////////////////////////////////////////////////////
 
 #pragma region 外部接口
-void WtArbiExecuter::on_position_changed(const char* stdCode, double diffPos) {
+void QtArbiExecuter::on_position_changed(const char* stdCode, double diffPos) {
     ExecuteUnitPtr unit = getUnit(stdCode);
     if (unit == NULL) return;
 
@@ -246,7 +237,7 @@ void WtArbiExecuter::on_position_changed(const char* stdCode, double diffPos) {
     unit->self()->set_position(stdCode, traderTarget);
 }
 
-void WtArbiExecuter::set_position(const wt_hashmap<std::string, double>& targets) {
+void QtArbiExecuter::set_position(const wt_hashmap<std::string, double>& targets) {
     /*
      *	先要把目标头寸进行组合匹配
      */
@@ -353,7 +344,7 @@ void WtArbiExecuter::set_position(const wt_hashmap<std::string, double>& targets
     }
 }
 
-void WtArbiExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
+void QtArbiExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
 
@@ -369,7 +360,7 @@ void WtArbiExecuter::on_tick(const char* stdCode, QTTickData* newTick) {
     }
 }
 
-void WtArbiExecuter::on_trade(uint32_t localid, const char* stdCode, bool isBuy, double vol, double price) {
+void QtArbiExecuter::on_trade(uint32_t localid, const char* stdCode, bool isBuy, double vol, double price) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
 
@@ -384,7 +375,7 @@ void WtArbiExecuter::on_trade(uint32_t localid, const char* stdCode, bool isBuy,
     }
 }
 
-void WtArbiExecuter::on_order(uint32_t localid, const char* stdCode, bool isBuy, double totalQty, double leftQty,
+void QtArbiExecuter::on_order(uint32_t localid, const char* stdCode, bool isBuy, double totalQty, double leftQty,
                               double price, bool isCanceled /* = false */) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
@@ -400,7 +391,7 @@ void WtArbiExecuter::on_order(uint32_t localid, const char* stdCode, bool isBuy,
     }
 }
 
-void WtArbiExecuter::on_entrust(uint32_t localid, const char* stdCode, bool bSuccess, const char* message) {
+void QtArbiExecuter::on_entrust(uint32_t localid, const char* stdCode, bool bSuccess, const char* message) {
     ExecuteUnitPtr unit = getUnit(stdCode, false);
     if (unit == NULL) return;
 
@@ -416,7 +407,7 @@ void WtArbiExecuter::on_entrust(uint32_t localid, const char* stdCode, bool bSuc
     }
 }
 
-void WtArbiExecuter::on_channel_ready() {
+void QtArbiExecuter::on_channel_ready() {
     _channel_ready = true;
     SpinLock lock(_mtx_units);
     for (auto it = _unit_map.begin(); it != _unit_map.end(); it++) {
@@ -432,7 +423,7 @@ void WtArbiExecuter::on_channel_ready() {
     }
 }
 
-void WtArbiExecuter::on_channel_lost() {
+void QtArbiExecuter::on_channel_lost() {
     _channel_ready = false;
     SpinLock lock(_mtx_units);
     for (auto it = _unit_map.begin(); it != _unit_map.end(); it++) {
@@ -447,7 +438,7 @@ void WtArbiExecuter::on_channel_lost() {
     }
 }
 
-void WtArbiExecuter::on_account(const char* currency, double prebalance, double balance, double dynbalance,
+void QtArbiExecuter::on_account(const char* currency, double prebalance, double balance, double dynbalance,
                                 double avaliable, double closeprofit, double dynprofit, double margin, double fee,
                                 double deposit, double withdraw) {
     SpinLock lock(_mtx_units);
@@ -469,7 +460,7 @@ void WtArbiExecuter::on_account(const char* currency, double prebalance, double 
     }
 }
 
-void WtArbiExecuter::on_position(const char* stdCode, bool isLong, double prevol, double preavail, double newvol,
+void QtArbiExecuter::on_position(const char* stdCode, bool isLong, double prevol, double preavail, double newvol,
                                  double newavail, uint32_t tradingday) {
     _channel_holds.insert(stdCode);
 

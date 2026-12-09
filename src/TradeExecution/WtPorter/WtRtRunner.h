@@ -221,7 +221,7 @@ class WtRtRunner : public IEngineEvtListener, public ILogHandler, public IHisDat
     QTVariant* _config;
     TraderAdapterMgr _traders;
     ParserAdapterMgr _parsers;
-    WtExecuterFactory _exe_factory;
+    QtExecuterFactory _exe_factory;
 
     WtCtaEngine _cta_engine;
     WtHftEngine _hft_engine;
