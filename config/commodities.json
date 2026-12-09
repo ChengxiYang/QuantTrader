@@ -51,6 +51,32 @@
       "volscale": 200,
       "lotstick": 1,
       "minlots": 1
+    },
+    "T": {
+      "name": "10年期国债期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.005,
+      "volscale": 10000,
+      "lotstick": 1,
+      "minlots": 1
+    },
+    "TF": {
+      "name": "5年期国债期货",
+      "session": "ALLDAY",
+      "holiday": "CHINA",
+      "category": 0,
+      "covermode": 0,
+      "pricemode": 0,
+      "trademode": 0,
+      "pricetick": 0.005,
+      "volscale": 10000,
+      "lotstick": 1,
+      "minlots": 1
     }
   },
   "SSE": {

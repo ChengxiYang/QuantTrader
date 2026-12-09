@@ -1,4 +1,5 @@
 #include "WtArbiStraFact.h"
+#include "QtStraCalendarArbi.h"
 #include "QtStraIndexArbi.h"
 
 #include <cstring>
@@ -24,8 +25,13 @@ WtArbiStraFact::WtArbiStraFact() {}
 WtArbiStraFact::~WtArbiStraFact() {}
 
 HftStrategy* WtArbiStraFact::createStrategy(const char* name, const char* id) {
-    if (name != nullptr && std::strcmp(name, "IndexCashCarryArbi") == 0) {
+    if (name == nullptr) return nullptr;
+
+    if (std::strcmp(name, "IndexCashCarryArbi") == 0) {
         return new QtStraIndexArbi(id);
+    }
+    if (std::strcmp(name, "CalendarSpreadArbi") == 0) {
+        return new QtStraCalendarArbi(id);
     }
     return nullptr;
 }
@@ -41,7 +47,8 @@ bool WtArbiStraFact::deleteStrategy(HftStrategy* stra) {
 
 void WtArbiStraFact::enumStrategy(FuncEnumHftStrategyCallback cb) {
     if (cb != nullptr) {
-        cb(FACT_NAME, "IndexCashCarryArbi", true);
+        cb(FACT_NAME, "IndexCashCarryArbi", false);
+        cb(FACT_NAME, "CalendarSpreadArbi", true);
     }
 }
 

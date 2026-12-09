@@ -10,10 +10,30 @@
       "minlimitqty": 1,
       "minmarketqty": 1
     },
+    "IF2703": {
+      "code": "IF2703",
+      "exchg": "CFFEX",
+      "name": "沪深300股指2703",
+      "product": "IF",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
     "IH2612": {
       "code": "IH2612",
       "exchg": "CFFEX",
       "name": "上证50股指2612",
+      "product": "IH",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "IH2703": {
+      "code": "IH2703",
+      "exchg": "CFFEX",
+      "name": "上证50股指2703",
       "product": "IH",
       "maxlimitqty": 100,
       "maxmarketqty": 50,
@@ -30,11 +50,51 @@
       "minlimitqty": 1,
       "minmarketqty": 1
     },
+    "IC2703": {
+      "code": "IC2703",
+      "exchg": "CFFEX",
+      "name": "中证500股指2703",
+      "product": "IC",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
     "IM2612": {
       "code": "IM2612",
       "exchg": "CFFEX",
       "name": "中证1000股指2612",
       "product": "IM",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "IM2703": {
+      "code": "IM2703",
+      "exchg": "CFFEX",
+      "name": "中证1000股指2703",
+      "product": "IM",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "T2612": {
+      "code": "T2612",
+      "exchg": "CFFEX",
+      "name": "10年期国债2612",
+      "product": "T",
+      "maxlimitqty": 100,
+      "maxmarketqty": 50,
+      "minlimitqty": 1,
+      "minmarketqty": 1
+    },
+    "TF2612": {
+      "code": "TF2612",
+      "exchg": "CFFEX",
+      "name": "5年期国债2612",
+      "product": "TF",
       "maxlimitqty": 100,
       "maxmarketqty": 50,
       "minlimitqty": 1,

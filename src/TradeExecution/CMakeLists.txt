@@ -56,7 +56,7 @@ target_link_libraries(WtPorter PRIVATE
 	Boost::filesystem
 	Boost::thread
 )
-add_dependencies(WtPorter WtExeFact WtDataStorage WtCtaStraFact WtArbiStraFact)
+add_dependencies(WtPorter WtExeFact WtDataStorage WtCtaStraFact WtArbiStraFact WtHftStraFact)
 set_target_properties(WtPorter PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${WTPORTER_OUT_DIR}"
 	CXX_VISIBILITY_PRESET hidden
@@ -76,6 +76,7 @@ add_custom_command(TARGET WtPorter POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtDataStorage>" "${WTPORTER_OUT_DIR}/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtCtaStraFact>" "${WTPORTER_OUT_DIR}/cta/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtArbiStraFact>" "${WTPORTER_OUT_DIR}/hft/"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtHftStraFact>" "${WTPORTER_OUT_DIR}/hft/"
 	COMMENT "depends modules copied"
 )
 if(TARGET TraderXTP)
@@ -106,7 +107,7 @@ target_link_libraries(QtRunner PRIVATE
 	Boost::filesystem
 	Boost::thread
 )
-add_dependencies(QtRunner WtExeFact WtDataStorage WtCtaStraFact WtArbiStraFact)
+add_dependencies(QtRunner WtExeFact WtDataStorage WtCtaStraFact WtArbiStraFact WtHftStraFact)
 set_target_properties(QtRunner PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${QTRUNNER_OUT_DIR}"
 	LINK_FLAGS_RELEASE -s
@@ -124,6 +125,7 @@ add_custom_command(TARGET QtRunner POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtDataStorage>" "${QTRUNNER_OUT_DIR}/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtCtaStraFact>" "${QTRUNNER_OUT_DIR}/cta/"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtArbiStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:WtHftStraFact>" "${QTRUNNER_OUT_DIR}/hft/"
 	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/config" "${QTRUNNER_OUT_DIR}"
 	COMMENT "depends modules and runtime configs copied"
 )

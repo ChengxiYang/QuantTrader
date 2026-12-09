@@ -1,0 +1,78 @@
+# QuantTrader 盘口微观失衡驱动的库存受控做市配置文件（HFT 无锁引擎 + ObiMarketMaker）
+# 启动示例：
+#   ./QtRunner -c ./config_hft_mm.yaml
+# 提示：国债期货（CFFEX.T.T2612）平今免费，适合纯高频做市；
+#       若切换至股指期货（CFFEX.IF.IF2612），建议开启 use_lock_position: true 规避平今手续费。
+
+basefiles:
+  session: "./sessions.json"
+  commodity: "./commodities.json"
+  contract: "./contracts.json"
+  holiday: "./holidays.json"
+
+env:
+  name: "hft"
+  mode: "product"
+  spsc_queue: true
+  spsc_busy_spin: false
+  cpu_core: -1
+  product:
+    session: "ALLDAY"
+
+data:
+  store:
+    module: "WtDataStorage"
+    path: "./storage/"
+
+bspolicy: "./bspolicy.json"
+
+parsers:
+  - active: true
+    id: "parser_mm_mock"
+    module: "ParserMock"
+    code: "CFFEX.T2612"
+    check_time: false
+    mode: "synthetic"
+    interval_ms: 100
+    volatility: 0.0003
+    seed: 2028
+    use_local_time: true
+    prices:
+      "CFFEX.T2612": 106.500
+
+traders:
+  - active: true
+    id: "trader_mm_mock"
+    module: "TraderMock"
+    user: "mm_mock_user"
+    pass: "mm_mock_pass"
+    savedata: false
+    init_cash: 2000000.0
+    commission_rate: 0.000003
+    fill_mode: "instant"
+    fill_delay_ms: 20
+    t_plus_one: false
+
+strategies:
+  hft:
+    - active: true
+      id: "hft_mm_t2612"
+      name: "WtHftStraFact.ObiMarketMaker"
+      trader: "trader_mm_mock"
+      agent: true
+      slippage: 0
+      params:
+        code: "CFFEX.T.T2612"
+        depth_levels: 5             # 1~5 档加权 OBI
+        order_lots: 1               # 单边挂单手数
+        max_inventory: 3            # 净库存硬上限（[-3, +3] 手）
+        base_half_spread_ticks: 1.0 # 基础半价差（tick）
+        obi_alpha_ticks: 0.8        # OBI 信号公允价偏移权重（tick）
+        inv_skew_ticks: 0.6         # 线性库存惩罚偏移（tick/手）
+        toxic_obi_threshold: 0.70   # |OBI|>=0.70 触发毒流瞬时单边撤单
+        min_bbo_qty: 1
+        requote_ticks: 1
+        min_quote_life_ms: 300      # 正常改价最短挂单存活时间（ms）
+        max_cancels_per_day: 450    # 日内撤单笔数上限
+        max_daily_loss: 20000.0     # 日内最大回撤熔断（元）
+        use_lock_position: false    # 股指高频做市时设为 true
