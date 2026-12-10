@@ -33,8 +33,8 @@ bool proc_block_data(const char* tag, std::string& content, bool isBar, bool bKe
     BlockHeader* header = (BlockHeader*)content.data();
 
     if (header->is_old_version()) {
-        WTSLogger::error("Legacy V1 block format is not supported while processing {} data of {}",
-                         isBar ? "bar" : "tick", tag);
+        QTLogger::error("Legacy V1 block format is not supported while processing {} data of {}",
+                        isBar ? "bar" : "tick", tag);
         return false;
     }
 
@@ -46,7 +46,7 @@ bool proc_block_data(const char* tag, std::string& content, bool isBar, bool bKe
 
     BlockHeaderV2* blkV2 = (BlockHeaderV2*)content.c_str();
     if (content.size() != (sizeof(BlockHeaderV2) + blkV2->_size)) {
-        WTSLogger::error("Size check failed while processing {} data of {}", isBar ? "bar" : "tick", tag);
+        QTLogger::error("Size check failed while processing {} data of {}", isBar ? "bar" : "tick", tag);
         return false;
     }
 
@@ -114,22 +114,22 @@ bool HisDataReplayer::init(const ReplayerConfig& cfg, BtEventNotifier* notifier 
     if (_begin_time == 0) _begin_time = cfg.stime;
 
     if (_end_time == 0) _end_time = cfg.etime;
-    WTSLogger::info("Backtest time range is set to be [{},{}] via config", _begin_time, _end_time);
+    QTLogger::info("Backtest time range is set to be [{},{}] via config", _begin_time, _end_time);
 
     _cache_clear_days = cfg.cache_clear_days;
-    WTSLogger::info("Unused cache data will be cleard in {} days", _cache_clear_days);
+    QTLogger::info("Unused cache data will be cleard in {} days", _cache_clear_days);
 
     _tick_enabled = cfg.tick;
-    WTSLogger::info("Tick data replaying is {}", _tick_enabled ? "enabled" : "disabled");
+    QTLogger::info("Tick data replaying is {}", _tick_enabled ? "enabled" : "disabled");
 
     _adjust_flag = cfg.adjust_flag;
-    WTSLogger::info("adjust_flag is {}", _adjust_flag);
+    QTLogger::info("adjust_flag is {}", _adjust_flag);
 
     _align_by_section = cfg.align_by_section;
-    WTSLogger::info("Resampled bars will be aligned by section: {}", _align_by_section ? "yes" : " no");
+    QTLogger::info("Resampled bars will be aligned by section: {}", _align_by_section ? "yes" : " no");
 
     _nosim_if_notrade = cfg.dont_simtick_if_notrade;
-    WTSLogger::info("nosim_if_notrade is {}", _nosim_if_notrade);
+    QTLogger::info("nosim_if_notrade is {}", _nosim_if_notrade);
 
     // 基础数据文件
     const auto& cfgBF = cfg.basefiles;
@@ -151,7 +151,7 @@ bool HisDataReplayer::init(const ReplayerConfig& cfg, BtEventNotifier* notifier 
 
     for (const auto& kv : cfgBF.rules) {
         _hot_mgr.loadCustomRules(kv.first.c_str(), kv.second.c_str());
-        WTSLogger::info("{} rules loaded from {}", kv.first, kv.second);
+        QTLogger::info("{} rules loaded from {}", kv.first, kv.second);
     }
 
     loadFees(cfg.fees.c_str());
@@ -194,19 +194,19 @@ bool HisDataReplayer::loadStkAdjFactorsFromLoader() {
                       [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
         });
 
-    if (ret) WTSLogger::info("Adjusting factors of {} contracts loaded via extended loader", _adj_factors.size());
+    if (ret) QTLogger::info("Adjusting factors of {} contracts loaded via extended loader", _adj_factors.size());
     return ret;
 }
 
 bool HisDataReplayer::loadStkAdjFactorsFromFile(const char* adjfile) {
     if (!StdFile::exists(adjfile)) {
-        WTSLogger::error("Adjust factor file {} not exists, skipped", adjfile);
+        QTLogger::error("Adjust factor file {} not exists, skipped", adjfile);
         return false;
     }
 
     std::vector<AdjFactorContractConfig> contracts;
     if (!QtConfigLoader::loadAdjFactors(adjfile, contracts)) {
-        WTSLogger::error("Parsing adjust factor file {} failed", adjfile);
+        QTLogger::error("Parsing adjust factor file {} failed", adjfile);
         return false;
     }
 
@@ -236,7 +236,7 @@ bool HisDataReplayer::loadStkAdjFactorsFromFile(const char* adjfile) {
                   [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
     }
 
-    WTSLogger::info("{} items of adjust factors for {} tickers loaded from {}", fct_cnt, stk_cnt, adjfile);
+    QTLogger::info("{} items of adjust factors for {} tickers loaded from {}", fct_cnt, stk_cnt, adjfile);
     return true;
 }
 
@@ -266,7 +266,7 @@ void HisDataReplayer::register_task(uint32_t taskid, uint32_t date, uint32_t tim
     _task->_period = ptype;
     _task->_strict_time = true;
 
-    WTSLogger::info("Timed task registration succeed, frequency: {}", period);
+    QTLogger::info("Timed task registration succeed, frequency: {}", period);
 }
 
 void HisDataReplayer::clear_cache() {
@@ -288,7 +288,7 @@ void HisDataReplayer::clear_cache() {
 
     _price_map.clear();
 
-    WTSLogger::log_raw(LL_WARN, "All cached data cleared");
+    QTLogger::log_raw(LL_WARN, "All cached data cleared");
 }
 
 void HisDataReplayer::reset() {
@@ -317,7 +317,7 @@ void HisDataReplayer::reset() {
         BarsListPtr& cacheItem = (BarsListPtr&)m.second;
         cacheItem->_cursor = UINT_MAX;
 
-        WTSLogger::info("Reading flag of {} has been reset", m.first.c_str());
+        QTLogger::info("Reading flag of {} has been reset", m.first.c_str());
     }
 
     _unbars_cache.clear();
@@ -457,19 +457,19 @@ uint32_t HisDataReplayer::locate_barindex(const std::string& key, uint64_t now, 
 
 void HisDataReplayer::stop() {
     if (!_running) {
-        WTSLogger::log_raw(LL_ERROR, "Backtesting is not running, no need to stop");
+        QTLogger::log_raw(LL_ERROR, "Backtesting is not running, no need to stop");
         return;
     }
 
     if (_terminated) return;
 
     _terminated = true;
-    WTSLogger::log_raw(LL_WARN, "Terminating flag reset to true, backtesting will quit at next round");
+    QTLogger::log_raw(LL_WARN, "Terminating flag reset to true, backtesting will quit at next round");
 }
 
 bool HisDataReplayer::prepare() {
     if (_running) {
-        WTSLogger::log_raw(LL_ERROR, "Cannot run more than one backtesting task at the same time");
+        QTLogger::log_raw(LL_ERROR, "Cannot run more than one backtesting task at the same time");
         return false;
     }
 
@@ -518,7 +518,7 @@ void HisDataReplayer::run(bool bNeedDump /* = false*/) {
                 }
             }
 
-            WTSLogger::info("Main K bars automatic determined: {}", _main_key.c_str());
+            QTLogger::info("Main K bars automatic determined: {}", _main_key.c_str());
         }
 
         if (!_main_key.empty()) {
@@ -527,8 +527,8 @@ void HisDataReplayer::run(bool bNeedDump /* = false*/) {
         } else if (_tick_enabled) {
             run_by_ticks(bNeedDump);
         } else {
-            WTSLogger::log_raw(
-                LL_INFO, "Main K bars not subscribed and backtesting of tick data not available , replaying done");
+            QTLogger::log_raw(LL_INFO,
+                              "Main K bars not subscribed and backtesting of tick data not available , replaying done");
             _listener->handle_replay_done();
             if (_notifier) _notifier->notifyEvent("BT_END");
         }
@@ -548,7 +548,7 @@ void HisDataReplayer::run_by_ticks(bool bNeedDump /* = false */) {
 
     while (_cur_tdate <= end_tdate && !_terminated) {
         if (checkAllTicks(_cur_tdate)) {
-            WTSLogger::info("Start to replay tick data of {}...", _cur_tdate);
+            QTLogger::info("Start to replay tick data of {}...", _cur_tdate);
             _listener->handle_session_begin(_cur_tdate);
             check_cache_days();
             replayHftDatasByDay(_cur_tdate);
@@ -558,9 +558,9 @@ void HisDataReplayer::run_by_ticks(bool bNeedDump /* = false */) {
         _cur_tdate = TimeUtils::getNextDate(_cur_tdate);
     }
 
-    if (_terminated) WTSLogger::debug("Replaying by ticks terminated forcely");
+    if (_terminated) QTLogger::debug("Replaying by ticks terminated forcely");
 
-    WTSLogger::log_raw(LL_INFO, "All back data replayed, replaying done");
+    QTLogger::log_raw(LL_INFO, "All back data replayed, replaying done");
     _listener->handle_replay_done();
     if (_notifier) _notifier->notifyEvent("BT_END");
 }
@@ -585,7 +585,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
         dump_btstate(barsList->_code.c_str(), barsList->_period, barsList->_times, _begin_time, _end_time, 100.0,
                      ticker.nano_seconds());
 
-    WTSLogger::info("Start to replay back data from {}...", _begin_time);
+    QTLogger::info("Start to replay back data from {}...", _begin_time);
 
     for (; !_terminated;) {
         bool isDay = barsList->_period == KP_DAY;
@@ -599,7 +599,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
             }
 
             if (nextBarTime > _end_time) {
-                WTSLogger::info("{} is beyond ending time {},replaying done", nextBarTime, _end_time);
+                QTLogger::info("{} is beyond ending time {},replaying done", nextBarTime, _end_time);
                 break;
             }
 
@@ -614,7 +614,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
                 nextTDate = _bd_mgr.calcTradingDate(commId.c_str(), nextDate, nextTime, false);
                 if (_opened_tdate != nextTDate) {
                     if (_closed_tdate != _opened_tdate) {
-                        WTSLogger::debug("Tradingday {} ends", _cur_tdate);
+                        QTLogger::debug("Tradingday {} ends", _cur_tdate);
                         _listener->handle_session_end(_cur_tdate);
                         _closed_tdate = _cur_tdate;
                         _day_cache.clear();
@@ -631,7 +631,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
                     _cur_time = beginTimeofDay % 10000;
                     _cur_secs = 0;
 
-                    WTSLogger::debug("Tradingday {} begins", nextTDate);
+                    QTLogger::debug("Tradingday {} begins", nextTDate);
                     _listener->handle_session_begin(nextTDate);
                     check_cache_days();
                     _opened_tdate = nextTDate;
@@ -679,7 +679,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
             if (sInfo->isLastOfSection(nextTime)) _listener->handle_section_end(nextDate, nextTime);
 
             if (isEndTDate && _closed_tdate != _cur_tdate) {
-                WTSLogger::debug("Tradingday {} ends", _cur_tdate);
+                QTLogger::debug("Tradingday {} ends", _cur_tdate);
                 _listener->handle_session_end(_cur_tdate);
                 _closed_tdate = _cur_tdate;
                 _day_cache.clear();
@@ -689,22 +689,22 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
                          replayed_barcnt * 100.0 / total_barcnt);
 
             if (barsList->_cursor >= barsList->_bars.size()) {
-                WTSLogger::log_raw(LL_INFO, "All back data replayed, replaying done");
+                QTLogger::log_raw(LL_INFO, "All back data replayed, replaying done");
                 break;
             }
         } else {
-            WTSLogger::log_raw(LL_ERROR, "No back data initialized, replaying canceled");
+            QTLogger::log_raw(LL_ERROR, "No back data initialized, replaying canceled");
             break;
         }
     }
 
-    if (_terminated) WTSLogger::debug("Replaying by bars terminated forcely");
+    if (_terminated) QTLogger::debug("Replaying by bars terminated forcely");
 
     notify_state(barsList->_code.c_str(), barsList->_period, barsList->_times, _begin_time, _end_time, 100);
     if (_notifier) _notifier->notifyEvent("BT_END");
 
     if (_closed_tdate != _cur_tdate) {
-        WTSLogger::debug("Tradingday {} ends", _cur_tdate);
+        QTLogger::debug("Tradingday {} ends", _cur_tdate);
         _listener->handle_session_end(_cur_tdate);
     }
 
@@ -721,7 +721,7 @@ void HisDataReplayer::run_by_tasks(bool bNeedDump /* = false */) {
     QTSessionInfo* sInfo = NULL;
     const char* DEF_SESS = (strlen(_task->_session) == 0) ? DEFAULT_SESSIONID : _task->_session;
     sInfo = _bd_mgr.getSession(DEF_SESS);
-    WTSLogger::info("Start to backtest with task frequency from {}...", _begin_time);
+    QTLogger::info("Start to backtest with task frequency from {}...", _begin_time);
 
     // 分钟即任务和日级别任务分开写
     if (_task->_period != TPT_Minute) {
@@ -826,7 +826,7 @@ void HisDataReplayer::run_by_tasks(bool bNeedDump /* = false */) {
 
             uint64_t nextTime = (uint64_t)_cur_date * 10000 + _cur_time;
             if (nextTime > _end_time) {
-                WTSLogger::log_raw(LL_INFO, "Backtesting with task frequency is done");
+                QTLogger::log_raw(LL_INFO, "Backtesting with task frequency is done");
                 if (_listener) {
                     _listener->handle_session_end(_cur_tdate);
                     _listener->handle_replay_done();
@@ -932,7 +932,7 @@ void HisDataReplayer::run_by_tasks(bool bNeedDump /* = false */) {
 
             uint64_t nextTime = (uint64_t)_cur_date * 10000 + _cur_time;
             if (nextTime > _end_time) {
-                WTSLogger::log_raw(LL_INFO, "Backtesting with task frequency is done");
+                QTLogger::log_raw(LL_INFO, "Backtesting with task frequency is done");
                 if (_listener) {
                     _listener->handle_session_end(_cur_tdate);
                     _listener->handle_replay_done();
@@ -1504,7 +1504,7 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
 }
 
 bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
-    WTSLogger::log_raw(LL_DEBUG, "replaying hft data...");
+    QTLogger::log_raw(LL_DEBUG, "replaying hft data...");
     for (;;) {
         uint64_t nextTime = min(UINT64_MAX, getNextTickTime(_cur_tdate, stime));
         if (nextTime == UINT64_MAX) return false;
@@ -1774,7 +1774,7 @@ std::unique_ptr<WTSKlineSlice> HisDataReplayer::get_kline_slice(const char* stdC
 
     QTSessionInfo* sInfo = get_session_info(stdCode, true);
     if (sInfo == NULL) {
-        WTSLogger::error("Cannot find corresponding session of {}", stdCode);
+        QTLogger::error("Cannot find corresponding session of {}", stdCode);
         return NULL;
     }
 
@@ -1796,9 +1796,9 @@ std::unique_ptr<WTSKlineSlice> HisDataReplayer::get_kline_slice(const char* stdC
             barsList->_times = realTimes;
             barsList->_count = kData->size();
             barsList->_bars.swap(kData->getDataRef());
-            WTSLogger::info("{} resampled {}{} back kline of {} ready", barsList->_bars.size(), period, times, stdCode);
+            QTLogger::info("{} resampled {}{} back kline of {} ready", barsList->_bars.size(), period, times, stdCode);
         } else {
-            WTSLogger::error("Resampling {}{} back kline of {} failed", period, times, stdCode);
+            QTLogger::error("Resampling {}{} back kline of {} failed", period, times, stdCode);
             return NULL;
         }
     }
@@ -2116,7 +2116,7 @@ bool HisDataReplayer::checkOrderDetails(const char* stdCode, uint32_t uDate) {
     if (bNeedCache) {
         bool hasData = false;
         if (_mode == "csv") {
-            WTSLogger::error("Cannot use stock level2 data in csv mode!");
+            QTLogger::error("Cannot use stock level2 data in csv mode!");
             return false;
         } else {
             hasData = cacheRawOrdDtlFromBin(stdCode, stdCode, uDate);
@@ -2149,7 +2149,7 @@ bool HisDataReplayer::checkOrderQueues(const char* stdCode, uint32_t uDate) {
     if (bNeedCache) {
         bool hasData = false;
         if (_mode == "csv") {
-            WTSLogger::error("Cannot use stock level2 data in csv mode!");
+            QTLogger::error("Cannot use stock level2 data in csv mode!");
             return false;
         } else {
             hasData = cacheRawOrdQueFromBin(stdCode, stdCode, uDate);
@@ -2182,7 +2182,7 @@ bool HisDataReplayer::checkTransactions(const char* stdCode, uint32_t uDate) {
     if (bNeedCache) {
         bool hasData = false;
         if (_mode == "csv") {
-            WTSLogger::error("Cannot use stock level2 data in csv mode!");
+            QTLogger::error("Cannot use stock level2 data in csv mode!");
             return false;
         } else {
             hasData = cacheRawTransFromBin(stdCode, stdCode, uDate);
@@ -2301,13 +2301,13 @@ void HisDataReplayer::loadFees(const char* filename) {
     if (strlen(filename) == 0) return;
 
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Fees template file {} not exists", filename);
+        QTLogger::error("Fees template file {} not exists", filename);
         return;
     }
 
     std::vector<FeeTemplateItemConfig> fees;
     if (!QtConfigLoader::loadFeeTemplates(filename, fees)) {
-        WTSLogger::error("Converting fees template file {} failed", filename);
+        QTLogger::error("Converting fees template file {} failed", filename);
         return;
     }
 
@@ -2319,7 +2319,7 @@ void HisDataReplayer::loadFees(const char* filename) {
         fItem._close_today = item.closetoday;
     }
 
-    WTSLogger::info("{} items of fees template loaded", _fee_map.size());
+    QTLogger::info("{} items of fees template loaded", _fee_map.size());
 }
 
 double HisDataReplayer::calc_fee(const char* stdCode, double price, double qty, uint32_t offset) {
@@ -2623,7 +2623,7 @@ bool HisDataReplayer::cacheRawTicksFromBin(const std::string& key, const char* s
     }
 
     if (!bHit) {
-        WTSLogger::warn("No ticks data of {} on {} found", stdCode, uDate);
+        QTLogger::warn("No ticks data of {} on {} found", stdCode, uDate);
         return false;
     }
 
@@ -2649,7 +2649,7 @@ bool HisDataReplayer::cacheRawOrdDtlFromBin(const std::string& key, const char* 
                                             [&content](std::string& data) { content.swap(data); });
 
     if (!bHit) {
-        WTSLogger::warn("No order detail data of {} on {} found", stdCode, uDate);
+        QTLogger::warn("No order detail data of {} on {} found", stdCode, uDate);
         return false;
     }
 
@@ -2675,7 +2675,7 @@ bool HisDataReplayer::cacheRawOrdQueFromBin(const std::string& key, const char* 
                                             [&content](std::string& data) { content.swap(data); });
 
     if (!bHit) {
-        WTSLogger::warn("No order queue data of {} on {} found", stdCode, uDate);
+        QTLogger::warn("No order queue data of {} on {} found", stdCode, uDate);
         return false;
     }
 
@@ -2701,7 +2701,7 @@ bool HisDataReplayer::cacheRawTransFromBin(const std::string& key, const char* s
                                            [&content](std::string& data) { content.swap(data); });
 
     if (!bHit) {
-        WTSLogger::warn("No transaction data of {} on {} found", stdCode, uDate);
+        QTLogger::warn("No transaction data of {} on {} found", stdCode, uDate);
         return false;
     }
 
@@ -2739,8 +2739,8 @@ bool HisDataReplayer::cacheRawTicksFromLoader(const std::string& key, const char
     if (!bSucc) return false;
 
     if (dataList._count > 0)
-        WTSLogger::info("{} items of back tick data of {} on {} loaded via extended loader", dataList._count, stdCode,
-                        uDate);
+        QTLogger::info("{} items of back tick data of {} on {} loaded via extended loader", dataList._count, stdCode,
+                       uDate);
 
     return true;
 }
@@ -2756,15 +2756,15 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
     std::string filename = ss.str();
     if (StdFile::exists(filename.c_str())) {
         // 如果有格式化的历史数据文件, 则直接读取
-        WTSLogger::info("Reading data from {}...", filename);
+        QTLogger::info("Reading data from {}...", filename);
         std::string content;
         StdFile::read_file_content(filename.c_str(), content);
         if (content.size() < sizeof(HisTickBlockV2)) {
-            WTSLogger::error("Sizechecking of back tick data file {} failed", filename);
+            QTLogger::error("Sizechecking of back tick data file {} failed", filename);
             return false;
         }
 
-        WTSLogger::info("Processing file content of {}...", filename);
+        QTLogger::info("Processing file content of {}...", filename);
         proc_block_data(filename.c_str(), content, false, false);
         uint32_t tickcnt = content.size() / sizeof(QTTickStruct);
         auto& ticksList = _ticks_cache[key];
@@ -2775,8 +2775,8 @@ bool HisDataReplayer::cacheRawTicksFromCSV(const std::string& key, const char* s
         ticksList._date = uDate;
         ticksList._count = tickcnt;
     } else {
-        WTSLogger::error("Back tick data file {} not exists", filename.c_str());
-        WTSLogger::warn(
+        QTLogger::error("Back tick data file {} not exists", filename.c_str());
+        QTLogger::warn(
             "If you want to use tick data in csv mode, you can use wtpy.WtDataHelper.store_ticks to generate dsb file",
             filename.c_str());
         return false;
@@ -2911,7 +2911,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
         std::string content;
         StdFile::read_file_content(filename.c_str(), content);
         if (content.size() < sizeof(HisKlineBlockV2)) {
-            WTSLogger::error("Sizechecking of back kbar data file {} failed", filename.c_str());
+            QTLogger::error("Sizechecking of back kbar data file {} failed", filename.c_str());
         } else {
             HisKlineBlockV2* kBlock = (HisKlineBlockV2*)content.c_str();
             std::string rawData = WTSCmpHelper::uncompress_data(kBlock->_data, kBlock->_size);
@@ -2933,15 +2933,15 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
             uint64_t stime = isDay ? barsList->_bars[0].date : barsList->_bars[0].time;
             uint64_t etime = isDay ? barsList->_bars[barcnt - 1].date : barsList->_bars[barcnt - 1].time;
 
-            WTSLogger::info("{} items of back {} data of {} directly loaded from dsb file, from {} to {}", barcnt,
-                            pname.c_str(), stdCode, stime, etime);
+            QTLogger::info("{} items of back {} data of {} directly loaded from dsb file, from {} to {}", barcnt,
+                           pname.c_str(), stdCode, stime, etime);
             bHit = true;
         }
     }
 
     if (!bHit) {
         // 如果没有转储的历史数据文件, 则从csv加载
-        WTSLogger::log_raw(LL_INFO, "Reading data via extended loader...");
+        QTLogger::log_raw(LL_INFO, "Reading data via extended loader...");
 
         if (bSubbed)
             _bars_cache[key].reset(new BarsList);
@@ -2971,8 +2971,8 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
         uint64_t etime =
             isDay ? barsList->_bars[barsList->_count - 1].date : barsList->_bars[barsList->_count - 1].time;
 
-        WTSLogger::info("{} items of back {} data of {} loaded via extended loader, from {} to {}", barsList->_count,
-                        pname.c_str(), stdCode, stime, etime);
+        QTLogger::info("{} items of back {} data of {} loaded via extended loader, from {} to {}", barsList->_count,
+                       pname.c_str(), stdCode, stime, etime);
 
         if (_bt_loader->isAutoTrans()) {
             BlockType btype;
@@ -3005,7 +3005,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
             content.append(cmpData);
 
             StdFile::write_file_content(filename.c_str(), content.c_str(), content.size());
-            WTSLogger::info("Bars transfered to file {}", filename);
+            QTLogger::info("Bars transfered to file {}", filename);
         }
     }
 
@@ -3061,7 +3061,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         std::string content;
         StdFile::read_file_content(filename.c_str(), content);
         if (content.size() < sizeof(HisKlineBlockV2)) {
-            WTSLogger::error("Sizechecking of back kbar data file {} failed", filename);
+            QTLogger::error("Sizechecking of back kbar data file {} failed", filename);
             return false;
         }
 
@@ -3086,8 +3086,8 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         uint64_t stime = isDay ? barsList->_bars[0].date : barsList->_bars[0].time;
         uint64_t etime = isDay ? barsList->_bars[barcnt - 1].date : barsList->_bars[barcnt - 1].time;
 
-        WTSLogger::info("{} items of back {} data of {} directly loaded from dsb file, from {} to {}", barcnt,
-                        p_suffix.c_str(), stdCode, stime, etime);
+        QTLogger::info("{} items of back {} data of {} directly loaded from dsb file, from {} to {}", barcnt,
+                       p_suffix.c_str(), stdCode, stime, etime);
     } else {
         // 如果没有格式化的历史数据文件, 则从csv加载
         std::stringstream ss;
@@ -3095,14 +3095,14 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         std::string csvfile = ss.str();
 
         if (!StdFile::exists(csvfile.c_str())) {
-            WTSLogger::error("Back kbar data file {} not exists", csvfile);
+            QTLogger::error("Back kbar data file {} not exists", csvfile);
             return false;
         }
 
         CsvReader reader;
         reader.load_from_file(csvfile.c_str());
 
-        WTSLogger::info("Reading data from {}, with fields: {}...", csvfile, reader.fields());
+        QTLogger::info("Reading data from {}, with fields: {}...", csvfile, reader.fields());
 
         if (bSubbed)
             _bars_cache[key].reset(new BarsList);
@@ -3129,7 +3129,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
             barsList->_bars.emplace_back(bs);
 
             if (barsList->_bars.size() % 1000 == 0) {
-                WTSLogger::info("{} lines of data loaded", barsList->_bars.size());
+                QTLogger::info("{} lines of data loaded", barsList->_bars.size());
             }
         }
         barsList->_count = barsList->_bars.size();
@@ -3138,8 +3138,8 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         uint64_t etime =
             isDay ? barsList->_bars[barsList->_count - 1].date : barsList->_bars[barsList->_count - 1].time;
 
-        WTSLogger::info("Data file {} all loaded, totally {} items, from {} to {}", csvfile.c_str(),
-                        barsList->_bars.size(), stime, etime);
+        QTLogger::info("Data file {} all loaded, totally {} items, from {} to {}", csvfile.c_str(),
+                       barsList->_bars.size(), stime, etime);
 
         BlockType btype;
         switch (period) {
@@ -3171,7 +3171,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         content.append(cmpData);
 
         StdFile::write_file_content(filename.c_str(), content.c_str(), content.size());
-        WTSLogger::info("Bars transfered to file {}", filename);
+        QTLogger::info("Bars transfered to file {}", filename);
     }
 
     return true;
@@ -3234,7 +3234,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
                                                [&content](std::string& data) { content.swap(data); });
 
         if (!bSucc) {
-            WTSLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
+            QTLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
             break;
         }
 
@@ -3253,8 +3253,8 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
         uint64_t stime = isDay ? hotAy->at(0).date : hotAy->at(0).time;
         uint64_t etime = isDay ? hotAy->at(barcnt - 1).date : hotAy->at(barcnt - 1).time;
 
-        WTSLogger::info("{} items of back {} data of hot contract {} directly loaded, from {} to {}", barcnt,
-                        pname.c_str(), stdCode, stime, etime);
+        QTLogger::info("{} items of back {} data of hot contract {} directly loaded, from {} to {}", barcnt,
+                       pname.c_str(), stdCode, stime, etime);
 
     } while (false);
 
@@ -3345,7 +3345,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
                                                 [&buffer](std::string& data) { buffer.swap(data); });
 
             if (!bLoaded) {
-                WTSLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], curCode);
+                QTLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], curCode);
                 break;
             }
         }
@@ -3439,7 +3439,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
         barsSections.clear();
     }
 
-    WTSLogger::info("{} items of back {} data of {} cached", realCnt, pname, stdCode);
+    QTLogger::info("{} items of back {} data of {} cached", realCnt, pname, stdCode);
 
     return true;
 }
@@ -3454,7 +3454,7 @@ const HisDataReplayer::AdjFactorList& HisDataReplayer::getAdjFactors(const char*
         // By Wesley @ 2021.12.21
         // 如果没有复权因子，就从extloader按需读一次
         if (_bt_loader) {
-            WTSLogger::info("No adjusting factors of {} cached, searching via extented loader...", key);
+            QTLogger::info("No adjusting factors of {} cached, searching via extented loader...", key);
             _bt_loader->loadAdjFactors(
                 this, key, [](void* obj, const char* stdCode, uint32_t* dates, double* factors, uint32_t count) {
                     HisDataReplayer* self = (HisDataReplayer*)obj;
@@ -3477,7 +3477,7 @@ const HisDataReplayer::AdjFactorList& HisDataReplayer::getAdjFactors(const char*
                     std::sort(fctrLst.begin(), fctrLst.end(),
                               [](const AdjFactor& left, const AdjFactor& right) { return left._date < right._date; });
 
-                    WTSLogger::info("{} items of adjusting factors of {} loaded via extended loader", count, stdCode);
+                    QTLogger::info("{} items of adjusting factors of {} loaded via extended loader", count, stdCode);
                 });
         }
     }
@@ -3507,7 +3507,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
     std::vector<QTBarStruct>* adjustedBars = NULL;
     uint64_t lastQTime = 0;
 
-    WTSLogger::info("Loading adjusted bars of {}...", stdCode);
+    QTLogger::info("Loading adjusted bars of {}...", stdCode);
     do {
         // 先直接读取复权过的历史数据,路径如/his/day/sse/SH600000Q.dsb
 
@@ -3525,7 +3525,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                                                [&content](std::string& data) { content.swap(data); });
 
         if (!bSucc) {
-            WTSLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
+            QTLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
             break;
         }
 
@@ -3541,11 +3541,10 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
         else
             lastQTime = adjustedBars->at(barcnt - 1).date;
 
-        WTSLogger::info("{} items of adjusted back {} data of {} directly loaded", barcnt, PERIOD_NAME[period],
-                        stdCode);
+        QTLogger::info("{} items of adjusted back {} data of {} directly loaded", barcnt, PERIOD_NAME[period], stdCode);
     } while (false);
 
-    WTSLogger::info("Loading raw bars of {}...", stdCode);
+    QTLogger::info("Loading raw bars of {}...", stdCode);
     do {
         const char* curCode = cInfo->_code;
 
@@ -3575,7 +3574,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                                                      memcpy((void*)buff->c_str(), bars, sizeof(QTBarStruct) * count);
                                                  });
 
-            if (bLoaded) WTSLogger::debug("Raw bars of {} loaded via extended loader", stdCode);
+            if (bLoaded) QTLogger::debug("Raw bars of {} loaded via extended loader", stdCode);
         }
 
         if (!bLoaded) {
@@ -3587,7 +3586,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                                                 [&buffer](std::string& data) { buffer.swap(data); });
 
             if (!bLoaded) {
-                WTSLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], curCode);
+                QTLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], curCode);
                 continue;
             }
         }
@@ -3617,7 +3616,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
 
             auto& ayFactors = getAdjFactors(cInfo->_code, cInfo->_exchg, cInfo->_product);
             if (!ayFactors.empty()) {
-                WTSLogger::info("Adjusting bars of {} with adjusting factors...", stdCode);
+                QTLogger::info("Adjusting bars of {} with adjusting factors...", stdCode);
                 // 做复权处理
                 std::size_t lastIdx = curCnt;
                 QTBarStruct bar;
@@ -3673,7 +3672,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                     if (lastIdx == 0) break;
                 }
             } else {
-                WTSLogger::info("No adjusting factors of {} found, ajusting task skipped...", stdCode);
+                QTLogger::info("No adjusting factors of {} found, ajusting task skipped...", stdCode);
             }
 
             barsSections.emplace_back(tempAy);
@@ -3698,7 +3697,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
         barsSections.clear();
     }
 
-    WTSLogger::info("{} items of back {} data of {} cached", realCnt, PERIOD_NAME[period], stdCode);
+    QTLogger::info("{} items of back {} data of {} cached", realCnt, PERIOD_NAME[period], stdCode);
 
     return true;
 }
@@ -3776,7 +3775,7 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
                                             [&buffer](std::string& data) { buffer.swap(data); });
 
         if (!bLoaded) {
-            WTSLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
+            QTLogger::warn("Loading {} bars of {} via HisDtMgr failed", PERIOD_NAME[period], stdCode);
         }
     }
 
@@ -3812,7 +3811,7 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
         barsSections.clear();
     }
 
-    WTSLogger::info("{} items of back {} data of {} cached", realCnt, PERIOD_NAME[period], stdCode);
+    QTLogger::info("{} items of back {} data of {} cached", realCnt, PERIOD_NAME[period], stdCode);
     return true;
 }
 
@@ -3836,5 +3835,5 @@ void HisDataReplayer::check_cache_days() {
 
     for (const std::string& key : to_clear) _bars_cache.erase(key);
 
-    WTSLogger::info("Cached bars of {} cleared due to outdated", codes);
+    QTLogger::info("Cached bars of {} cleared due to outdated", codes);
 }

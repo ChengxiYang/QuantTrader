@@ -28,7 +28,7 @@ WtDtMgr::~WtDtMgr() = default;
 
 bool WtDtMgr::initStore(const DataStoreConfig& cfg) {
     if (cfg.module.empty()) {
-        WTSLogger::info("No external data store module configured; running in in-memory mode");
+        QTLogger::info("No external data store module configured; running in in-memory mode");
         return true;
     }
 
@@ -36,21 +36,21 @@ bool WtDtMgr::initStore(const DataStoreConfig& cfg) {
 
     DllHandle hInst = DLLHelper::load_library(module.c_str());
     if (hInst == NULL) {
-        WTSLogger::error("Loading data reader module {} failed", module.c_str());
+        QTLogger::error("Loading data reader module {} failed", module.c_str());
         return false;
     }
 
     FuncCreateDataReader funcCreator = (FuncCreateDataReader)DLLHelper::get_symbol(hInst, "createDataReader");
     if (funcCreator == NULL) {
-        WTSLogger::error("Loading data reader module {} failed, entrance function createDataReader not found",
-                         module.c_str());
+        QTLogger::error("Loading data reader module {} failed, entrance function createDataReader not found",
+                        module.c_str());
         DLLHelper::free_library(hInst);
         return false;
     }
 
     _reader = funcCreator();
     if (_reader == NULL) {
-        WTSLogger::error("Creating instance of data reader module {} failed", module.c_str());
+        QTLogger::error("Creating instance of data reader module {} failed", module.c_str());
         DLLHelper::free_library(hInst);
         return false;
     }
@@ -67,9 +67,9 @@ bool WtDtMgr::init(const DataMgrConfig& cfg, QtEngine* engine, bool bForceCache 
 
     _force_cache = bForceCache;
 
-    WTSLogger::info("Resampled bars will be aligned by section: {}", _align_by_section ? "yes" : " no");
+    QTLogger::info("Resampled bars will be aligned by section: {}", _align_by_section ? "yes" : " no");
 
-    WTSLogger::info("Force to cache bars: {}", _force_cache ? "yes" : " no");
+    QTLogger::info("Force to cache bars: {}", _force_cache ? "yes" : " no");
 
     return initStore(cfg.store);
 }
@@ -77,7 +77,7 @@ bool WtDtMgr::init(const DataMgrConfig& cfg, QtEngine* engine, bool bForceCache 
 void WtDtMgr::on_all_bar_updated(uint32_t updateTime) {
     if (_bar_notifies.empty()) return;
 
-    WTSLogger::debug("All bars updated, on_bar will be triggered");
+    QTLogger::debug("All bars updated, on_bar will be triggered");
 
     for (const NotifyItem& item : _bar_notifies) {
         _engine->on_bar(item._code, item._period, item._times, item._newBar);
@@ -96,7 +96,7 @@ uint32_t WtDtMgr::get_min_time() { return _engine->get_min_time(); }
 
 uint32_t WtDtMgr::get_secs() { return _engine->get_secs(); }
 
-void WtDtMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
+void WtDtMgr::reader_log(QTLogLevel ll, const char* message) { QTLogger::log_raw(ll, message); }
 
 void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, QTBarStruct* newBar) {
     std::string key_pattern = fmt::format("{}-{}", code, period);
@@ -343,8 +343,8 @@ std::unique_ptr<WTSKlineSlice> WtDtMgr::get_kline_slice(const char* stdCode, QTK
             kData = newKData.get();
             _bars_cache[key] = std::move(newKData);
             if (times != 1)
-                WTSLogger::debug("{} bars of {} resampled every {} bars: {} -> {}", PERIOD_NAME[period], stdCode, times,
-                                 realCount, kData->size());
+                QTLogger::debug("{} bars of {} resampled every {} bars: {} -> {}", PERIOD_NAME[period], stdCode, times,
+                                realCount, kData->size());
         }
     }
 

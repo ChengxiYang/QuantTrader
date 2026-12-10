@@ -1,5 +1,5 @@
 ﻿/*!
- * \file WTSLogger.cpp
+ * \file QTLogger.cpp
  * \project	WonderTrader
  *
  * \author Wesley
@@ -23,6 +23,7 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Includes/ILogHandler.h"
+
 #include "Common/SysUtils/QtConfigLoader.h"
 
 #include "QtLogger.h"
@@ -33,15 +34,15 @@
 #include <spdlog/sinks/ostream_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-ILogHandler* WTSLogger::m_logHandler = NULL;
-QTLogLevel WTSLogger::m_logLevel = LL_NONE;
-bool WTSLogger::m_bStopped = false;
-bool WTSLogger::m_bInited = false;
-bool WTSLogger::m_bTpInited = false;
-SpdLoggerPtr WTSLogger::m_rootLogger = NULL;
-std::unordered_map<std::string, LoggerItemConfig> WTSLogger::m_mapPatterns;
-thread_local char WTSLogger::m_buffer[];
-std::set<std::string> WTSLogger::m_setDynLoggers;
+ILogHandler* QTLogger::m_logHandler = NULL;
+QTLogLevel QTLogger::m_logLevel = LL_NONE;
+bool QTLogger::m_bStopped = false;
+bool QTLogger::m_bInited = false;
+bool QTLogger::m_bTpInited = false;
+SpdLoggerPtr QTLogger::m_rootLogger = NULL;
+std::unordered_map<std::string, LoggerItemConfig> QTLogger::m_mapPatterns;
+thread_local char QTLogger::m_buffer[];
+std::set<std::string> QTLogger::m_setDynLoggers;
 
 inline spdlog::level::level_enum str_to_level(const char* slvl) {
     if (qt_stricmp(slvl, "debug") == 0) {
@@ -96,13 +97,13 @@ inline void print_timetag(bool bWithSpace = true) {
     if (bWithSpace) fmt::print(" ");
 }
 
-void WTSLogger::print_message(const char* buffer) {
+void QTLogger::print_message(const char* buffer) {
     print_timetag(true);
     fmt::print(buffer);
     fmt::print("\r\n");
 }
 
-void WTSLogger::initLogger(const char* catName, const LoggerItemConfig& cfgLogger) {
+void QTLogger::initLogger(const char* catName, const LoggerItemConfig& cfgLogger) {
     bool bAsync = cfgLogger.async;
     const char* level = cfgLogger.level.c_str();
 
@@ -155,15 +156,15 @@ void WTSLogger::initLogger(const char* catName, const LoggerItemConfig& cfgLogge
     }
 }
 
-void WTSLogger::init(const char* propFile /* = "logcfg.json" */, bool isFile /* = true */,
-                     ILogHandler* handler /* = NULL */) {
+void QTLogger::init(const char* propFile /* = "logcfg.json" */, bool isFile /* = true */,
+                    ILogHandler* handler /* = NULL */) {
     if (m_bInited) return;
 
     if (isFile && !StdFile::exists(propFile)) return;
 
     LogConfig cfg;
-    bool loaded = isFile ? QtConfigLoader::loadLogConfig(propFile, cfg)
-                         : QtConfigLoader::loadLogConfigFromContent(propFile, cfg);
+    bool loaded =
+        isFile ? QtConfigLoader::loadLogConfig(propFile, cfg) : QtConfigLoader::loadLogConfigFromContent(propFile, cfg);
     if (!loaded) return;
 
     for (const auto& kv : cfg.dyn_patterns) {
@@ -185,15 +186,15 @@ void WTSLogger::init(const char* propFile /* = "logcfg.json" */, bool isFile /* 
     m_bInited = true;
 }
 
-void WTSLogger::registerHandler(ILogHandler* handler /* = NULL */) { m_logHandler = handler; }
+void QTLogger::registerHandler(ILogHandler* handler /* = NULL */) { m_logHandler = handler; }
 
-void WTSLogger::stop() {
+void QTLogger::stop() {
     m_bStopped = true;
     m_mapPatterns.clear();
     spdlog::shutdown();
 }
 
-void WTSLogger::debug_imp(SpdLoggerPtr logger, const char* message) {
+void QTLogger::debug_imp(SpdLoggerPtr logger, const char* message) {
     if (logger) logger->debug(message);
 
     if (logger != m_rootLogger) m_rootLogger->debug(message);
@@ -201,7 +202,7 @@ void WTSLogger::debug_imp(SpdLoggerPtr logger, const char* message) {
     if (m_logHandler) m_logHandler->handleLogAppend(LL_DEBUG, message);
 }
 
-void WTSLogger::info_imp(SpdLoggerPtr logger, const char* message) {
+void QTLogger::info_imp(SpdLoggerPtr logger, const char* message) {
     if (logger) logger->info(message);
 
     if (logger != m_rootLogger) m_rootLogger->info(message);
@@ -209,7 +210,7 @@ void WTSLogger::info_imp(SpdLoggerPtr logger, const char* message) {
     if (m_logHandler) m_logHandler->handleLogAppend(LL_INFO, message);
 }
 
-void WTSLogger::warn_imp(SpdLoggerPtr logger, const char* message) {
+void QTLogger::warn_imp(SpdLoggerPtr logger, const char* message) {
     if (logger) logger->warn(message);
 
     if (logger != m_rootLogger) m_rootLogger->warn(message);
@@ -217,7 +218,7 @@ void WTSLogger::warn_imp(SpdLoggerPtr logger, const char* message) {
     if (m_logHandler) m_logHandler->handleLogAppend(LL_WARN, message);
 }
 
-void WTSLogger::error_imp(SpdLoggerPtr logger, const char* message) {
+void QTLogger::error_imp(SpdLoggerPtr logger, const char* message) {
     if (logger) logger->error(message);
 
     if (logger != m_rootLogger) m_rootLogger->error(message);
@@ -225,7 +226,7 @@ void WTSLogger::error_imp(SpdLoggerPtr logger, const char* message) {
     if (m_logHandler) m_logHandler->handleLogAppend(LL_ERROR, message);
 }
 
-void WTSLogger::fatal_imp(SpdLoggerPtr logger, const char* message) {
+void QTLogger::fatal_imp(SpdLoggerPtr logger, const char* message) {
     if (logger) logger->critical(message);
 
     if (logger != m_rootLogger) m_rootLogger->critical(message);
@@ -233,7 +234,7 @@ void WTSLogger::fatal_imp(SpdLoggerPtr logger, const char* message) {
     if (m_logHandler) m_logHandler->handleLogAppend(LL_FATAL, message);
 }
 
-void WTSLogger::log_raw(QTLogLevel ll, const char* message) {
+void QTLogger::log_raw(QTLogLevel ll, const char* message) {
     if (m_logLevel > ll || m_bStopped) return;
 
     if (!m_bInited) {
@@ -266,7 +267,7 @@ void WTSLogger::log_raw(QTLogLevel ll, const char* message) {
     }
 }
 
-void WTSLogger::log_raw_by_cat(const char* catName, QTLogLevel ll, const char* message) {
+void QTLogger::log_raw_by_cat(const char* catName, QTLogLevel ll, const char* message) {
     if (m_logLevel > ll || m_bStopped) return;
 
     auto logger = getLogger(catName);
@@ -302,7 +303,7 @@ void WTSLogger::log_raw_by_cat(const char* catName, QTLogLevel ll, const char* m
     }
 }
 
-void WTSLogger::log_dyn_raw(const char* patttern, const char* catName, QTLogLevel ll, const char* message) {
+void QTLogger::log_dyn_raw(const char* patttern, const char* catName, QTLogLevel ll, const char* message) {
     if (m_logLevel > ll || m_bStopped) return;
 
     auto logger = getLogger(catName, patttern);
@@ -336,7 +337,7 @@ void WTSLogger::log_dyn_raw(const char* patttern, const char* catName, QTLogLeve
     }
 }
 
-SpdLoggerPtr WTSLogger::getLogger(const char* logger, const char* pattern /* = "" */) {
+SpdLoggerPtr QTLogger::getLogger(const char* logger, const char* pattern /* = "" */) {
     SpdLoggerPtr ret = spdlog::get(logger);
     if (ret == NULL && strlen(pattern) > 0) {
         // 当成动态的日志来处理
@@ -353,7 +354,7 @@ SpdLoggerPtr WTSLogger::getLogger(const char* logger, const char* pattern /* = "
     return ret;
 }
 
-void WTSLogger::freeAllDynLoggers() {
+void QTLogger::freeAllDynLoggers() {
     for (const std::string& logger : m_setDynLoggers) {
         auto loggerPtr = spdlog::get(logger);
         if (!loggerPtr) continue;

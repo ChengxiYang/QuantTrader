@@ -37,7 +37,7 @@ struct NotifierConfig {
 };
 
 // ============================================================================
-// 3. 日志配置 (WTSLogger)
+// 3. 日志配置 (QTLogger)
 // ============================================================================
 struct LogSinkConfig {
     std::string type;
@@ -170,9 +170,7 @@ struct HftStrategyConfig {
     std::unordered_map<std::string, std::string> params;
     std::string raw_yaml;
 
-    bool has(const char* key) const {
-        return key != nullptr && params.find(key) != params.end();
-    }
+    bool has(const char* key) const { return key != nullptr && params.find(key) != params.end(); }
 
     std::string getString(const char* key, const std::string& defVal = "") const {
         if (key == nullptr) return defVal;
@@ -288,7 +286,8 @@ struct QtBacktestConfig {
 };
 
 // ============================================================================
-// 9. 基础数据与规则配置文件结构 (sessions / commodities / contracts / holidays / hot / fees / bspolicy / filters / adjfactor)
+// 9. 基础数据与规则配置文件结构 (sessions / commodities / contracts / holidays / hot / fees / bspolicy / filters /
+// adjfactor)
 // ============================================================================
 struct SessionSectionConfig {
     uint32_t from = 0;

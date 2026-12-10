@@ -11,12 +11,11 @@
 
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
-#include "Includes/QtTradeDef.hpp"
 #include "Includes/QtConfig.hpp"
-
-#include "Common/Tools/QtLogger.h"
+#include "Includes/QtTradeDef.hpp"
 
 #include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -48,14 +47,14 @@ bool EventNotifier::init(const NotifierConfig& cfg) {
 
     DllHandle dllInst = DLLHelper::load_library(dllpath.c_str());
     if (dllInst == NULL) {
-        WTSLogger::error("MQ module {} loading failed", dllpath.c_str());
+        QTLogger::error("MQ module {} loading failed", dllpath.c_str());
         return false;
     }
 
     _creator = (FuncCreateMQServer)DLLHelper::get_symbol(dllInst, "create_server");
     if (_creator == NULL) {
         DLLHelper::free_library(dllInst);
-        WTSLogger::error("MQ module {} is not compatible", dllpath.c_str());
+        QTLogger::error("MQ module {} is not compatible", dllpath.c_str());
         return false;
     }
 
@@ -69,7 +68,7 @@ bool EventNotifier::init(const NotifierConfig& cfg) {
     // 创建一个MQServer
     _mq_sid = _creator(_url.c_str());
 
-    WTSLogger::info("EventNotifier initialized with channel {}", _url.c_str());
+    QTLogger::info("EventNotifier initialized with channel {}", _url.c_str());
 
     _worker.start();
 

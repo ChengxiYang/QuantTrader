@@ -1,21 +1,17 @@
-﻿/*!
- * \file WTSLogger.h
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief 日志模块定义
+﻿/*
+ * 日志模块定义
  */
+
 #pragma once
+
 #include <memory>
 #include <set>
-#include <unordered_map>
-#include "Includes/QtConfig.hpp"
 #include <sstream>
 #include <thread>
+#include <unordered_map>
 
 #include "Common/Base/fmtlib.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtTypes.h"
 
 // By Wesley @ 2022.01.05
@@ -33,7 +29,7 @@ USING_NS_QT;
 
 #define MAX_LOG_BUF_SIZE 2048
 
-class WTSLogger {
+class QTLogger {
    private:
     static void debug_imp(SpdLoggerPtr logger, const char* message);
     static void info_imp(SpdLoggerPtr logger, const char* message);

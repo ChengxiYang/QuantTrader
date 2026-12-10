@@ -7,13 +7,13 @@
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/cppcli.hpp"
 
-#include "Common/Tools/QtLogger.h"
-#include "Common/SysUtils/SignalHook.hpp"
 #include "Common/SysUtils/QtConfigLoader.h"
+#include "Common/SysUtils/SignalHook.hpp"
+#include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 #include "../QtBtCore/HftMocker.h"
 #include "../QtBtCore/HisDataReplayer.h"
-#include "Common/Tools/QtHelper.h"
 
 int main(int argc, char* argv[]) {
     cppcli::Option opt(argc, argv);
@@ -31,9 +31,9 @@ int main(int argc, char* argv[]) {
         filename = lParam->get<std::string>();
     else
         filename = "./logcfgdt.yaml";
-    WTSLogger::init(filename.c_str());
+    QTLogger::init(filename.c_str());
 
-    install_signal_hooks([](const char* message) { WTSLogger::error(message); });
+    install_signal_hooks([](const char* message) { QTLogger::error(message); });
 
     if (cParam->exists())
         filename = cParam->get<std::string>();
@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
 
     QtBacktestConfig cfg;
     if (!QtConfigLoader::loadBacktestConfig(filename, cfg)) {
-        WTSLogger::info("Loading configuration file {} failed", filename);
+        QTLogger::info("Loading configuration file {} failed", filename);
         return -1;
     }
 
@@ -57,7 +57,7 @@ int main(int argc, char* argv[]) {
     replayer.init(cfg.replayer);
 
     if (cfg.hft.module.empty()) {
-        WTSLogger::error("Missing 'hft' section in backtest config {}", filename);
+        QTLogger::error("Missing 'hft' section in backtest config {}", filename);
         return -1;
     }
 
@@ -71,6 +71,6 @@ int main(int argc, char* argv[]) {
     printf("press enter key to exit\r\n");
     getchar();
 
-    WTSLogger::stop();
+    QTLogger::stop();
     return 0;
 }

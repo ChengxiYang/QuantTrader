@@ -1,4 +1,5 @@
 ﻿#pragma once
+
 #include "Includes/FasterDefs.h"
 
 #include "BoostFile.hpp"

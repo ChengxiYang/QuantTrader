@@ -2,8 +2,8 @@
 
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
-#include "Includes/QtDataDef.hpp"
 #include "Includes/QtConfig.hpp"
+#include "Includes/QtDataDef.hpp"
 
 #include "Common/Tools/QtLogger.h"
 
@@ -13,9 +13,7 @@
 
 extern uint32_t makeLocalOrderID();
 
-void MatchEngine::init(const MatchEngineConfig& cfg) {
-    _cancelrate = cfg.cancelrate;
-}
+void MatchEngine::init(const MatchEngineConfig& cfg) { _cancelrate = cfg.cancelrate; }
 
 void MatchEngine::clear() { _orders.clear(); }
 
@@ -48,7 +46,7 @@ void MatchEngine::match_orders(QTTickData* curTick, OrderIDs& to_erase) {
 
             to_erase.emplace_back(localid);
 
-            WTSLogger::info("订单{}已撤销, 剩余数量: {}", localid, ordInfo._left * (ordInfo._buy ? 1 : -1));
+            QTLogger::info("订单{}已撤销, 剩余数量: {}", localid, ordInfo._left * (ordInfo._buy ? 1 : -1));
             ordInfo._left = 0;
             continue;
         }

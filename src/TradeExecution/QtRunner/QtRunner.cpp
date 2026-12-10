@@ -23,28 +23,28 @@ const char* getBinDir() {
 }
 
 QtRunner::QtRunner() : _engine(nullptr), _to_exit(false) {
-    install_signal_hooks([](const char* message) { WTSLogger::error(message); },
+    install_signal_hooks([](const char* message) { QTLogger::error(message); },
                          [this](bool bStopped) {
                              _to_exit = bStopped;
-                             WTSLogger::info("Exit flag is {}", _to_exit);
+                             QTLogger::info("Exit flag is {}", _to_exit);
                          });
 }
 
 QtRunner::~QtRunner() {}
 
 void QtRunner::init(const std::string& filename) {
-    WTSLogger::init(filename.c_str());
+    QTLogger::init(filename.c_str());
 
     WtHelper::setInstDir(getBinDir());
 
     if (!StdFile::exists(filename.c_str())) {
-        WTSLogger::warn("logging configure {} not exists", filename);
+        QTLogger::warn("logging configure {} not exists", filename);
     }
 }
 
 bool QtRunner::config(const std::string& filename) {
     if (!QtConfigLoader::loadAppConfig(filename, _config)) {
-        WTSLogger::error("Loading config file {} failed", filename);
+        QTLogger::error("Loading config file {} failed", filename);
         return false;
     }
 
@@ -84,7 +84,7 @@ bool QtRunner::config(const std::string& filename) {
 
     for (const auto& kv : cfgBF.rules) {
         _hot_mgr.loadCustomRules(kv.first.c_str(), kv.second.c_str());
-        WTSLogger::info("{} rules loaded from {}", kv.first, kv.second);
+        QTLogger::info("{} rules loaded from {}", kv.first, kv.second);
     }
 
     // 初始化高频运行环境
@@ -132,7 +132,7 @@ bool QtRunner::initHftStrategies() {
             ctx->setTrader(trader.get());
             trader->addSink(ctx);
         } else {
-            WTSLogger::error("Trader {} not exists, binding trader to HFT strategy failed", traderid);
+            QTLogger::error("Trader {} not exists, binding trader to HFT strategy failed", traderid);
         }
 
         _hft_engine.addContext(HftContextPtr(ctx));
@@ -142,7 +142,7 @@ bool QtRunner::initHftStrategies() {
 }
 
 bool QtRunner::initEngine() {
-    WTSLogger::info("Trading environment initialized with engine: HFT");
+    QTLogger::info("Trading environment initialized with engine: HFT");
     _hft_engine.init(_config.env, &_bd_mgr, &_data_mgr, &_hot_mgr, &_notifier);
     _engine = &_hft_engine;
     _engine->set_adapter_mgr(&_traders);
@@ -154,7 +154,7 @@ bool QtRunner::initActionPolicy() { return _act_policy.init(_config.bspolicy.c_s
 
 bool QtRunner::initDataMgr() {
     _data_mgr.init(_config.data, _engine);
-    WTSLogger::info("Data manager initialized");
+    QTLogger::info("Data manager initialized");
 
     return true;
 }
@@ -177,7 +177,7 @@ bool QtRunner::initParsers() {
         count++;
     }
 
-    WTSLogger::info("{} parsers loaded", count);
+    QTLogger::info("{} parsers loaded", count);
     return true;
 }
 
@@ -196,7 +196,7 @@ bool QtRunner::initTraders() {
         count++;
     }
 
-    WTSLogger::info("{} traders loaded", count);
+    QTLogger::info("{} traders loaded", count);
 
     return true;
 }
@@ -214,7 +214,7 @@ void QtRunner::run(bool bAsync /* = false */) {
             }
         }
     } catch (...) {
-        print_stack_trace([](const char* message) { WTSLogger::error(message); });
+        print_stack_trace([](const char* message) { QTLogger::error(message); });
     }
 }
 

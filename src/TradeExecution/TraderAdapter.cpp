@@ -1,13 +1,4 @@
-﻿/*!
- * \file TraderAdapter.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "TraderAdapter.h"
+﻿#include "TraderAdapter.h"
 
 #include <atomic>
 #include <exception>
@@ -108,24 +99,24 @@ bool TraderAdapter::init(const char* id, const TraderConfig& params, IBaseDataMg
                 rParam._order_times_boundary = vProdItem.order_times_boundary;
                 rParam._order_stat_timespan = vProdItem.order_stat_timespan;
 
-                WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                                   "[{}] Risk control rule {} of trading channel loaded", _id.c_str(), product.c_str());
+                QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Risk control rule {} of trading channel loaded",
+                                  _id.c_str(), product.c_str());
             }
 
             auto it = _risk_params_map.find("default");
             if (it == _risk_params_map.end()) {
-                WTSLogger::log_dyn(
+                QTLogger::log_dyn(
                     "trader", _id.c_str(), LL_WARN,
                     "[{}] Some instruments may not be monitored due to no default risk control rule of trading channel",
                     _id.c_str());
             }
         } else {
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                               "[{}] Risk control rule of trading channel not activated", _id.c_str());
+            QTLogger::log_dyn("trader", _id.c_str(), LL_WARN, "[{}] Risk control rule of trading channel not activated",
+                              _id.c_str());
         }
     } else {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN, "[{}] No risk control rule setup of trading channel",
-                           _id.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_WARN, "[{}] No risk control rule setup of trading channel",
+                          _id.c_str());
     }
 
     if (params.module.empty()) return false;
@@ -138,31 +129,30 @@ bool TraderAdapter::init(const char* id, const TraderConfig& params, IBaseDataMg
     if (!StdFile::exists(dllpath.c_str())) dllpath = WtHelper::getModulePath(module.c_str(), "traders", false);
     DllHandle hInst = DLLHelper::load_library(dllpath.c_str());
     if (hInst == NULL) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Loading trading module {} failed", _id.c_str(),
-                           dllpath.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Loading trading module {} failed", _id.c_str(),
+                          dllpath.c_str());
         return false;
     } else {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trader module {} loaded", _id.c_str(),
-                           dllpath.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trader module {} loaded", _id.c_str(), dllpath.c_str());
     }
 
     FuncCreateTrader pFunCreateTrader = (FuncCreateTrader)DLLHelper::get_symbol(hInst, "createTrader");
     if (NULL == pFunCreateTrader) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_FATAL, "[{}] Entrance function createTrader not found",
-                           _id.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_FATAL, "[{}] Entrance function createTrader not found",
+                          _id.c_str());
         return false;
     }
 
     _trader_api = pFunCreateTrader();
     if (NULL == _trader_api) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_FATAL, "[{}] Creating trading api failed", _id.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_FATAL, "[{}] Creating trading api failed", _id.c_str());
         return false;
     }
 
     _remover = (FuncDeleteTrader)DLLHelper::get_symbol(hInst, "deleteTrader");
 
     if (!_trader_api->init(params)) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Entrance function deleteTrader not found", id);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Entrance function deleteTrader not found", id);
         return false;
     }
 
@@ -186,7 +176,7 @@ bool TraderAdapter::initExt(const char* id, ITraderApi* api, IBaseDataMgr* bdMgr
 
     _trader_api = api;
     if (!_trader_api->init(TraderConfig{})) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trader initializing failed", id);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trader initializing failed", id);
         return false;
     }
 
@@ -423,7 +413,7 @@ uint32_t TraderAdapter::doEntrust(QTEntrust* entrust) {
 
     int32_t ret = _trader_api->orderInsert(entrust);
     if (ret < 0) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Order placing failed: {}", _id.c_str(), ret);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Order placing failed: {}", _id.c_str(), ret);
         return UINT_MAX;
     } else {
         int64_t now = TimeUtils::getLocalTimeNow();
@@ -438,8 +428,8 @@ void TraderAdapter::updateUndone(const char* stdCode, double qty, bool bOuput /*
     undone += qty;
 
     if (bOuput)
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] {} qty of undone order updated, {} -> {}", _id.c_str(),
-                           stdCode, oldQty, undone);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] {} qty of undone order updated, {} -> {}", _id.c_str(),
+                          stdCode, oldQty, undone);
 }
 
 QTContractInfo* TraderAdapter::getContract(const char* stdCode) {
@@ -463,9 +453,9 @@ bool TraderAdapter::checkCancelLimits(const char* stdCode) {
     WTSTradeStateInfo* statInfo = getStatInfo(stdCode);
     if (statInfo && riskPara->_cancel_total_limits != 0 &&
         statInfo->total_cancels() >= riskPara->_cancel_total_limits) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] {} cancel {} times totaly, beyond boundary {} times, adding to excluding list",
-                           _id.c_str(), stdCode, statInfo->total_cancels(), riskPara->_cancel_total_limits);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{}] {} cancel {} times totaly, beyond boundary {} times, adding to excluding list",
+                          _id.c_str(), stdCode, statInfo->total_cancels(), riskPara->_cancel_total_limits);
         _exclude_codes.insert(stdCode);
         return false;
     }
@@ -482,7 +472,7 @@ bool TraderAdapter::checkCancelLimits(const char* stdCode) {
             auto sIdx = tit - cache.begin();
             auto times = cnt - sIdx - 1;
             if (times > riskPara->_cancel_times_boundary) {
-                WTSLogger::log_dyn(
+                QTLogger::log_dyn(
                     "trader", _id.c_str(), LL_ERROR,
                     "[{}] {} cancel {} times within {} seconds, beyond boundary {} times, adding to excluding list",
                     _id.c_str(), stdCode, times, riskPara->_cancel_stat_timespan, riskPara->_cancel_times_boundary);
@@ -519,9 +509,9 @@ bool TraderAdapter::checkOrderLimits(const char* stdCode) {
 
     WTSTradeStateInfo* statInfo = getStatInfo(stdCode);
     if (statInfo && riskPara->_order_total_limits != 0 && statInfo->total_orders() >= riskPara->_order_total_limits) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] {} entrust {} times totally, beyond boundary {} times, adding to excluding list",
-                           _id.c_str(), stdCode, statInfo->total_orders(), riskPara->_order_total_limits);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{}] {} entrust {} times totally, beyond boundary {} times, adding to excluding list",
+                          _id.c_str(), stdCode, statInfo->total_orders(), riskPara->_order_total_limits);
         _exclude_codes.insert(stdCode);
         return false;
     }
@@ -538,7 +528,7 @@ bool TraderAdapter::checkOrderLimits(const char* stdCode) {
             auto sIdx = tit - cache.begin();
             auto times = cnt - sIdx - 1;
             if (times > riskPara->_order_times_boundary) {
-                WTSLogger::log_dyn(
+                QTLogger::log_dyn(
                     "trader", _id.c_str(), LL_ERROR,
                     "[{}] {} entrust {} times within {} seconds, beyond boundary {} times, adding to excluding list",
                     _id.c_str(), stdCode, times, riskPara->_order_stat_timespan, riskPara->_order_times_boundary);
@@ -563,8 +553,8 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     if (qty == 0) return ret;
 
     if (isSelfMatched(stdCode)) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{0}] Instructions on {1} are forbidden: {1} is in self matches", _id.c_str(), stdCode);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{0}] Instructions on {1} are forbidden: {1} is in self matches", _id.c_str(), stdCode);
         return ret;
     }
 
@@ -573,12 +563,12 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     QTSessionInfo* sInfo = commInfo->getSessionInfo();
 
     if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Buying {} of quantity {}, {:04d} not in trading time",
-                           _id.c_str(), stdCode, qty, WtHelper::getTime());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Buying {} of quantity {}, {:04d} not in trading time",
+                          _id.c_str(), stdCode, qty, WtHelper::getTime());
         return ret;
     }
 
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Buying {} of quantity {}", _id.c_str(), stdCode, qty);
+    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Buying {} of quantity {}", _id.c_str(), stdCode, qty);
 
     updateUndone(stdCode, qty, true);
 
@@ -602,9 +592,9 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 
             if (curRule._limit_l != 0) {
                 if (statItem.l_openvol >= curRule._limit_l) {
-                    WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                       "[{}] {} long position opened today is up to limit {}", _id.c_str(), stdCode,
-                                       curRule._limit_l);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_WARN,
+                                      "[{}] {} long position opened today is up to limit {}", _id.c_str(), stdCode,
+                                      curRule._limit_l);
                     continue;
                 } else {
                     maxQty = min(maxQty, curRule._limit_l - statItem.l_openvol);
@@ -613,9 +603,8 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 
             if (curRule._limit != 0) {
                 if (statItem.l_openvol + statItem.s_openvol >= curRule._limit) {
-                    WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                       "[{}] {} position opened today is up to limit {}", _id.c_str(), stdCode,
-                                       curRule._limit);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_WARN, "[{}] {} position opened today is up to limit {}",
+                                      _id.c_str(), stdCode, curRule._limit);
                     continue;
                 } else {
                     maxQty = min(maxQty, curRule._limit - statItem.l_openvol - statItem.s_openvol);
@@ -636,9 +625,9 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 
             left -= maxQty;
 
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                               "[{}] Signal of buying {} of quantity {} triggered: Opening long of quantity {}",
-                               _id.c_str(), stdCode, qty, maxQty);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                              "[{}] Signal of buying {} of quantity {} triggered: Opening long of quantity {}",
+                              _id.c_str(), stdCode, qty, maxQty);
         } else if (curRule._atype == AT_CloseToday) {
             double maxQty = 0;
             // 如果要区分平昨平今的品种, 则只读取可平今仓即可
@@ -650,7 +639,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 
             // 如果要检查净今仓，但是昨仓不为0，则跳过该条规则
             if (!bForceClose && curRule._pure && !decimal::eq(pItem.s_prevol, 0.0)) {
-                WTSLogger::log_dyn(
+                QTLogger::log_dyn(
                     "trader", _id.c_str(), LL_WARN,
                     "[{}] Closing new short position of {} skipped because of non-zero pre short position", _id.c_str(),
                     stdCode);
@@ -675,15 +664,14 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
                 left -= maxQty;
 
                 if (commInfo->getCoverMode() == CM_CoverToday) {
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of buying {} of quantity {} triggered: Closing new short of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
                 } else {
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
             }
 
@@ -693,7 +681,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 
             // 如果要检查净昨仓，但是今仓不为0，则跳过该条规则
             if (!bForceClose && curRule._pure && !decimal::eq(pItem.s_newvol, 0.0)) {
-                WTSLogger::log_dyn(
+                QTLogger::log_dyn(
                     "trader", _id.c_str(), LL_WARN,
                     "[{}] Closing pre short position of {} skipped because of non-zero new short position", _id.c_str(),
                     stdCode);
@@ -719,15 +707,14 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
                 left -= maxQty;
 
                 if (commInfo->getCoverMode() == CM_CoverToday) {
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of buying {} of quantity {} triggered: Closing old short of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
                 } else {
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
             }
         } else if (curRule._atype == AT_Close) {
@@ -752,10 +739,9 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
                     }
                     left -= maxQty;
 
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of buying {} of quantity {} triggered: Closing short of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
             } else {
                 // if (pItem.s_preavail > 0)
@@ -775,7 +761,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
                     }
                     left -= maxQty;
 
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of buying {} of quantity {} triggered: Closing old short of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
@@ -799,7 +785,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
                     }
                     left -= maxQty;
 
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of buying {} of quantity {} triggered: Closing new short of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
@@ -811,9 +797,9 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     }
 
     if (left > 0) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] Signal of buying {} of quantity {} left quantity of {} not triggered", _id.c_str(),
-                           stdCode, qty, left);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{}] Signal of buying {} of quantity {} left quantity of {} not triggered", _id.c_str(),
+                          stdCode, qty, left);
     }
 
     return ret;
@@ -825,8 +811,8 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     if (qty == 0) return ret;
 
     if (isSelfMatched(stdCode)) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{0}] Instructions on {1} are forbidden: {1} is in self matches", _id.c_str(), stdCode);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{0}] Instructions on {1} are forbidden: {1} is in self matches", _id.c_str(), stdCode);
         return ret;
     }
 
@@ -835,13 +821,12 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     QTSessionInfo* sInfo = commInfo->getSessionInfo();
 
     if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] Selling {} of quantity {}, {:04d} not in trading time", _id.c_str(), stdCode, qty,
-                           WtHelper::getTime());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Selling {} of quantity {}, {:04d} not in trading time",
+                          _id.c_str(), stdCode, qty, WtHelper::getTime());
         return ret;
     }
 
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Selling {} of quantity {}", _id.c_str(), stdCode, qty);
+    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Selling {} of quantity {}", _id.c_str(), stdCode, qty);
 
     updateUndone(stdCode, -qty, true);
 
@@ -865,9 +850,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 
             if (curRule._limit_s != 0) {
                 if (statItem.s_openvol >= curRule._limit_s) {
-                    WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                       "[{}] {} short position opened today is up to limit {}", _id.c_str(), stdCode,
-                                       curRule._limit_l);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_WARN,
+                                      "[{}] {} short position opened today is up to limit {}", _id.c_str(), stdCode,
+                                      curRule._limit_l);
                     continue;
                 } else {
                     maxQty = min(maxQty, curRule._limit_s - statItem.s_openvol);
@@ -876,9 +861,8 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 
             if (curRule._limit != 0) {
                 if (statItem.l_openvol + statItem.s_openvol >= curRule._limit) {
-                    WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                       "[{}] {} position opened today is up to limit {}", _id.c_str(), stdCode,
-                                       curRule._limit);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_WARN, "[{}] {} position opened today is up to limit {}",
+                                      _id.c_str(), stdCode, curRule._limit);
                     continue;
                 } else {
                     maxQty = min(maxQty, curRule._limit - statItem.l_openvol - statItem.s_openvol);
@@ -899,9 +883,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 
             left -= maxQty;
 
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                               "[{}] Signal of selling {} of quantity {} triggered: Opening short of quantity {}",
-                               _id.c_str(), stdCode, qty, maxQty);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                              "[{}] Signal of selling {} of quantity {} triggered: Opening short of quantity {}",
+                              _id.c_str(), stdCode, qty, maxQty);
         } else if (curRule._atype == AT_CloseToday) {
             double maxQty = 0;
             // 如果要区分平昨平今的品种, 则只读取可平今仓即可
@@ -913,9 +897,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 
             // 如果要检查净今仓，但是昨仓不为0，则跳过该条规则
             if (!bForceClose && curRule._pure && !decimal::eq(pItem.l_prevol, 0.0)) {
-                WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                   "[{}] Closing new long position of {} skipped because of non-zero pre long position",
-                                   _id.c_str(), stdCode);
+                QTLogger::log_dyn("trader", _id.c_str(), LL_WARN,
+                                  "[{}] Closing new long position of {} skipped because of non-zero pre long position",
+                                  _id.c_str(), stdCode);
                 continue;
             }
 
@@ -935,15 +919,14 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
                 left -= maxQty;
 
                 if (commInfo->getCoverMode() == CM_CoverToday) {
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of selling {} of quantity {} triggered: Closing new long of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
                 } else {
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
             }
 
@@ -953,9 +936,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 
             // 如果要检查净昨仓，但是今仓不为0，则跳过该条规则
             if (!bForceClose && curRule._pure && !decimal::eq(pItem.l_newvol, 0.0)) {
-                WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                                   "[{}] Closing pre long position of {} skipped because of non-zero new long position",
-                                   _id.c_str(), stdCode);
+                QTLogger::log_dyn("trader", _id.c_str(), LL_WARN,
+                                  "[{}] Closing pre long position of {} skipped because of non-zero new long position",
+                                  _id.c_str(), stdCode);
                 continue;
             }
 
@@ -975,15 +958,14 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
                 left -= maxQty;
 
                 if (commInfo->getCoverMode() == CM_CoverToday) {
-                    WTSLogger::log_dyn(
+                    QTLogger::log_dyn(
                         "trader", _id.c_str(), LL_INFO,
                         "[{}] Signal of selling {} of quantity {} triggered: Closing old long of quantity {}",
                         _id.c_str(), stdCode, qty, maxQty);
                 } else {
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
             }
         } else if (curRule._atype == AT_Close) {
@@ -1005,10 +987,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
                     }
                     left -= maxQty;
 
-                    WTSLogger::log_dyn(
-                        "trader", _id.c_str(), LL_INFO,
-                        "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}", _id.c_str(),
-                        stdCode, qty, maxQty);
+                    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                                      "[{}] Signal of selling {} of quantity {} triggered: Closing long of quantity {}",
+                                      _id.c_str(), stdCode, qty, maxQty);
                 }
 
             } else {
@@ -1028,7 +1009,7 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
                         }
                         left -= maxQty;
 
-                        WTSLogger::log_dyn(
+                        QTLogger::log_dyn(
                             "trader", _id.c_str(), LL_INFO,
                             "[{}] Signal of selling {} of quantity {} triggered: Closing old long of quantity {}",
                             _id.c_str(), stdCode, qty, maxQty);
@@ -1052,7 +1033,7 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
                         }
                         left -= maxQty;
 
-                        WTSLogger::log_dyn(
+                        QTLogger::log_dyn(
                             "trader", _id.c_str(), LL_INFO,
                             "[{}] Signal of selling {} of quantity {} triggered: Closing new long of quantity {}",
                             _id.c_str(), stdCode, qty, maxQty);
@@ -1065,9 +1046,9 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     }
 
     if (left > 0) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] Signal of buying {} of quantity {} left quantity of {} not triggered", _id.c_str(),
-                           stdCode, qty, left);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{}] Signal of buying {} of quantity {} left quantity of {} not triggered", _id.c_str(),
+                          stdCode, qty, left);
     }
 
     return ret;
@@ -1212,11 +1193,11 @@ void TraderAdapter::handleEvent(QTTraderEvent e, int32_t ec) {
         if (ec == 0) {
             _trader_api->login(_cfg.user.c_str(), _cfg.pass.c_str(), WT_PRODUCT);
         } else {
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trading channel connecting failed: {}",
-                               _id.c_str(), ec);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trading channel connecting failed: {}",
+                              _id.c_str(), ec);
         }
     } else if (e == WTE_Close) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trading channel disconnected: {}", _id.c_str(), ec);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trading channel disconnected: {}", _id.c_str(), ec);
         for (auto sink : _sinks) sink->on_channel_lost();
     }
 }
@@ -1224,13 +1205,13 @@ void TraderAdapter::handleEvent(QTTraderEvent e, int32_t ec) {
 void TraderAdapter::onLoginResult(bool bSucc, const char* msg, uint32_t tradingdate) {
     if (!bSucc) {
         _state = AS_LOGINFAILED;
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trader login failed: {}", _id.c_str(), msg);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Trader login failed: {}", _id.c_str(), msg);
 
         if (_notifier) _notifier->notify(id(), fmt::format("login failed: {}", msg).c_str());
     } else {
         _state = AS_LOGINED;
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trader login succeed, trading date: {}", _id.c_str(),
-                           tradingdate);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trader login succeed, trading date: {}", _id.c_str(),
+                          tradingdate);
         _trading_day = tradingdate;
         _trader_api->queryPositions();  // 查持仓
     }
@@ -1240,7 +1221,7 @@ void TraderAdapter::onLogout() {}
 
 void TraderAdapter::onRspEntrust(QTEntrust* entrust, WTSError* err) {
     if (err && err->getErrorCode() != WEC_NONE) {
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, err->getMessage());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, err->getMessage());
         QTContractInfo* cInfo = entrust->getContractInfo();
         QTCommodityInfo* commInfo = cInfo->getCommInfo();
         std::string stdCode;
@@ -1265,9 +1246,9 @@ void TraderAdapter::onRspEntrust(QTEntrust* entrust, WTSError* err) {
             action = "close ";
         action += isLong ? "long" : "short";
 
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
-                           "[{}] Order placing failed: {}, instrument: {}, action: {}, qty: {}", _id.c_str(),
-                           err->getMessage(), entrust->getCode(), action.c_str(), qty);
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
+                          "[{}] Order placing failed: {}, instrument: {}, action: {}, qty: {}", _id.c_str(),
+                          err->getMessage(), entrust->getCode(), action.c_str(), qty);
 
         // 如果下单失败, 要更新未完成数量
         // 实盘中发现错误单有时候会推送两次
@@ -1289,9 +1270,9 @@ void TraderAdapter::onRspEntrust(QTEntrust* entrust, WTSError* err) {
 
             if (_notifier) _notifier->notify(id(), fmt::format(" Order placing failed: {}", err->getMessage()).c_str());
         } else {
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_WARN,
-                               "[{}] Outter Order placing failed: {}, instrument: {}, action: {}, qty: {}", _id.c_str(),
-                               err->getMessage(), entrust->getCode(), action.c_str(), qty);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_WARN,
+                              "[{}] Outter Order placing failed: {}, instrument: {}, action: {}, qty: {}", _id.c_str(),
+                              err->getMessage(), entrust->getCode(), action.c_str(), qty);
         }
     }
 }
@@ -1316,7 +1297,7 @@ void TraderAdapter::onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) 
     if (_state == AS_TRADES_QRYED) {
         _state = AS_ALLREADY;
 
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trading channel ready", _id.c_str());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Trading channel ready", _id.c_str());
         for (auto& sink : _sinks) sink->on_channel_ready();
     }
 }
@@ -1362,7 +1343,7 @@ void TraderAdapter::onRspPosition(const std::vector<WTSPositionItem>& ayPosition
         }
     }
 
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Position data updated", _id.c_str());
+    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}] Position data updated", _id.c_str());
 
     if (_state == AS_LOGINED) {
         _state = AS_POSITION_QRYED;
@@ -1451,8 +1432,8 @@ void TraderAdapter::onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) {
             const char* stdCode = it->first.c_str();
             const double& curQty = _undone_qty[stdCode];
 
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}]{} undone quantity {}", _id.c_str(), stdCode,
-                               curQty);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_INFO, "[{}]{} undone quantity {}", _id.c_str(), stdCode,
+                              curQty);
         }
     }
 
@@ -1464,10 +1445,10 @@ void TraderAdapter::onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) {
 }
 
 void TraderAdapter::printPosition(const char* code, const PosItem& pItem) {
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                       "[{}] {} position updated, long:{}[{}]|{}[{}], short:{}[{}]|{}[{}]", _id.c_str(), code,
-                       pItem.l_prevol, pItem.l_preavail, pItem.l_newvol, pItem.l_newavail, pItem.s_prevol,
-                       pItem.s_preavail, pItem.s_newvol, pItem.s_newavail);
+    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                      "[{}] {} position updated, long:{}[{}]|{}[{}], short:{}[{}]|{}[{}]", _id.c_str(), code,
+                      pItem.l_prevol, pItem.l_preavail, pItem.l_newvol, pItem.l_newavail, pItem.s_prevol,
+                      pItem.s_preavail, pItem.s_newvol, pItem.s_newavail);
 }
 
 void TraderAdapter::onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) {
@@ -1510,12 +1491,12 @@ void TraderAdapter::onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) {
         for (auto it = _stat_map.begin(); it != _stat_map.end(); it++) {
             const char* stdCode = it->first.c_str();
             WTSTradeStateInfo* pItem = it->second.get();
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                               "[{}] {} action stats updated, long opened: {}, long closed: {}, new long closed: {}, "
-                               "short opened: {}, short closed: {}, new short closed: {}",
-                               _id.c_str(), stdCode, pItem->open_volume_long(), pItem->close_volume_long(),
-                               pItem->closet_volume_long(), pItem->open_volume_short(), pItem->close_volume_short(),
-                               pItem->closet_volume_short());
+            QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                              "[{}] {} action stats updated, long opened: {}, long closed: {}, new long closed: {}, "
+                              "short opened: {}, short closed: {}, new short closed: {}",
+                              _id.c_str(), stdCode, pItem->open_volume_long(), pItem->close_volume_long(),
+                              pItem->closet_volume_long(), pItem->open_volume_short(), pItem->close_volume_short(),
+                              pItem->closet_volume_short());
         }
     }
 
@@ -1541,9 +1522,9 @@ bool TraderAdapter::checkSelfMatch(const char* stdCode, const WTSTradeInfo* tInf
         const std::string& oid = it->second;
         if (oid.compare(refid) != 0) {
             // 同一个成交单的关联订单ID不同，这一定是自成交了
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_FATAL,
-                               "[{0}] Self matching detected on {1}!!! Instructions on {1} will be forbidden!!!",
-                               _id.c_str(), stdCode);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_FATAL,
+                              "[{0}] Self matching detected on {1}!!! Instructions on {1} will be forbidden!!!",
+                              _id.c_str(), stdCode);
             _self_matches.insert(stdCode);
             return true;
         } else {
@@ -1628,8 +1609,8 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
         }
     }
 
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_DEBUG, "[{}] Order notified, instrument: {}, usertag: {}, state: {}",
-                       _id.c_str(), stdCode.c_str(), orderInfo->getUserTag(), stateToName(orderInfo->getOrderState()));
+    QTLogger::log_dyn("trader", _id.c_str(), LL_DEBUG, "[{}] Order notified, instrument: {}, usertag: {}, state: {}",
+                      _id.c_str(), stdCode.c_str(), orderInfo->getUserTag(), stateToName(orderInfo->getOrderState()));
 
     // 先检查该订单是不是第一次推送过来
     // 如果是第一次推送过来, 则要根据开平更新可平
@@ -1751,10 +1732,10 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
 
             updateUndone(stdCode.c_str(), qty * (isBuy ? -1 : 1), true);
 
-            WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                               "[{}] Order {} of {} canceled:{}, action: {}, leftqty: {}", _id.c_str(),
-                               orderInfo->getUserTag(), stdCode.c_str(), orderInfo->getStateMsg(),
-                               formatAction(orderInfo->getDirection(), orderInfo->getOffsetType()), qty);
+            QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                              "[{}] Order {} of {} canceled:{}, action: {}, leftqty: {}", _id.c_str(),
+                              orderInfo->getUserTag(), stdCode.c_str(), orderInfo->getStateMsg(),
+                              formatAction(orderInfo->getDirection(), orderInfo->getOffsetType()), qty);
         }
     }
 
@@ -1796,9 +1777,9 @@ void TraderAdapter::onPushTrade(WTSTradeInfo* tradeRecord) {
     std::string stdCode;
     stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
 
-    WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
-                       "[{}] Trade notified, instrument: {}, usertag: {}, trdqty: {}, trdprice: {}", _id.c_str(),
-                       stdCode.c_str(), tradeRecord->getUserTag(), tradeRecord->getVolume(), tradeRecord->getPrice());
+    QTLogger::log_dyn("trader", _id.c_str(), LL_INFO,
+                      "[{}] Trade notified, instrument: {}, usertag: {}, trdqty: {}, trdprice: {}", _id.c_str(),
+                      stdCode.c_str(), tradeRecord->getUserTag(), tradeRecord->getVolume(), tradeRecord->getPrice());
 
     PosItem& pItem = _positions[stdCode];
     WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
@@ -1875,8 +1856,8 @@ void TraderAdapter::onPushTrade(WTSTradeInfo* tradeRecord) {
 
 void TraderAdapter::onTraderError(WTSError* err, void* pData /* = NULL */) {
     if (err)
-        WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Error of trading channel occured: {}", _id.c_str(),
-                           err->getMessage());
+        QTLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Error of trading channel occured: {}", _id.c_str(),
+                          err->getMessage());
 
     if (_notifier) _notifier->notify(id(), fmt::format("Trading channel error: {}", err->getMessage()).c_str());
 }
@@ -1884,7 +1865,7 @@ void TraderAdapter::onTraderError(WTSError* err, void* pData /* = NULL */) {
 IBaseDataMgr* TraderAdapter::getBaseDataMgr() { return _bd_mgr; }
 
 void TraderAdapter::handleTraderLog(QTLogLevel ll, const char* message) {
-    WTSLogger::log_dyn_raw("trader", _id.c_str(), ll, message);
+    QTLogger::log_dyn_raw("trader", _id.c_str(), ll, message);
 }
 
 void TraderAdapter::queryFund() {
@@ -1902,7 +1883,7 @@ bool TraderAdapterMgr::addAdapter(const char* tname, TraderAdapterPtr& adapter) 
 
     auto it = _adapters.find(tname);
     if (it != _adapters.end()) {
-        WTSLogger::error("Same name of trading channels: {}", tname);
+        QTLogger::error("Same name of trading channels: {}", tname);
         return false;
     }
 
@@ -1925,7 +1906,7 @@ void TraderAdapterMgr::run() {
         it->second->run();
     }
 
-    WTSLogger::info("{} trading channels started", _adapters.size());
+    QTLogger::info("{} trading channels started", _adapters.size());
 }
 
 void TraderAdapterMgr::release() {

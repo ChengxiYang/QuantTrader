@@ -46,8 +46,8 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
             _parser_api->subscribe(contractSet);
             contractSet.clear();
         } else {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_ERROR,
-                               "[{}] Parser initializing failed: api initializing failed...", _id.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_ERROR,
+                              "[{}] Parser initializing failed: api initializing failed...", _id.c_str());
         }
     }
 
@@ -81,24 +81,24 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
 
         DllHandle hInst = DLLHelper::load_library(dllpath.c_str());
         if (hInst == NULL) {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_ERROR, "[{}] Parser module {} loading failed", _id.c_str(),
-                               dllpath.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_ERROR, "[{}] Parser module {} loading failed", _id.c_str(),
+                              dllpath.c_str());
             return false;
         } else {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_INFO, "[{}] Parser module {} loaded", _id.c_str(),
-                               dllpath.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_INFO, "[{}] Parser module {} loaded", _id.c_str(),
+                              dllpath.c_str());
         }
 
         FuncCreateParser pFuncCreateParser = (FuncCreateParser)DLLHelper::get_symbol(hInst, "createParser");
         if (NULL == pFuncCreateParser) {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_FATAL, "[{}] Entrance function createParser not found",
-                               _id.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_FATAL, "[{}] Entrance function createParser not found",
+                              _id.c_str());
             return false;
         }
 
         _parser_api = pFuncCreateParser();
         if (NULL == _parser_api) {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_FATAL, "[{}] Creating parser api failed", _id.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_FATAL, "[{}] Creating parser api failed", _id.c_str());
             return false;
         }
 
@@ -176,16 +176,16 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
             _parser_api->subscribe(contractSet);
             contractSet.clear();
         } else {
-            WTSLogger::log_dyn("parser", _id.c_str(), LL_ERROR,
-                               "[{}] Parser initializing failed: api initializing failed...", _id.c_str());
+            QTLogger::log_dyn("parser", _id.c_str(), LL_ERROR,
+                              "[{}] Parser initializing failed: api initializing failed...", _id.c_str());
         }
     } else {
-        WTSLogger::log_dyn("parser", _id.c_str(), LL_ERROR, "[{}] Parser initializing failed: creating api failed...",
-                           _id.c_str());
+        QTLogger::log_dyn("parser", _id.c_str(), LL_ERROR, "[{}] Parser initializing failed: creating api failed...",
+                          _id.c_str());
     }
 
-    WTSLogger::log_dyn("parser", _id.c_str(), LL_INFO, "[{}] Parser initialzied, check_time: {}", _id.c_str(),
-                       _check_time);
+    QTLogger::log_dyn("parser", _id.c_str(), LL_INFO, "[{}] Parser initialzied, check_time: {}", _id.c_str(),
+                      _check_time);
 
     return true;
 }
@@ -246,8 +246,8 @@ void ParserAdapter::handleQuote(QTTickData* quote, uint32_t procFlag) {
          *	这里要求本地时间是要时常进行校准的
          */
         if (tick_time - local_time > RESONABLE_MILLISECS) {
-            WTSLogger::warn("Tick of {} with wrong timestamp {}.{} received, skipped", cInfo->getFullCode(),
-                            quote->actiondate(), quote->actiontime());
+            QTLogger::warn("Tick of {} with wrong timestamp {}.{} received, skipped", cInfo->getFullCode(),
+                           quote->actiondate(), quote->actiontime());
             return;
         }
     }
@@ -311,7 +311,7 @@ void ParserAdapter::handleTransaction(WTSTransData* transData) {
 void ParserAdapter::handleParserLog(QTLogLevel ll, const char* message) {
     if (_stopped) return;
 
-    WTSLogger::log_dyn_raw("parser", _id.c_str(), ll, message);
+    QTLogger::log_dyn_raw("parser", _id.c_str(), ll, message);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -329,7 +329,7 @@ bool ParserAdapterMgr::addAdapter(const char* id, ParserAdapterPtr& adapter) {
 
     auto it = _adapters.find(id);
     if (it != _adapters.end()) {
-        WTSLogger::error(" Same name of parsers: {}", id);
+        QTLogger::error(" Same name of parsers: {}", id);
         return false;
     }
 
@@ -352,5 +352,5 @@ void ParserAdapterMgr::run() {
         it->second->run();
     }
 
-    WTSLogger::info("{} parsers started", _adapters.size());
+    QTLogger::info("{} parsers started", _adapters.size());
 }

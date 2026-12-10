@@ -158,13 +158,13 @@ void WTSBaseDataMgr::release() {
 
 bool WTSBaseDataMgr::loadSessions(const char* filename) {
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Trading sessions configuration file {} not exists", filename);
+        QTLogger::error("Trading sessions configuration file {} not exists", filename);
         return false;
     }
 
     std::vector<SessionItemConfig> sessions;
     if (!QtConfigLoader::loadSessions(filename, sessions)) {
-        WTSLogger::error("Loading session config file {} failed", filename);
+        QTLogger::error("Loading session config file {} failed", filename);
         return false;
     }
 
@@ -204,19 +204,19 @@ void parseCommodity(QTCommodityInfo* pCommInfo, const CommodityRuleConfig& rule)
 
 bool WTSBaseDataMgr::loadCommodities(const char* filename) {
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Commodities configuration file {} not exists", filename);
+        QTLogger::error("Commodities configuration file {} not exists", filename);
         return false;
     }
 
     std::vector<CommodityItemConfig> commodities;
     if (!QtConfigLoader::loadCommodities(filename, commodities)) {
-        WTSLogger::error("Loading commodities config file {} failed", filename);
+        QTLogger::error("Loading commodities config file {} failed", filename);
         return false;
     }
 
     for (const auto& item : commodities) {
         if (item.rule.session.empty()) {
-            WTSLogger::warn("No session configured for {}.{}", item.exchg.c_str(), item.pid.c_str());
+            QTLogger::warn("No session configured for {}.{}", item.exchg.c_str(), item.pid.c_str());
             continue;
         }
 
@@ -233,19 +233,19 @@ bool WTSBaseDataMgr::loadCommodities(const char* filename) {
         m_mapSessionCode[item.rule.session].insert(key);
     }
 
-    WTSLogger::info("Commodities configuration file {} loaded", filename);
+    QTLogger::info("Commodities configuration file {} loaded", filename);
     return true;
 }
 
 bool WTSBaseDataMgr::loadContracts(const char* filename) {
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Contracts configuration file {} not exists", filename);
+        QTLogger::error("Contracts configuration file {} not exists", filename);
         return false;
     }
 
     std::vector<ContractItemConfig> contracts;
     if (!QtConfigLoader::loadContracts(filename, contracts)) {
-        WTSLogger::error("Loading contracts config file {} failed", filename);
+        QTLogger::error("Loading contracts config file {} failed", filename);
         return false;
     }
 
@@ -271,12 +271,12 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
             m_mapCommodities[key] = std::move(newComm);
             m_mapSessionCode[sid].insert(key);
 
-            WTSLogger::debug("Commodity {} has been automatically added", key.c_str());
+            QTLogger::debug("Commodity {} has been automatically added", key.c_str());
         }
 
         if (commInfo == NULL) {
-            WTSLogger::warn("Commodity {}.{} not found, contract {} skipped", item.exchg.c_str(), item.product.c_str(),
-                            item.code.c_str());
+            QTLogger::warn("Commodity {}.{} not found, contract {} skipped", item.exchg.c_str(), item.product.c_str(),
+                           item.code.c_str());
             continue;
         }
 
@@ -297,19 +297,19 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
         m_mapContracts[codeKey].push_back(cInfo);
     }
 
-    WTSLogger::info("Contracts configuration file {} loaded, {} exchanges", filename, m_mapExchgContract.size());
+    QTLogger::info("Contracts configuration file {} loaded, {} exchanges", filename, m_mapExchgContract.size());
     return true;
 }
 
 bool WTSBaseDataMgr::loadHolidays(const char* filename) {
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Holidays configuration file {} not exists", filename);
+        QTLogger::error("Holidays configuration file {} not exists", filename);
         return false;
     }
 
     std::vector<HolidayItemConfig> holidays;
     if (!QtConfigLoader::loadHolidays(filename, holidays)) {
-        WTSLogger::error("Loading holidays config file {} failed", filename);
+        QTLogger::error("Loading holidays config file {} failed", filename);
         return false;
     }
 

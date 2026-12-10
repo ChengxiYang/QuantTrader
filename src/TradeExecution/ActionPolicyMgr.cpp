@@ -30,7 +30,7 @@ bool ActionPolicyMgr::init(const char* filename) {
             else if (qt_stricmp(action, "closeyestoday") == 0)
                 aRule._atype = AT_CloseYestoday;
             else {
-                WTSLogger::error("Loading action policy failed: unrecognized type {}", action);
+                QTLogger::error("Loading action policy failed: unrecognized type {}", action);
                 continue;
             }
 
@@ -60,7 +60,7 @@ const ActionRuleGroup& ActionPolicyMgr::getActionRules(const char* pid) {
         auto it = _rules.find(gpName);
         if (it == _rules.end()) {
             it = _rules.find("default");
-            WTSLogger::error("Action policy group {} not exists, changed to default group", gpName.c_str());
+            QTLogger::error("Action policy group {} not exists, changed to default group", gpName.c_str());
         }
 
         assert(it != _rules.end());

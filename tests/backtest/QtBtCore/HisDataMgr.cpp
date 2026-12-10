@@ -3,10 +3,10 @@
 #include "Common/Base/DLLHelper.hpp"
 #include "Includes/QtConfig.hpp"
 
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtBtDtReader.h"
-#include "Common/Tools/QtHelper.h"
 
 HisDataMgr::~HisDataMgr() {
     if (_own_reader && _reader != NULL) {
@@ -15,13 +15,13 @@ HisDataMgr::~HisDataMgr() {
     }
 }
 
-void HisDataMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
+void HisDataMgr::reader_log(QTLogLevel ll, const char* message) { QTLogger::log_raw(ll, message); }
 
 bool HisDataMgr::init(const DataStoreConfig& cfg) {
     if (cfg.module.empty() || cfg.module == "QtDataStorage") {
         _reader = new WtBtDtReader();
         _own_reader = true;
-        WTSLogger::debug("Using built-in WtBtDtReader for backtest data storage");
+        QTLogger::debug("Using built-in WtBtDtReader for backtest data storage");
     } else {
         std::string module = WtHelper::getInstDir() + DLLHelper::wrap_module(cfg.module.c_str());
         DllHandle libParser = DLLHelper::load_library(module.c_str());
@@ -29,15 +29,14 @@ bool HisDataMgr::init(const DataStoreConfig& cfg) {
             FuncCreateBtDtReader pFuncCreator =
                 (FuncCreateBtDtReader)DLLHelper::get_symbol(libParser, "createBtDtReader");
             if (pFuncCreator == NULL) {
-                WTSLogger::error(
-                    "Initializing of backtest data reader failed: function createBtDtReader not found...");
+                QTLogger::error("Initializing of backtest data reader failed: function createBtDtReader not found...");
             } else {
                 _reader = pFuncCreator();
             }
 
-            WTSLogger::debug("Back data storage module {} loaded", module);
+            QTLogger::debug("Back data storage module {} loaded", module);
         } else {
-            WTSLogger::error("Loading back data storage module {} failed", module);
+            QTLogger::error("Loading back data storage module {} failed", module);
         }
     }
 
@@ -50,7 +49,7 @@ bool HisDataMgr::init(const DataStoreConfig& cfg) {
 
 bool HisDataMgr::load_raw_bars(const char* exchg, const char* code, QTKlinePeriod period, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
-        WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
+        QTLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;
     }
 
@@ -62,7 +61,7 @@ bool HisDataMgr::load_raw_bars(const char* exchg, const char* code, QTKlinePerio
 
 bool HisDataMgr::load_raw_ticks(const char* exchg, const char* code, uint32_t uDate, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
-        WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
+        QTLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;
     }
 
@@ -74,7 +73,7 @@ bool HisDataMgr::load_raw_ticks(const char* exchg, const char* code, uint32_t uD
 
 bool HisDataMgr::load_raw_trans(const char* exchg, const char* code, uint32_t uDate, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
-        WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
+        QTLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;
     }
 
@@ -86,7 +85,7 @@ bool HisDataMgr::load_raw_trans(const char* exchg, const char* code, uint32_t uD
 
 bool HisDataMgr::load_raw_ordque(const char* exchg, const char* code, uint32_t uDate, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
-        WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
+        QTLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;
     }
 
@@ -98,7 +97,7 @@ bool HisDataMgr::load_raw_ordque(const char* exchg, const char* code, uint32_t u
 
 bool HisDataMgr::load_raw_orddtl(const char* exchg, const char* code, uint32_t uDate, FuncLoadDataCallback cb) {
     if (_reader == NULL) {
-        WTSLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
+        QTLogger::log_raw(LL_ERROR, "Backtest Data Reader not initialized");
         return false;
     }
 

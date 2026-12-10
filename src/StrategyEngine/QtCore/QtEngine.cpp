@@ -195,7 +195,7 @@ void QtEngine::writeRiskLog(const char* message) {
     static thread_local char szBuf[2048] = {0};
     auto len = qt_strcpy(szBuf, "[RiskControl] ");
     qt_strcpy(szBuf + len, message);
-    WTSLogger::log_raw_by_cat("risk", LL_INFO, szBuf);
+    QTLogger::log_raw_by_cat("risk", LL_INFO, szBuf);
 }
 
 uint32_t QtEngine::getCurDate() { return _cur_date; }
@@ -211,7 +211,7 @@ void QtEngine::setVolScale(double scale) {
     _risk_volscale = scale;
     _risk_date = _cur_tdate;
 
-    WTSLogger::log_by_cat("risk", LL_INFO, "Position risk scale updated: {} - > {}", oldScale, scale);
+    QTLogger::log_by_cat("risk", LL_INFO, "Position risk scale updated: {} - > {}", oldScale, scale);
     save_datas();
 }
 
@@ -229,7 +229,7 @@ void QtEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr,
     _hot_mgr = hotMgr;
     _notifier = notifier;
 
-    WTSLogger::info("Running mode: Production");
+    QTLogger::info("Running mode: Production");
 
     _filter_mgr.set_notifier(notifier);
 
@@ -247,7 +247,7 @@ void QtEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr,
         // 如果没有配置风控线程，则需要自己更新浮动盈亏
         // 把更新时间间隔设置为5s
         _fund_udt_span = 5;
-        WTSLogger::log_raw(LL_WARN, "RiskMon is not configured, portfilio fund will be updated every 5s");
+        QTLogger::log_raw(LL_WARN, "RiskMon is not configured, portfilio fund will be updated every 5s");
     }
 }
 
@@ -478,14 +478,14 @@ void QtEngine::load_datas() {
                     pInfo->_details.emplace_back(dInfo);
                 }
 
-                WTSLogger::debug("Porfolio position confirmed,{} -> {}", stdCode, pInfo->_volume);
+                QTLogger::debug("Porfolio position confirmed,{} -> {}", stdCode, pInfo->_volume);
             }
         }
 
         WTSFundStruct& fundInfo = _port_fund->fundInfo();
         fundInfo._dynprofit = total_dynprofit;
 
-        WTSLogger::debug("{} position info of portfolio loaded", _pos_map.size());
+        QTLogger::debug("{} position info of portfolio loaded", _pos_map.size());
     }
 
     if (root.HasMember("riskmon")) {
@@ -708,13 +708,13 @@ void QtEngine::load_fees(const char* filename) {
     if (strlen(filename) == 0) return;
 
     if (!StdFile::exists(filename)) {
-        WTSLogger::error("Fee templates file {} not exists", filename);
+        QTLogger::error("Fee templates file {} not exists", filename);
         return;
     }
 
     std::vector<FeeTemplateItemConfig> fees;
     if (!QtConfigLoader::loadFeeTemplates(filename, fees)) {
-        WTSLogger::error("Fee templates file {} loading failed", filename);
+        QTLogger::error("Fee templates file {} loading failed", filename);
         return;
     }
 
@@ -728,7 +728,7 @@ void QtEngine::load_fees(const char* filename) {
         commInfo->setMarginRate(item.margin);
     }
 
-    WTSLogger::info("{} fee templates loaded", _fee_map.size());
+    QTLogger::info("{} fee templates loaded", _fee_map.size());
 }
 
 double QtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_t offset) {
@@ -736,7 +736,7 @@ double QtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_
     const char* stdPID = codeInfo.stdCommID();
     auto it = _fee_map.find(stdPID);
     if (it == _fee_map.end()) {
-        WTSLogger::warn("Fee template of {} not found, return 0.0 as default", stdPID);
+        QTLogger::warn("Fee template of {} not found, return 0.0 as default", stdPID);
         return 0.0;
     }
 
@@ -969,14 +969,14 @@ bool QtEngine::init_riskmon(const RiskMonConfig& cfg) {
 
     DllHandle hInst = DLLHelper::load_library(dllpath.c_str());
     if (hInst == NULL) {
-        WTSLogger::log_by_cat("risk", LL_ERROR, "Riskmon module {} loading failed", dllpath.c_str());
+        QTLogger::log_by_cat("risk", LL_ERROR, "Riskmon module {} loading failed", dllpath.c_str());
         return false;
     }
 
     FuncCreateRiskMonFact creator = (FuncCreateRiskMonFact)DLLHelper::get_symbol(hInst, "createRiskMonFact");
     if (creator == NULL) {
         DLLHelper::free_library(hInst);
-        WTSLogger::log_by_cat("risk", LL_ERROR, "Riskmon module {} is not compatible", module.c_str());
+        QTLogger::log_by_cat("risk", LL_ERROR, "Riskmon module {} is not compatible", module.c_str());
         return false;
     }
 

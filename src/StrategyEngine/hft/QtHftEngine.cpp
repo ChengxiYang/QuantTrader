@@ -308,7 +308,7 @@ void WtHftEngine::on_bar(const char* stdCode, const char* period, uint32_t times
 }
 
 void WtHftEngine::on_session_begin() {
-    WTSLogger::info("Trading day {} begun", _cur_tdate);
+    QTLogger::info("Trading day {} begun", _cur_tdate);
     QtEngine::on_session_begin();
 
     for (auto it = _ctx_map.begin(); it != _ctx_map.end(); it++) {
@@ -329,7 +329,7 @@ void WtHftEngine::on_session_end() {
         ctx->on_session_end(_cur_tdate);
     }
 
-    WTSLogger::info("Trading day {} ended", _cur_tdate);
+    QTLogger::info("Trading day {} ended", _cur_tdate);
     if (_evt_listener) _evt_listener->on_session_event(_cur_tdate, false);
 }
 
@@ -369,9 +369,9 @@ void WtHftEngine::spsc_consumer_loop() {
     CpuAffinity::setThreadName("wt_hft_engine");
     if (_engine_core >= 0) {
         if (CpuAffinity::pinCurrentThread(_engine_core)) {
-            WTSLogger::info("HFT SPSC consumer thread pinned to CPU core {}", _engine_core);
+            QTLogger::info("HFT SPSC consumer thread pinned to CPU core {}", _engine_core);
         } else {
-            WTSLogger::warn("Failed to pin HFT SPSC consumer thread to CPU core {}", _engine_core);
+            QTLogger::warn("Failed to pin HFT SPSC consumer thread to CPU core {}", _engine_core);
         }
     }
 

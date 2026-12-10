@@ -415,19 +415,19 @@ void HftStraBaseCtx::stra_sub_transactions(const char* stdCode) {
 }
 
 void HftStraBaseCtx::stra_log_info(const char* message) {
-    WTSLogger::log_dyn_raw("strategy", _name.c_str(), LL_INFO, message);
+    QTLogger::log_dyn_raw("strategy", _name.c_str(), LL_INFO, message);
 }
 
 void HftStraBaseCtx::stra_log_debug(const char* message) {
-    WTSLogger::log_dyn_raw("strategy", _name.c_str(), LL_DEBUG, message);
+    QTLogger::log_dyn_raw("strategy", _name.c_str(), LL_DEBUG, message);
 }
 
 void HftStraBaseCtx::stra_log_warn(const char* message) {
-    WTSLogger::log_dyn_raw("strategy", _name.c_str(), LL_WARN, message);
+    QTLogger::log_dyn_raw("strategy", _name.c_str(), LL_WARN, message);
 }
 
 void HftStraBaseCtx::stra_log_error(const char* message) {
-    WTSLogger::log_dyn_raw("strategy", _name.c_str(), LL_ERROR, message);
+    QTLogger::log_dyn_raw("strategy", _name.c_str(), LL_ERROR, message);
 }
 
 void HftStraBaseCtx::on_trade(uint32_t localid, const char* stdCode, bool isBuy, double vol, double price) {

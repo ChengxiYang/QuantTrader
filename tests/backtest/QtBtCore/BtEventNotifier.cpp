@@ -13,9 +13,8 @@
 #include "Common/Base/TimeUtils.hpp"
 #include "Includes/QtConfig.hpp"
 
-#include "Common/Tools/QtLogger.h"
-
 #include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -43,14 +42,14 @@ bool BtEventNotifier::init(const NotifierConfig& cfg) {
 
     DllHandle dllInst = DLLHelper::load_library(dllpath.c_str());
     if (dllInst == NULL) {
-        WTSLogger::error("MQ module %{} loading failed", dllpath.c_str());
+        QTLogger::error("MQ module %{} loading failed", dllpath.c_str());
         return false;
     }
 
     _creator = (FuncBtCreateMQServer)DLLHelper::get_symbol(dllInst, "create_server");
     if (_creator == NULL) {
         DLLHelper::free_library(dllInst);
-        WTSLogger::error("MQ module {} is not compatible", dllpath.c_str());
+        QTLogger::error("MQ module {} is not compatible", dllpath.c_str());
         return false;
     }
 
@@ -64,7 +63,7 @@ bool BtEventNotifier::init(const NotifierConfig& cfg) {
     // 创建一个MQServer
     _mq_sid = _creator(m_strURL.c_str(), true);
 
-    WTSLogger::info("EventNotifier initialized with channel {}", m_strURL.c_str());
+    QTLogger::info("EventNotifier initialized with channel {}", m_strURL.c_str());
 
     return true;
 }
@@ -78,7 +77,7 @@ void BtEventNotifier::notifyData(const char* topic, void* data, uint32_t dataLen
 }
 
 void BtEventNotifier::notifyFund(const char* topic, uint32_t uDate, double total_profit, double dynprofit,
-                               double dynbalance, double total_fee) {
+                                 double dynbalance, double total_fee) {
     std::string output;
     {
         rj::Document root(rj::kObjectType);

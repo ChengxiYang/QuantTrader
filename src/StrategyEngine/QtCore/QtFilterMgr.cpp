@@ -5,9 +5,8 @@
 #include "Common/Base/CodeHelper.hpp"
 
 #include "Common/SysUtils/QtConfigLoader.h"
-#include "Common/Tools/QtLogger.h"
-
 #include "Common/Tools/EventNotifier.h"
+#include "Common/Tools/QtLogger.h"
 
 USING_NS_QT;
 
@@ -17,7 +16,7 @@ void WtFilterMgr::load_filters(const char* fileName) {
     if (strlen(fileName) > 0) _filter_file = fileName;
 
     if (!StdFile::exists(_filter_file.c_str())) {
-        WTSLogger::debug("Filters configuration file {} not exists", _filter_file);
+        QTLogger::debug("Filters configuration file {} not exists", _filter_file);
         return;
     }
 
@@ -27,7 +26,7 @@ void WtFilterMgr::load_filters(const char* fileName) {
     if (lastModTime <= _filter_timestamp) return;
 
     if (_filter_timestamp != 0) {
-        WTSLogger::info("Filters configuration file {} modified, will be reloaded", _filter_file);
+        QTLogger::info("Filters configuration file {} modified, will be reloaded", _filter_file);
         if (_notifier) _notifier->notify_event("Filter file has been reloaded");
     }
 
@@ -49,7 +48,7 @@ void WtFilterMgr::load_filters(const char* fileName) {
             fAct = FA_Redirect;
 
         if (fAct == FA_None) {
-            WTSLogger::error("Action {} of strategy filter {} not recognized", entry.action, entry.key);
+            QTLogger::error("Action {} of strategy filter {} not recognized", entry.action, entry.key);
             continue;
         }
 
@@ -58,7 +57,7 @@ void WtFilterMgr::load_filters(const char* fileName) {
         fItem._action = fAct;
         fItem._target = entry.target;
 
-        WTSLogger::info("Strategy filter {} loaded", entry.key);
+        QTLogger::info("Strategy filter {} loaded", entry.key);
     }
 
     // 读代码过滤器
@@ -70,7 +69,7 @@ void WtFilterMgr::load_filters(const char* fileName) {
             fAct = FA_Redirect;
 
         if (fAct == FA_None) {
-            WTSLogger::error("Action {} of code filter {} not recognized", entry.action, entry.key);
+            QTLogger::error("Action {} of code filter {} not recognized", entry.action, entry.key);
             continue;
         }
 
@@ -79,12 +78,12 @@ void WtFilterMgr::load_filters(const char* fileName) {
         fItem._action = fAct;
         fItem._target = entry.target;
 
-        WTSLogger::info("Code filter {} loaded", entry.key);
+        QTLogger::info("Code filter {} loaded", entry.key);
     }
 
     // 读通道过滤器
     for (const auto& kv : cfg.executer_filters) {
-        WTSLogger::info("Executer {} is {}", kv.first, kv.second ? "disabled" : "enabled");
+        QTLogger::info("Executer {} is {}", kv.first, kv.second ? "disabled" : "enabled");
         _exec_filters[kv.first] = kv.second;
     }
 }
@@ -104,13 +103,12 @@ bool WtFilterMgr::is_filtered_by_strategy(const char* straName, double& targetPo
         const FilterItem& fItem = it->second;
         if (isDiff) {
             // 如果过滤器触发，并且是增量头寸，则直接过滤掉
-            WTSLogger::info("[Filters] Strategy filter {} triggered, the change of position ignored directly",
-                            straName);
+            QTLogger::info("[Filters] Strategy filter {} triggered, the change of position ignored directly", straName);
             return true;
         }
 
-        WTSLogger::info("[Filters] Strategy filter {} triggered, action: {}", straName,
-                        fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
+        QTLogger::info("[Filters] Strategy filter {} triggered, action: {}", straName,
+                       fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
         if (fItem._action == FA_Ignore) {
             return true;
         } else if (fItem._action == FA_Redirect) {
@@ -129,8 +127,8 @@ bool WtFilterMgr::is_filtered_by_code(const char* stdCode, double& targetPos) {
     auto cit = _code_filters.find(stdCode);
     if (cit != _code_filters.end()) {
         const FilterItem& fItem = cit->second;
-        WTSLogger::info("[Filters] Code filter {} triggered, action: {}", stdCode,
-                        fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
+        QTLogger::info("[Filters] Code filter {} triggered, action: {}", stdCode,
+                       fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
         if (fItem._action == FA_Ignore) {
             return true;
         } else if (fItem._action == FA_Redirect) {
@@ -143,8 +141,8 @@ bool WtFilterMgr::is_filtered_by_code(const char* stdCode, double& targetPos) {
     cit = _code_filters.find(cInfo.stdCommID());
     if (cit != _code_filters.end()) {
         const FilterItem& fItem = cit->second;
-        WTSLogger::info("[Filters] CommID filter {} triggered, action: {}", cInfo.stdCommID(),
-                        fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
+        QTLogger::info("[Filters] CommID filter {} triggered, action: {}", cInfo.stdCommID(),
+                       fItem._action <= FA_Redirect ? FLTACT_NAMEs[fItem._action] : "Unknown");
         if (fItem._action == FA_Ignore) {
             return true;
         } else if (fItem._action == FA_Redirect) {
