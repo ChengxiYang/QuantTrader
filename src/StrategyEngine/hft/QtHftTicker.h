@@ -16,7 +16,7 @@
 #include "Includes/QtMarcos.h"
 
 NS_QT_BEGIN
-class WTSSessionInfo;
+class QTSessionInfo;
 class IDataReader;
 class QTTickData;
 
@@ -38,7 +38,7 @@ class WtHftRtTicker {
     void trigger_price(QTTickData* curTick);
 
    private:
-    WTSSessionInfo* _s_info;
+    QTSessionInfo* _s_info;
     WtHftEngine* _engine;
     IDataReader* _store;
 

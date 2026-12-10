@@ -20,12 +20,12 @@ USING_NS_QT;
 
 typedef wt_hashmap<std::string, TradingDayTpl> TradingDayTplMap;
 
-typedef wt_hashmap<std::string, std::unique_ptr<WTSContractInfo>> WTSContractList;
+typedef wt_hashmap<std::string, std::unique_ptr<QTContractInfo>> WTSContractList;
 typedef wt_hashmap<std::string, WTSContractList> WTSExchgContract;
-typedef wt_hashmap<std::string, std::vector<WTSContractInfo*>> WTSContractMap;
+typedef wt_hashmap<std::string, std::vector<QTContractInfo*>> WTSContractMap;
 
-typedef wt_hashmap<std::string, std::unique_ptr<WTSSessionInfo>> WTSSessionMap;
-typedef wt_hashmap<std::string, std::unique_ptr<WTSCommodityInfo>> WTSCommodityMap;
+typedef wt_hashmap<std::string, std::unique_ptr<QTSessionInfo>> WTSSessionMap;
+typedef wt_hashmap<std::string, std::unique_ptr<QTCommodityInfo>> WTSCommodityMap;
 
 typedef wt_hashmap<std::string, CodeSet> SessionCodeMap;
 
@@ -35,15 +35,15 @@ class WTSBaseDataMgr : public IBaseDataMgr {
     ~WTSBaseDataMgr();
 
    public:
-    virtual WTSCommodityInfo* getCommodity(const char* stdPID) override;
-    virtual WTSCommodityInfo* getCommodity(const char* exchg, const char* pid) override;
+    virtual QTCommodityInfo* getCommodity(const char* stdPID) override;
+    virtual QTCommodityInfo* getCommodity(const char* exchg, const char* pid) override;
 
-    virtual WTSContractInfo* getContract(const char* code, const char* exchg = "", uint32_t uDate = 0) override;
-    virtual std::vector<WTSContractInfo*> getContracts(const char* exchg = "", uint32_t uDate = 0) override;
+    virtual QTContractInfo* getContract(const char* code, const char* exchg = "", uint32_t uDate = 0) override;
+    virtual std::vector<QTContractInfo*> getContracts(const char* exchg = "", uint32_t uDate = 0) override;
 
-    virtual WTSSessionInfo* getSession(const char* sid) override;
-    virtual WTSSessionInfo* getSessionByCode(const char* code, const char* exchg = "") override;
-    virtual std::vector<WTSSessionInfo*> getAllSessions() override;
+    virtual QTSessionInfo* getSession(const char* sid) override;
+    virtual QTSessionInfo* getSessionByCode(const char* code, const char* exchg = "") override;
+    virtual std::vector<QTSessionInfo*> getAllSessions() override;
     virtual bool isHoliday(const char* stdPID, uint32_t uDate, bool isTpl = false) override;
 
     virtual uint32_t calcTradingDate(const char* stdPID, uint32_t uDate, uint32_t uTime,

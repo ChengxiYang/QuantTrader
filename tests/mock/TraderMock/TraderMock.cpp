@@ -10,14 +10,14 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/fmtlib.h"
 #include "Includes/IBaseDataMgr.h"
-#include <vector>
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtError.hpp"
-#include "Includes/QtConfig.hpp"
 
 template <typename... Args>
 inline void write_trader_log(ITraderSpi* sink, QTLogLevel ll, const char* format, const Args&... args) {
@@ -218,7 +218,7 @@ WTSOrderInfo TraderMock::buildOrderInfo(const OrderRecord& rec) {
     ord.setOrderState(rec.state);
     ord.setStateMsg(rec.state_msg.c_str());
     if (_bd_mgr != NULL) {
-        WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
+        QTContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
         if (cInfo != NULL) ord.setContractInfo(cInfo);
     }
     return ord;
@@ -237,22 +237,20 @@ WTSTradeInfo TraderMock::buildTradeInfo(const TradeRecord& rec) {
     trd.setTradeDate(rec.trade_date);
     trd.setTradeTime(rec.trade_time);
     if (_bd_mgr != NULL) {
-        WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
+        QTContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
         if (cInfo != NULL) trd.setContractInfo(cInfo);
     }
     return trd;
 }
 
-int TraderMock::orderInsert(WTSEntrust* entrust) {
+int TraderMock::orderInsert(QTEntrust* entrust) {
     if (entrust == NULL) return -1;
-    WTSEntrust entrustCopy = *entrust;
-    enqueueTask([this, entrustCopy]() mutable {
-        handleOrderInsert(&entrustCopy);
-    });
+    QTEntrust entrustCopy = *entrust;
+    enqueueTask([this, entrustCopy]() mutable { handleOrderInsert(&entrustCopy); });
     return 0;
 }
 
-void TraderMock::handleOrderInsert(WTSEntrust* entrust) {
+void TraderMock::handleOrderInsert(QTEntrust* entrust) {
     const double vol = entrust->getVolume();
     const double price = (entrust->getPrice() > 0.0) ? entrust->getPrice() : 10.0;
     const bool isBuy = (entrust->getDirection() == WDT_LONG && entrust->getOffsetType() == WOT_OPEN) ||
@@ -479,9 +477,7 @@ void TraderMock::executeFill(const std::string& orderId, double fillQty) {
 int TraderMock::orderAction(WTSEntrustAction* action) {
     if (action == NULL) return -1;
     WTSEntrustAction actionCopy = *action;
-    enqueueTask([this, actionCopy]() mutable {
-        handleOrderCancel(&actionCopy);
-    });
+    enqueueTask([this, actionCopy]() mutable { handleOrderCancel(&actionCopy); });
     return 0;
 }
 
@@ -582,7 +578,7 @@ int TraderMock::queryPositions() {
                 item.setAvgPrice(rec.avg_price);
                 item.setPositionCost(rec.total_cost);
                 if (_bd_mgr != NULL) {
-                    WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
+                    QTContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
                     if (cInfo != NULL) item.setContractInfo(cInfo);
                 }
                 ayPos.emplace_back(std::move(item));

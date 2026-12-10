@@ -39,16 +39,6 @@ class CodeHelper {
         char _ruletag[MAX_INSTRUMENT_LENGTH];  //
         char _fullpid[MAX_INSTRUMENT_LENGTH];  //
 
-        // By Wesley @ 2021.12.25
-        // 去掉合约类型，这里不再进行判断
-        // 整个CodeHelper会重构
-        // ContractCategory	_category;		//合约类型
-        // union
-        //{
-        //	uint8_t	_hotflag;	//主力标记，0-非主力，1-主力，2-次主力
-        //	uint8_t	_exright;	//是否是复权代码,如SH600000Q: 0-不复权, 1-前复权, 2-后复权
-        // };
-
         /*
          *	By Wesley @ 2022.03.07
          *	取消原来的union

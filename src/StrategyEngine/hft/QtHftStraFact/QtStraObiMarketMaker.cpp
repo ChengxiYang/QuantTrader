@@ -6,9 +6,9 @@
 #include <cstring>
 
 #include "Includes/IHftStraCtx.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtConfig.hpp"
 
 extern const char* HFT_FACT_NAME;
 
@@ -56,14 +56,17 @@ bool QtStraObiMarketMaker::init(const HftStrategyConfig& cfg) {
     if (cfg.has("depth_levels")) _depth_levels = cfg.getInt32("depth_levels", _depth_levels);
     if (cfg.has("order_lots")) _order_lots = cfg.getDouble("order_lots", _order_lots);
     if (cfg.has("max_inventory")) _max_inventory = cfg.getDouble("max_inventory", _max_inventory);
-    if (cfg.has("base_half_spread_ticks")) _base_half_spread_ticks = cfg.getDouble("base_half_spread_ticks", _base_half_spread_ticks);
+    if (cfg.has("base_half_spread_ticks"))
+        _base_half_spread_ticks = cfg.getDouble("base_half_spread_ticks", _base_half_spread_ticks);
     if (cfg.has("obi_alpha_ticks")) _obi_alpha_ticks = cfg.getDouble("obi_alpha_ticks", _obi_alpha_ticks);
     if (cfg.has("inv_skew_ticks")) _inv_skew_ticks = cfg.getDouble("inv_skew_ticks", _inv_skew_ticks);
-    if (cfg.has("toxic_obi_threshold")) _toxic_obi_threshold = cfg.getDouble("toxic_obi_threshold", _toxic_obi_threshold);
+    if (cfg.has("toxic_obi_threshold"))
+        _toxic_obi_threshold = cfg.getDouble("toxic_obi_threshold", _toxic_obi_threshold);
     if (cfg.has("min_bbo_qty")) _min_bbo_qty = cfg.getDouble("min_bbo_qty", _min_bbo_qty);
     if (cfg.has("requote_ticks")) _requote_ticks = cfg.getInt32("requote_ticks", _requote_ticks);
     if (cfg.has("min_quote_life_ms")) _min_quote_life_ms = cfg.getUInt32("min_quote_life_ms", _min_quote_life_ms);
-    if (cfg.has("max_cancels_per_day")) _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
+    if (cfg.has("max_cancels_per_day"))
+        _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
     if (cfg.has("max_daily_loss")) _max_daily_loss = cfg.getDouble("max_daily_loss", _max_daily_loss);
     if (cfg.has("use_lock_position")) _use_lock_position = cfg.getBool("use_lock_position", _use_lock_position);
 
@@ -81,7 +84,7 @@ void QtStraObiMarketMaker::on_init(IHftStraCtx* ctx) {
     _ctx = ctx;
     if (ctx == nullptr) return;
 
-    WTSCommodityInfo* comm = ctx->stra_get_comminfo(_code.c_str());
+    QTCommodityInfo* comm = ctx->stra_get_comminfo(_code.c_str());
     if (comm != nullptr) {
         if (comm->getPriceTick() > 0.0) _price_tick = comm->getPriceTick();
         if (comm->getVolScale() > 0) _vol_scale = static_cast<double>(comm->getVolScale());
@@ -114,8 +117,9 @@ void QtStraObiMarketMaker::on_session_end(IHftStraCtx* ctx, uint32_t uTDate) {
     cancelAllQuotes(ctx);
     if (ctx != nullptr) {
         char buf[180];
-        std::snprintf(buf, sizeof(buf), "[ObiMarketMaker:%s] session end date=%u netInv=%.0f realizedPnL=%.2f cancels=%u",
-                      id(), uTDate, _net_inv, _realized_pnl, _cancel_count);
+        std::snprintf(buf, sizeof(buf),
+                      "[ObiMarketMaker:%s] session end date=%u netInv=%.0f realizedPnL=%.2f cancels=%u", id(), uTDate,
+                      _net_inv, _realized_pnl, _cancel_count);
         ctx->stra_log_info(buf);
     }
 }
@@ -208,9 +212,8 @@ void QtStraObiMarketMaker::on_tick(IHftStraCtx* ctx, const char* code, QTTickDat
             _halted = true;
             cancelAllQuotes(ctx);
             char err[200];
-            std::snprintf(err, sizeof(err),
-                          "[ObiMarketMaker:%s] CIRCUIT BREAKER: mtmPnL=%.2f <= -%.2f, quoting halted", id(), mtm,
-                          _max_daily_loss);
+            std::snprintf(err, sizeof(err), "[ObiMarketMaker:%s] CIRCUIT BREAKER: mtmPnL=%.2f <= -%.2f, quoting halted",
+                          id(), mtm, _max_daily_loss);
             ctx->stra_log_error(err);
             return;
         }
@@ -267,7 +270,8 @@ void QtStraObiMarketMaker::manageSideQuote(IHftStraCtx* ctx, SideQuote& side, bo
         // 正常改价：需同时满足价差偏离 >= requote_ticks 且存活时间 >= min_quote_life_ms
         const double pxDiff = std::fabs(targetPx - side.price);
         const bool needRequote = (pxDiff >= static_cast<double>(_requote_ticks) * _price_tick - 1e-9);
-        const bool lifeOk = (nowMs >= side.send_ms) && (nowMs - side.send_ms >= static_cast<uint64_t>(_min_quote_life_ms));
+        const bool lifeOk =
+            (nowMs >= side.send_ms) && (nowMs - side.send_ms >= static_cast<uint64_t>(_min_quote_life_ms));
         if (needRequote && lifeOk && _cancel_count < _max_cancels_per_day) {
             if (ctx->stra_cancel(side.localid)) {
                 _cancel_count++;

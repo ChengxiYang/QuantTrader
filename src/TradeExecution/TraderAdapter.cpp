@@ -9,22 +9,21 @@
  */
 #include "TraderAdapter.h"
 
-#include "Common/Base/DLLHelper.hpp"
-
 #include <atomic>
 #include <exception>
 
 #include "Common/Base/CodeHelper.hpp"
+#include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
 #include "Includes/IBaseDataMgr.h"
-#include "Includes/RiskMonDefs.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtError.hpp"
 #include "Includes/QtRiskDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
 #include "Includes/QtTradeDef.hpp"
 #include "Includes/QtVersion.h"
+#include "Includes/RiskMonDefs.h"
 
 #include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
@@ -407,10 +406,10 @@ OrderMap TraderAdapter::getOrders(const char* stdCode) {
     return ret;
 }
 
-uint32_t TraderAdapter::doEntrust(WTSEntrust* entrust) {
+uint32_t TraderAdapter::doEntrust(QTEntrust* entrust) {
     _trader_api->makeEntrustID(entrust->getEntrustID(), 64);
 
-    WTSContractInfo* cInfo = entrust->getContractInfo();
+    QTContractInfo* cInfo = entrust->getContractInfo();
     if (cInfo == NULL) cInfo = getContract(entrust->getCode());
 
     entrust->setCode(cInfo->getCode());
@@ -443,12 +442,12 @@ void TraderAdapter::updateUndone(const char* stdCode, double qty, bool bOuput /*
                            stdCode, oldQty, undone);
 }
 
-WTSContractInfo* TraderAdapter::getContract(const char* stdCode) {
+QTContractInfo* TraderAdapter::getContract(const char* stdCode) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, NULL);
     return _bd_mgr->getContract(cInfo._code, cInfo._exchg);
 }
 
-WTSCommodityInfo* TraderAdapter::getCommodify(const char* stdCode) {
+QTCommodityInfo* TraderAdapter::getCommodify(const char* stdCode) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, NULL);
     return _bd_mgr->getCommodity(cInfo._exchg, cInfo._product);
 }
@@ -559,7 +558,7 @@ bool TraderAdapter::checkOrderLimits(const char* stdCode) {
 }
 
 OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int flag, bool bForceClose,
-                            WTSContractInfo* cInfo /* = NULL */) {
+                            QTContractInfo* cInfo /* = NULL */) {
     OrderIDs ret;
     if (qty == 0) return ret;
 
@@ -570,8 +569,8 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     }
 
     if (cInfo == NULL) cInfo = getContract(stdCode);
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    WTSSessionInfo* sInfo = commInfo->getSessionInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTSessionInfo* sInfo = commInfo->getSessionInfo();
 
     if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, "[{}] Buying {} of quantity {}, {:04d} not in trading time",
@@ -821,7 +820,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
 }
 
 OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int flag, bool bForceClose,
-                             WTSContractInfo* cInfo /* = NULL */) {
+                             QTContractInfo* cInfo /* = NULL */) {
     OrderIDs ret;
     if (qty == 0) return ret;
 
@@ -832,8 +831,8 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     }
 
     if (cInfo == NULL) cInfo = getContract(stdCode);
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    WTSSessionInfo* sInfo = commInfo->getSessionInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTSessionInfo* sInfo = commInfo->getSessionInfo();
 
     if (!sInfo->isInTradingTime(WtHelper::getTime(), true)) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
@@ -1077,8 +1076,8 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
 bool TraderAdapter::doCancel(WTSOrderInfo* ordInfo) {
     if (ordInfo == NULL || !ordInfo->isAlive()) return false;
 
-    WTSContractInfo* cInfo = ordInfo->getContractInfo();
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTContractInfo* cInfo = ordInfo->getContractInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     std::string stdCode;
     if (commInfo->getCategoty() == CC_FutOption || commInfo->getCategoty() == CC_SpotOption)
         stdCode = CodeHelper::rawFutOptCodeToStdCode(cInfo->getCode(), cInfo->getExchg());
@@ -1144,8 +1143,8 @@ OrderIDs TraderAdapter::cancel(const char* stdCode, bool isBuy, double qty /* = 
 }
 
 uint32_t TraderAdapter::openLong(const char* stdCode, double price, double qty, int flag,
-                                 WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+                                 QTContractInfo* cInfo /* = NULL */) {
+    QTEntrust entrust = QTEntrust::create(stdCode, qty, price);
     entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
         entrust.setPriceType(WPT_ANYPRICE);
@@ -1160,8 +1159,8 @@ uint32_t TraderAdapter::openLong(const char* stdCode, double price, double qty, 
 }
 
 uint32_t TraderAdapter::openShort(const char* stdCode, double price, double qty, int flag,
-                                  WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+                                  QTContractInfo* cInfo /* = NULL */) {
+    QTEntrust entrust = QTEntrust::create(stdCode, qty, price);
     entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
         entrust.setPriceType(WPT_ANYPRICE);
@@ -1176,8 +1175,8 @@ uint32_t TraderAdapter::openShort(const char* stdCode, double price, double qty,
 }
 
 uint32_t TraderAdapter::closeLong(const char* stdCode, double price, double qty, bool isToday, int flag,
-                                  WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+                                  QTContractInfo* cInfo /* = NULL */) {
+    QTEntrust entrust = QTEntrust::create(stdCode, qty, price);
     entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
         entrust.setPriceType(WPT_ANYPRICE);
@@ -1192,8 +1191,8 @@ uint32_t TraderAdapter::closeLong(const char* stdCode, double price, double qty,
 }
 
 uint32_t TraderAdapter::closeShort(const char* stdCode, double price, double qty, bool isToday, int flag,
-                                   WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+                                   QTContractInfo* cInfo /* = NULL */) {
+    QTEntrust entrust = QTEntrust::create(stdCode, qty, price);
     entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
         entrust.setPriceType(WPT_ANYPRICE);
@@ -1239,11 +1238,11 @@ void TraderAdapter::onLoginResult(bool bSucc, const char* msg, uint32_t tradingd
 
 void TraderAdapter::onLogout() {}
 
-void TraderAdapter::onRspEntrust(WTSEntrust* entrust, WTSError* err) {
+void TraderAdapter::onRspEntrust(QTEntrust* entrust, WTSError* err) {
     if (err && err->getErrorCode() != WEC_NONE) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR, err->getMessage());
-        WTSContractInfo* cInfo = entrust->getContractInfo();
-        WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+        QTContractInfo* cInfo = entrust->getContractInfo();
+        QTCommodityInfo* commInfo = cInfo->getCommInfo();
         std::string stdCode;
         if (commInfo->getCategoty() == CC_FutOption || commInfo->getCategoty() == CC_SpotOption)
             stdCode = CodeHelper::rawFutOptCodeToStdCode(cInfo->getCode(), cInfo->getExchg());
@@ -1325,10 +1324,10 @@ void TraderAdapter::onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) 
 void TraderAdapter::onRspPosition(const std::vector<WTSPositionItem>& ayPositions) {
     if (!ayPositions.empty()) {
         for (const WTSPositionItem& pItem : ayPositions) {
-            WTSContractInfo* cInfo = pItem.getContractInfo();
+            QTContractInfo* cInfo = pItem.getContractInfo();
             if (cInfo == NULL) continue;
 
-            WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+            QTCommodityInfo* commInfo = cInfo->getCommInfo();
             std::string stdCode;
             if (commInfo->getCategoty() == CC_FutOption || commInfo->getCategoty() == CC_SpotOption)
                 stdCode = CodeHelper::rawFutOptCodeToStdCode(cInfo->getCode(), cInfo->getExchg());
@@ -1377,13 +1376,13 @@ void TraderAdapter::onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) {
         _undone_qty.clear();
 
         for (const WTSOrderInfo& orderInfo : ayOrders) {
-            WTSContractInfo* cInfo = orderInfo.getContractInfo();
+            QTContractInfo* cInfo = orderInfo.getContractInfo();
             if (cInfo == NULL) continue;
 
             bool isBuy = (orderInfo.getDirection() == WDT_LONG && orderInfo.getOffsetType() == WOT_OPEN) ||
                          (orderInfo.getDirection() == WDT_SHORT && orderInfo.getOffsetType() != WOT_OPEN);
 
-            WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+            QTCommodityInfo* commInfo = cInfo->getCommInfo();
             std::string stdCode;
             if (commInfo->getCategoty() == CC_FutOption || commInfo->getCategoty() == CC_SpotOption)
                 stdCode = CodeHelper::rawFutOptCodeToStdCode(cInfo->getCode(), cInfo->getExchg());
@@ -1474,10 +1473,10 @@ void TraderAdapter::printPosition(const char* code, const PosItem& pItem) {
 void TraderAdapter::onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) {
     if (!ayTrades.empty()) {
         for (const WTSTradeInfo& tInfo : ayTrades) {
-            WTSContractInfo* cInfo = tInfo.getContractInfo();
+            QTContractInfo* cInfo = tInfo.getContractInfo();
             if (cInfo == NULL) continue;
 
-            WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+            QTCommodityInfo* commInfo = cInfo->getCommInfo();
             std::string stdCode;
             stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
 
@@ -1577,10 +1576,10 @@ inline const char* stateToName(QTOrderState woState) {
 void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
     if (orderInfo == NULL) return;
 
-    WTSContractInfo* cInfo = orderInfo->getContractInfo();
+    QTContractInfo* cInfo = orderInfo->getContractInfo();
     if (cInfo == NULL) return;
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     std::string stdCode;
     if (commInfo->getCategoty() == CC_FutOption || commInfo->getCategoty() == CC_SpotOption)
         stdCode = CodeHelper::rawFutOptCodeToStdCode(cInfo->getCode(), cInfo->getExchg());
@@ -1785,7 +1784,7 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
 }
 
 void TraderAdapter::onPushTrade(WTSTradeInfo* tradeRecord) {
-    WTSContractInfo* cInfo = tradeRecord->getContractInfo();
+    QTContractInfo* cInfo = tradeRecord->getContractInfo();
     if (cInfo == NULL) return;
 
     bool isLong = (tradeRecord->getDirection() == WDT_LONG);
@@ -1793,7 +1792,7 @@ void TraderAdapter::onPushTrade(WTSTradeInfo* tradeRecord) {
     bool isBuy = (tradeRecord->getDirection() == WDT_LONG && tradeRecord->getOffsetType() == WOT_OPEN) ||
                  (tradeRecord->getDirection() == WDT_SHORT && tradeRecord->getOffsetType() != WOT_OPEN);
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     std::string stdCode;
     stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
 

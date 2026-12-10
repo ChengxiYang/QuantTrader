@@ -5,9 +5,9 @@
 #include <cstring>
 
 #include "Includes/IHftStraCtx.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtConfig.hpp"
 
 extern const char* FACT_NAME;
 
@@ -86,7 +86,8 @@ bool QtStraIndexArbi::init(const HftStrategyConfig& cfg) {
     if (cfg.has("close_basis_pts")) _close_basis_pts = cfg.getDouble("close_basis_pts", _close_basis_pts);
     if (cfg.has("allow_reverse")) _allow_reverse = cfg.getBool("allow_reverse", _allow_reverse);
     if (cfg.has("rev_open_basis_pts")) _rev_open_basis_pts = cfg.getDouble("rev_open_basis_pts", _rev_open_basis_pts);
-    if (cfg.has("rev_close_basis_pts")) _rev_close_basis_pts = cfg.getDouble("rev_close_basis_pts", _rev_close_basis_pts);
+    if (cfg.has("rev_close_basis_pts"))
+        _rev_close_basis_pts = cfg.getDouble("rev_close_basis_pts", _rev_close_basis_pts);
 
     if (cfg.has("fut_lots")) _fut_lots = cfg.getDouble("fut_lots", _fut_lots);
     if (cfg.has("spot_qty")) _spot_qty_fixed = cfg.getDouble("spot_qty", _spot_qty_fixed);
@@ -115,13 +116,13 @@ void QtStraIndexArbi::on_init(IHftStraCtx* ctx) {
     _ctx = ctx;
     if (ctx == nullptr) return;
 
-    WTSCommodityInfo* futComm = ctx->stra_get_comminfo(_fut_code.c_str());
+    QTCommodityInfo* futComm = ctx->stra_get_comminfo(_fut_code.c_str());
     if (futComm != nullptr) {
         if (futComm->getPriceTick() > 0.0) _fut_price_tick = futComm->getPriceTick();
         if (futComm->getVolScale() > 0) _fut_vol_scale = static_cast<double>(futComm->getVolScale());
     }
 
-    WTSCommodityInfo* spotComm = ctx->stra_get_comminfo(_spot_code.c_str());
+    QTCommodityInfo* spotComm = ctx->stra_get_comminfo(_spot_code.c_str());
     if (spotComm != nullptr) {
         if (spotComm->getPriceTick() > 0.0) _spot_price_tick = spotComm->getPriceTick();
         if (spotComm->getLotsTick() > 0.0) _spot_lot_step = spotComm->getLotsTick();
@@ -264,8 +265,7 @@ void QtStraIndexArbi::evaluateSignals(IHftStraCtx* ctx) {
 
     if (_state == ArbiState::IDLE) {
         // 正向套利开仓
-        if (_holding_groups < _max_groups && openPosBasis >= _open_basis_pts &&
-            _fut_quote.bid1_qty >= _min_bbo_qty) {
+        if (_holding_groups < _max_groups && openPosBasis >= _open_basis_pts && _fut_quote.bid1_qty >= _min_bbo_qty) {
             const double spotQty = calcSpotOrderQty(_fut_quote.bid1, _spot_quote.ask1);
             if (spotQty > 0.0) {
                 char msg[200];
@@ -303,8 +303,8 @@ void QtStraIndexArbi::evaluateSignals(IHftStraCtx* ctx) {
 
             char msg[200];
             std::snprintf(msg, sizeof(msg),
-                          "[IndexCashCarryArbi:%s] CLOSE_POS signal basis=%.2f(<=%.2f) futAsk=%.2f spotBid=%.4f",
-                          id(), closePosBasis, _close_basis_pts, _fut_quote.ask1, _spot_quote.bid1);
+                          "[IndexCashCarryArbi:%s] CLOSE_POS signal basis=%.2f(<=%.2f) futAsk=%.2f spotBid=%.4f", id(),
+                          closePosBasis, _close_basis_pts, _fut_quote.ask1, _spot_quote.bid1);
             ctx->stra_log_info(msg);
             dispatchPairOrders(ctx, ArbiState::CLOSING_POS, _holding_fut_lots, _holding_spot_qty);
         }
@@ -313,8 +313,8 @@ void QtStraIndexArbi::evaluateSignals(IHftStraCtx* ctx) {
         if (openPosBasis >= _rev_close_basis_pts && _fut_quote.bid1_qty >= _min_bbo_qty) {
             char msg[200];
             std::snprintf(msg, sizeof(msg),
-                          "[IndexCashCarryArbi:%s] CLOSE_REV signal basis=%.2f(>=%.2f) futBid=%.2f spotAsk=%.4f",
-                          id(), openPosBasis, _rev_close_basis_pts, _fut_quote.bid1, _spot_quote.ask1);
+                          "[IndexCashCarryArbi:%s] CLOSE_REV signal basis=%.2f(>=%.2f) futBid=%.2f spotAsk=%.4f", id(),
+                          openPosBasis, _rev_close_basis_pts, _fut_quote.bid1, _spot_quote.ask1);
             ctx->stra_log_info(msg);
             dispatchPairOrders(ctx, ArbiState::CLOSING_REV, _holding_fut_lots, _holding_spot_qty);
         }

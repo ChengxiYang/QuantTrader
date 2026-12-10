@@ -12,7 +12,7 @@
 #include "QtMarcos.h"
 
 NS_QT_BEGIN
-class WTSSessionInfo;
+class QTSessionInfo;
 
 /*
  *	时间模板管理器接口
@@ -26,6 +26,6 @@ class ISessionMgr {
      *
      *	返回值	时间模板指针,不存在则为NULL
      */
-    virtual WTSSessionInfo* getSession(const char* code, const char* exchg = "") = 0;
+    virtual QTSessionInfo* getSession(const char* code, const char* exchg = "") = 0;
 };
 NS_QT_END

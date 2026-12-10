@@ -24,7 +24,7 @@ using namespace std;
 #pragma warning(disable : 4267)
 
 NS_QT_BEGIN
-class WTSContractInfo;
+class QTContractInfo;
 /*
  *	K线数据切片
  *	这个比较特殊,因为要拼接当日和历史的
@@ -619,12 +619,12 @@ class QTTickData {
      */
     inline QTTickStruct& getTickStruct() { return m_tickStruct; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
     QTTickStruct m_tickStruct;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 class WTSOrdQueData {
@@ -646,12 +646,12 @@ class WTSOrdQueData {
 
     inline void setCode(const char* code) { qt_strcpy(m_oqStruct.code, code); }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
     QTOrdQueStruct m_oqStruct;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 class WTSOrdDtlData {
@@ -673,12 +673,12 @@ class WTSOrdDtlData {
 
     inline void setCode(const char* code) { qt_strcpy(m_odStruct.code, code); }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
     QTSOrdertruct m_odStruct;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 class WTSTransData {
@@ -700,12 +700,12 @@ class WTSTransData {
 
     inline void setCode(const char* code) { qt_strcpy(m_tsStruct.code, code); }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
     QTTransStruct m_tsStruct;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 /*

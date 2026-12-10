@@ -20,57 +20,29 @@ inline void pipe_btreader_log(IBtDtReaderSink* sink, QTLogLevel ll, const char* 
 
 namespace {
 /*
- *	处理块数据（解压与老版本结构体转换）
+ *	处理块数据（仅支持V2格式，负责解压）
  */
 bool proc_block_data(std::string& content, bool isBar, bool bKeepHead = true) {
+    (void)isBar;
     BlockHeader* header = (BlockHeader*)content.data();
 
-    bool bCmped = header->is_compressed();
-    bool bOldVer = header->is_old_version();
+    if (header->is_old_version()) {
+        return false;
+    }
 
-    // 如果既没有压缩，也不是老版本结构体，则直接返回
-    if (!bCmped && !bOldVer) {
+    // 如果没有压缩，直接返回
+    if (!header->is_compressed()) {
         if (!bKeepHead) content.erase(0, BLOCK_HEADER_SIZE);
         return true;
     }
 
-    std::string buffer;
-    if (bCmped) {
-        BlockHeaderV2* blkV2 = (BlockHeaderV2*)content.c_str();
-
-        if (content.size() != (sizeof(BlockHeaderV2) + blkV2->_size)) {
-            return false;
-        }
-
-        // 将文件头后面的数据进行解压
-        buffer = WTSCmpHelper::uncompress_data(content.data() + BLOCK_HEADERV2_SIZE, (std::size_t)blkV2->_size);
-    } else {
-        buffer.append(content.data() + BLOCK_HEADER_SIZE, content.size() - BLOCK_HEADER_SIZE);
+    BlockHeaderV2* blkV2 = (BlockHeaderV2*)content.c_str();
+    if (content.size() != (sizeof(BlockHeaderV2) + blkV2->_size)) {
+        return false;
     }
 
-    if (bOldVer) {
-        if (isBar) {
-            std::string bufV2;
-            uint32_t barcnt = buffer.size() / sizeof(WTSBarStructOld);
-            bufV2.resize(barcnt * sizeof(QTBarStruct));
-            QTBarStruct* newBar = (QTBarStruct*)bufV2.data();
-            WTSBarStructOld* oldBar = (WTSBarStructOld*)buffer.data();
-            for (uint32_t idx = 0; idx < barcnt; idx++) {
-                newBar[idx] = oldBar[idx];
-            }
-            buffer.swap(bufV2);
-        } else {
-            uint32_t tick_cnt = buffer.size() / sizeof(WTSTickStructOld);
-            std::string bufv2;
-            bufv2.resize(sizeof(QTTickStruct) * tick_cnt);
-            QTTickStruct* newTick = (QTTickStruct*)bufv2.data();
-            WTSTickStructOld* oldTick = (WTSTickStructOld*)buffer.data();
-            for (uint32_t i = 0; i < tick_cnt; i++) {
-                newTick[i] = oldTick[i];
-            }
-            buffer.swap(bufv2);
-        }
-    }
+    // 将文件头后面的数据进行解压
+    std::string buffer = WTSCmpHelper::uncompress_data(content.data() + BLOCK_HEADERV2_SIZE, (std::size_t)blkV2->_size);
 
     if (bKeepHead) {
         content.resize(BLOCK_HEADER_SIZE);

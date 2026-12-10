@@ -19,9 +19,9 @@ NS_QT_BEGIN
 class WTSKlineData;
 class WTSHisTrendData;
 class QTTickData;
-class WTSSessionInfo;
+class QTSessionInfo;
 class WTSKlineSlice;
-class WTSContractInfo;
+class QTContractInfo;
 struct QTBarStruct;
 struct QTTickStruct;
 class WTSTickSlice;
@@ -39,7 +39,7 @@ class IDataFactory {
      *	@tick		tick数据
      *	@sInfo		交易时间模板
      */
-    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, QTSessionInfo* sInfo,
                                          bool bAlignSec = false) = 0;
 
     /*
@@ -48,7 +48,7 @@ class IDataFactory {
      *	@newBasicBar	基础周期K线数据
      *	@sInfo			交易时间模板
      */
-    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, WTSSessionInfo* sInfo,
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, QTSessionInfo* sInfo,
                                          bool bAlignSec = false) = 0;
 
     /*
@@ -60,7 +60,7 @@ class IDataFactory {
      *	@bIncludeOpen	是否包含未闭合的K线
      */
     virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period,
-                                                           uint32_t times, WTSSessionInfo* sInfo,
+                                                           uint32_t times, QTSessionInfo* sInfo,
                                                            bool bIncludeOpen = true, bool bSectionSplit = false) = 0;
 
     /*
@@ -71,7 +71,7 @@ class IDataFactory {
      *	@bUnixTime	tick时间戳是否是unixtime
      */
     virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds,
-                                                           WTSSessionInfo* sInfo, bool bUnixTime = false,
+                                                           QTSessionInfo* sInfo, bool bUnixTime = false,
                                                            bool bSectionSplit = false) = 0;
 
     /*

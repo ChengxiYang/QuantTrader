@@ -149,9 +149,4 @@ typedef struct _HisKlineBlockV2 : BlockHeaderV2 {
     char _data[0];
 } HisKlineBlockV2;
 
-// 历史K线数据
-typedef struct _HisKlineBlockOld : BlockHeader {
-    WTSBarStructOld _bars[0];
-} HisKlineBlockOld;
-
 #pragma pack(pop)

@@ -4,24 +4,22 @@
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/CpuAffinity.hpp"
 #include "Common/Base/DLLHelper.hpp"
+#include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
-#include "Common/Base/StdUtils.hpp"
-#include "Common/Tools/QtHelper.h"
-#include "Common/Tools/QtLogger.h"
-
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/IHotMgr.h"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
 
+#include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 USING_NS_QT;
 
 //////////////////////////////////////////////////////////////////////////
 // ParserAdapter
-ParserAdapter::ParserAdapter()
-    : _parser_api(NULL), _remover(NULL), _stopped(false), _bd_mgr(NULL), _stub(NULL) {}
+ParserAdapter::ParserAdapter() : _parser_api(NULL), _remover(NULL), _stopped(false), _bd_mgr(NULL), _stub(NULL) {}
 
 ParserAdapter::~ParserAdapter() {}
 
@@ -41,7 +39,7 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
         if (_parser_api->init(ParserConfig{})) {
             ContractSet contractSet;
             auto ayContract = _bd_mgr->getContracts();
-            for (WTSContractInfo* contract : ayContract) {
+            for (QTContractInfo* contract : ayContract) {
                 contractSet.insert(contract->getFullCode());
             }
 
@@ -146,12 +144,12 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
                         exchg = ay[0];
                         code = ay[2];
                     }
-                    WTSContractInfo* contract = _bd_mgr->getContract(code.c_str(), exchg.c_str());
+                    QTContractInfo* contract = _bd_mgr->getContract(code.c_str(), exchg.c_str());
                     if (contract)
                         contractSet.insert(contract->getFullCode());
                     else {
                         // 如果是品种ID，则将该品种下全部合约都加到订阅列表
-                        WTSCommodityInfo* commInfo = _bd_mgr->getCommodity(exchg.c_str(), code.c_str());
+                        QTCommodityInfo* commInfo = _bd_mgr->getCommodity(exchg.c_str(), code.c_str());
                         if (commInfo) {
                             const auto& codes = commInfo->getCodes();
                             for (const auto& c : codes) {
@@ -164,13 +162,13 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
                 ExchgFilter::iterator it = _exchg_filter.begin();
                 for (; it != _exchg_filter.end(); it++) {
                     auto ayContract = _bd_mgr->getContracts((*it).c_str());
-                    for (WTSContractInfo* contract : ayContract) {
+                    for (QTContractInfo* contract : ayContract) {
                         contractSet.insert(contract->getFullCode());
                     }
                 }
             } else {
                 auto ayContract = _bd_mgr->getContracts();
-                for (WTSContractInfo* contract : ayContract) {
+                for (QTContractInfo* contract : ayContract) {
                     contractSet.insert(contract->getFullCode());
                 }
             }
@@ -226,7 +224,7 @@ void ParserAdapter::handleQuote(QTTickData* quote, uint32_t procFlag) {
 
     if (!_exchg_filter.empty() && (_exchg_filter.find(quote->exchg()) == _exchg_filter.end())) return;
 
-    WTSContractInfo* cInfo = quote->getContractInfo();
+    QTContractInfo* cInfo = quote->getContractInfo();
     if (cInfo == NULL) {
         cInfo = _bd_mgr->getContract(quote->code(), quote->exchg());
         quote->setContractInfo(cInfo);
@@ -234,8 +232,8 @@ void ParserAdapter::handleQuote(QTTickData* quote, uint32_t procFlag) {
 
     if (cInfo == NULL) return;
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
-    WTSSessionInfo* sInfo = commInfo->getSessionInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTSessionInfo* sInfo = commInfo->getSessionInfo();
 
     if (_check_time) {
         int64_t tick_time = TimeUtils::makeTime(quote->actiondate(), quote->actiontime());
@@ -266,10 +264,10 @@ void ParserAdapter::handleOrderQueue(WTSOrdQueData* ordQueData) {
 
     if (ordQueData->actiondate() == 0 || ordQueData->tradingdate() == 0) return;
 
-    WTSContractInfo* cInfo = _bd_mgr->getContract(ordQueData->code(), ordQueData->exchg());
+    QTContractInfo* cInfo = _bd_mgr->getContract(ordQueData->code(), ordQueData->exchg());
     if (cInfo == NULL) return;
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     ordQueData->setCode(
         CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
@@ -283,10 +281,10 @@ void ParserAdapter::handleOrderDetail(WTSOrdDtlData* ordDtlData) {
 
     if (ordDtlData->actiondate() == 0 || ordDtlData->tradingdate() == 0) return;
 
-    WTSContractInfo* cInfo = _bd_mgr->getContract(ordDtlData->code(), ordDtlData->exchg());
+    QTContractInfo* cInfo = _bd_mgr->getContract(ordDtlData->code(), ordDtlData->exchg());
     if (cInfo == NULL) return;
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     ordDtlData->setCode(
         CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 
@@ -300,10 +298,10 @@ void ParserAdapter::handleTransaction(WTSTransData* transData) {
 
     if (transData->actiondate() == 0 || transData->tradingdate() == 0) return;
 
-    WTSContractInfo* cInfo = _bd_mgr->getContract(transData->code(), transData->exchg());
+    QTContractInfo* cInfo = _bd_mgr->getContract(transData->code(), transData->exchg());
     if (cInfo == NULL) return;
 
-    WTSCommodityInfo* commInfo = cInfo->getCommInfo();
+    QTCommodityInfo* commInfo = cInfo->getCommInfo();
     transData->setCode(
         CodeHelper::rawFlatCodeToStdCodeCStr(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct()));
 

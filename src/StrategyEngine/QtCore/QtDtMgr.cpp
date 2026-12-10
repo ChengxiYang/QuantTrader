@@ -128,7 +128,7 @@ void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, QTBarStruct* newBar
     // 然后再处理非基础周期
     if (_bars_cache.empty()) return;
 
-    WTSSessionInfo* sInfo = _engine->get_session_info(code, true);
+    QTSessionInfo* sInfo = _engine->get_session_info(code, true);
 
     for (auto it = _bars_cache.begin(); it != _bars_cache.end(); it++) {
         const char* key = it->first.c_str();
@@ -311,7 +311,7 @@ std::unique_ptr<WTSKlineSlice> WtDtMgr::get_kline_slice(const char* stdCode, QTK
     }
 
     // 只有非基础周期的会进到下面的步骤
-    WTSSessionInfo* sInfo = _engine->get_session_info(stdCode, true);
+    QTSessionInfo* sInfo = _engine->get_session_info(stdCode, true);
 
     fmtutil::format_to(key, "{}-{}-{}", stdCode, (uint32_t)period, times);
 

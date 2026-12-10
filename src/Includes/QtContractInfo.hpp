@@ -1,31 +1,26 @@
-﻿/*!
- * \file WTSContractInfo.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt品种信息、合约信息定义文件
+﻿/*
+ * 品种信息、合约信息定义文件
  */
+
 #pragma once
-#include <sstream>
-#include <string>
 
 #include <memory>
+#include <sstream>
+#include <string>
 
 #include "FasterDefs.h"
 #include "QtMarcos.h"
 #include "QtTypes.h"
 
 NS_QT_BEGIN
-class WTSSessionInfo;
+class QTSessionInfo;
 
-class WTSCommodityInfo {
+class QTCommodityInfo {
    public:
-    static std::unique_ptr<WTSCommodityInfo> create(const char* pid, const char* name, const char* exchg,
-                                                    const char* session, const char* trdtpl,
-                                                    const char* currency = "CNY") {
-        auto ret = std::unique_ptr<WTSCommodityInfo>(new WTSCommodityInfo);
+    static std::unique_ptr<QTCommodityInfo> create(const char* pid, const char* name, const char* exchg,
+                                                   const char* session, const char* trdtpl,
+                                                   const char* currency = "CNY") {
+        auto ret = std::unique_ptr<QTCommodityInfo>(new QTCommodityInfo);
         ret->m_strName = name;
         ret->m_strExchg = exchg;
         ret->m_strProduct = pid;
@@ -84,8 +79,8 @@ class WTSCommodityInfo {
     inline double getLotsTick() const { return m_dLotTick; }
     inline double getMinLots() const { return m_dMinLots; }
 
-    inline void setSessionInfo(WTSSessionInfo* sInfo) { m_pSession = sInfo; }
-    inline WTSSessionInfo* getSessionInfo() const { return m_pSession; }
+    inline void setSessionInfo(QTSessionInfo* sInfo) { m_pSession = sInfo; }
+    inline QTSessionInfo* getSessionInfo() const { return m_pSession; }
 
     inline void setFeeRates(double open, double close, double closeToday, bool byVolume) {
         m_dOpenFee = open;
@@ -138,8 +133,8 @@ class WTSCommodityInfo {
     }
 
    public:
-    WTSCommodityInfo() : m_nFeeAlg(-1) {}
-    ~WTSCommodityInfo() = default;
+    QTCommodityInfo() : m_nFeeAlg(-1) {}
+    ~QTCommodityInfo() = default;
 
    private:
     std::string m_strName;      // 品种名称
@@ -163,7 +158,7 @@ class WTSCommodityInfo {
 
     CodeSet m_setCodes;
 
-    WTSSessionInfo* m_pSession;
+    QTSessionInfo* m_pSession;
 
     double m_dOpenFee;     // 开仓手续费
     double m_dCloseFee;    // 平仓手续费
@@ -172,11 +167,11 @@ class WTSCommodityInfo {
     double m_dMarginRate;  // 保证金率
 };
 
-class WTSContractInfo {
+class QTContractInfo {
    public:
-    static std::unique_ptr<WTSContractInfo> create(const char* code, const char* name, const char* exchg,
-                                                   const char* pid) {
-        auto ret = std::unique_ptr<WTSContractInfo>(new WTSContractInfo);
+    static std::unique_ptr<QTContractInfo> create(const char* code, const char* name, const char* exchg,
+                                                  const char* pid) {
+        auto ret = std::unique_ptr<QTContractInfo>(new QTContractInfo);
         ret->m_strCode = code;
         ret->m_strName = name;
         ret->m_strProduct = pid;
@@ -243,8 +238,8 @@ class WTSContractInfo {
         return commRate == 0.0 ? m_sMarginRatio : m_commInfo->getMarginRate();
     }
 
-    inline void setCommInfo(WTSCommodityInfo* commInfo) { m_commInfo = commInfo; }
-    inline WTSCommodityInfo* getCommInfo() const { return m_commInfo; }
+    inline void setCommInfo(QTCommodityInfo* commInfo) { m_commInfo = commInfo; }
+    inline QTCommodityInfo* getCommInfo() const { return m_commInfo; }
 
     inline void setFeeRates(double open, double close, double closeToday, bool byVolume) {
         m_dOpenFee = open;
@@ -313,7 +308,7 @@ class WTSContractInfo {
     }
 
    public:
-    WTSContractInfo()
+    QTContractInfo()
         : m_commInfo(NULL),
           m_openDate(19900101),
           m_expireDate(30991231),
@@ -324,7 +319,7 @@ class WTSContractInfo {
           m_uHotFlag(0),
           m_uTotalIdx(UINT_MAX),
           m_pExtData(NULL) {}
-    ~WTSContractInfo() = default;
+    ~QTContractInfo() = default;
 
    private:
     std::string m_strCode;
@@ -352,7 +347,7 @@ class WTSContractInfo {
     double m_dCloseTFee;  // 平今手续费
     int m_nFeeAlg;        // 手续费算法，默认为-1，不计算,0是按成交量，1为按成交额
 
-    WTSCommodityInfo* m_commInfo;
+    QTCommodityInfo* m_commInfo;
     uint32_t m_uHotFlag;
     std::string m_strHotCode;
 

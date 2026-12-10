@@ -1,33 +1,25 @@
-﻿/*!
- * \file WTSTradeDef.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt交易数据对象定义,包括委托、订单、成交、持仓、资金、持仓明细等数据
+﻿/*
+ * 交易数据对象定义,包括委托、订单、成交、持仓、资金、持仓明细等数据
  */
 #pragma once
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <map>
 #include <string>
 #include <time.h>
-
-#include <cstdint>
-#include <cstring>
-#include <string>
 
 #include "QtMarcos.h"
 #include "QtTypes.h"
 
 NS_QT_BEGIN
-class WTSContractInfo;
+class QTContractInfo;
 
 //////////////////////////////////////////////////////////////////////////
 // 委托数据结构,用户客户端向服务端发起
-class WTSEntrust {
+class QTEntrust {
    public:
-    WTSEntrust()
+    QTEntrust()
         : m_iPrice(0),
           m_dVolume(0),
           m_businessType(BT_CASH),
@@ -40,9 +32,9 @@ class WTSEntrust {
           m_pContract(NULL) {}
 
    public:
-    static inline WTSEntrust create(const char* code, double vol, double price, const char* exchg = "",
-                                    QTBusinessType bType = BT_CASH) noexcept {
-        WTSEntrust ret;
+    static inline QTEntrust create(const char* code, double vol, double price, const char* exchg = "",
+                                   QTBusinessType bType = BT_CASH) noexcept {
+        QTEntrust ret;
         auto len = strlen(exchg);
         memcpy(ret.m_strExchg, exchg, len);
         ret.m_strExchg[len] = 0;
@@ -98,8 +90,8 @@ class WTSEntrust {
     inline bool isNet() const noexcept { return m_bIsNet; }
     inline bool isBuy() const noexcept { return m_bIsBuy; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) noexcept { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const noexcept { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) noexcept { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const noexcept { return m_pContract; }
 
    protected:
     char m_strExchg[MAX_EXCHANGE_LENGTH];
@@ -120,7 +112,7 @@ class WTSEntrust {
 
     QTBusinessType m_businessType;
 
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -184,8 +176,8 @@ class WTSEntrustAction {
     inline const char* getUserTag() const noexcept { return m_strUserTag; }
     inline char* getUserTag() noexcept { return m_strUserTag; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) noexcept { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const noexcept { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) noexcept { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const noexcept { return m_pContract; }
 
    protected:
     char m_strExchg[MAX_EXCHANGE_LENGTH];
@@ -198,7 +190,7 @@ class WTSEntrustAction {
     char m_strUserTag[64] = {0};
 
     QTBusinessType m_businessType;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -225,7 +217,7 @@ class WTSOrderInfo {
           m_orderType(WORT_Normal) {}
 
    public:
-    static inline WTSOrderInfo create(const WTSEntrust* entrust = NULL) noexcept {
+    static inline WTSOrderInfo create(const QTEntrust* entrust = NULL) noexcept {
         WTSOrderInfo ret;
 
         if (entrust != NULL) {
@@ -300,8 +292,8 @@ class WTSOrderInfo {
     inline bool isNet() const noexcept { return m_bIsNet; }
     inline bool isBuy() const noexcept { return m_bIsBuy; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) noexcept { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const noexcept { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) noexcept { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const noexcept { return m_pContract; }
 
    public:
     inline void setOrderDate(uint32_t uDate) noexcept { m_uInsertDate = uDate; }
@@ -360,7 +352,7 @@ class WTSOrderInfo {
     char m_strUserTag[64] = {0};
 
     QTBusinessType m_businessType;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 
     // 这部分是Order专有的成员
     uint32_t m_uInsertDate;
@@ -453,8 +445,8 @@ class WTSTradeInfo {
     inline bool isNet() const noexcept { return m_bIsNet; }
     inline bool isBuy() const noexcept { return m_bIsBuy; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) noexcept { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const noexcept { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) noexcept { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const noexcept { return m_pContract; }
 
    protected:
     char m_strExchg[MAX_EXCHANGE_LENGTH];   // 市场
@@ -479,7 +471,7 @@ class WTSTradeInfo {
     double m_uAmount;
 
     QTBusinessType m_businessType;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -532,8 +524,8 @@ class WTSPositionItem {
     inline void setBusinessType(QTBusinessType bType) { m_businessType = bType; }
     inline QTBusinessType getBusinessType() const { return m_businessType; }
 
-    inline void setContractInfo(WTSContractInfo* cInfo) { m_pContract = cInfo; }
-    inline WTSContractInfo* getContractInfo() const { return m_pContract; }
+    inline void setContractInfo(QTContractInfo* cInfo) { m_pContract = cInfo; }
+    inline QTContractInfo* getContractInfo() const { return m_pContract; }
 
    public:
     WTSPositionItem()
@@ -566,7 +558,7 @@ class WTSPositionItem {
     double m_dDynProfit;          // 浮动盈亏
 
     QTBusinessType m_businessType;
-    WTSContractInfo* m_pContract;
+    QTContractInfo* m_pContract;
 };
 
 //////////////////////////////////////////////////////////////////////////

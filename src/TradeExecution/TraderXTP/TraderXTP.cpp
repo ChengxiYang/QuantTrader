@@ -13,11 +13,11 @@
 
 #include "Common/Base/ModuleHelper.hpp"
 #include "Includes/IBaseDataMgr.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtError.hpp"
 #include "Includes/QtSessionInfo.hpp"
 #include "Includes/QtTradeDef.hpp"
-#include "Includes/QtConfig.hpp"
 
 // By Wesley @ 2022.01.05
 #include "Common/Base/fmtlib.h"
@@ -145,32 +145,25 @@ inline uint32_t makeRefID() {
 }
 
 TraderXTP::TraderXTP()
-    : _api(NULL),
-      _sink(NULL),
-      _ordref(makeRefID()),
-      _reqid(1),
-      _bd_mgr(NULL),
-      _tradingday(0),
-      _inited(false) {}
+    : _api(NULL), _sink(NULL), _ordref(makeRefID()), _reqid(1), _bd_mgr(NULL), _tradingday(0), _inited(false) {}
 
 TraderXTP::~TraderXTP() { _worker.stop(true); }
 
 #pragma region "XTP::API::TraderSpi"
 
-std::optional<WTSEntrust> TraderXTP::makeEntrust(XTPOrderInfo* order_info) {
+std::optional<QTEntrust> TraderXTP::makeEntrust(XTPOrderInfo* order_info) {
     std::string code, exchg;
     if (order_info->market == XTP_MKT_SH_A)
         exchg = "SSE";
     else
         exchg = "SZSE";
     code = order_info->ticker;
-    WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
+    QTContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
     if (ct == NULL) return std::nullopt;
 
-    WTSCommodityInfo* commInfo = ct->getCommInfo();
+    QTCommodityInfo* commInfo = ct->getCommInfo();
 
-    WTSEntrust pRet =
-        WTSEntrust::create(code.c_str(), (uint32_t)order_info->quantity, order_info->price, ct->getExchg());
+    QTEntrust pRet = QTEntrust::create(code.c_str(), (uint32_t)order_info->quantity, order_info->price, ct->getExchg());
     pRet.setContractInfo(ct);
     if (commInfo->isStock())
         pRet.setDirection(WDT_LONG);
@@ -195,10 +188,10 @@ std::optional<WTSOrderInfo> TraderXTP::makeOrderInfo(XTPQueryOrderRsp* order_inf
     else
         exchg = "SZSE";
     code = order_info->ticker;
-    WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
+    QTContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
     if (ct == NULL) return std::nullopt;
 
-    WTSCommodityInfo* commInfo = ct->getCommInfo();
+    QTCommodityInfo* commInfo = ct->getCommInfo();
 
     WTSOrderInfo pRet = WTSOrderInfo::create();
     pRet.setContractInfo(ct);
@@ -253,10 +246,10 @@ std::optional<WTSTradeInfo> TraderXTP::makeTradeInfo(XTPQueryTradeRsp* trade_inf
     else
         exchg = "SZSE";
     code = trade_info->ticker;
-    WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
+    QTContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
     if (ct == NULL) return std::nullopt;
 
-    WTSCommodityInfo* commInfo = ct->getCommInfo();
+    QTCommodityInfo* commInfo = ct->getCommInfo();
 
     WTSTradeInfo pRet = WTSTradeInfo::create(code.c_str(), exchg.c_str());
     pRet.setVolume((uint32_t)trade_info->quantity);
@@ -368,9 +361,9 @@ void TraderXTP::OnQueryPosition(XTPQueryStkPositionRsp* position, XTPRI* error_i
         else
             exchg = "SZSE";
         code += position->ticker;
-        WTSContractInfo* contract = _bd_mgr->getContract(code.c_str(), exchg.c_str());
+        QTContractInfo* contract = _bd_mgr->getContract(code.c_str(), exchg.c_str());
         if (contract) {
-            WTSCommodityInfo* commInfo = contract->getCommInfo();
+            QTCommodityInfo* commInfo = contract->getCommInfo();
             std::string key = fmt::format("{}-{}", code.c_str(), static_cast<int>(position->position_direction));
             auto it = _positions.find(key);
             if (it == _positions.end()) {
@@ -639,7 +632,7 @@ int TraderXTP::logout() {
     return 0;
 }
 
-int TraderXTP::orderInsert(WTSEntrust* entrust) {
+int TraderXTP::orderInsert(QTEntrust* entrust) {
     if (_api == NULL || _state != TS_ALLREADY) {
         return -1;
     }

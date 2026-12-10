@@ -1,19 +1,14 @@
-﻿/*!
- * \file WTSSessionInfo.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt交易时间模板对象定义
+﻿/*
+ * 交易时间模板对象定义
  */
-#pragma once
-#include <vector>
 
-#include "Common/Base/TimeUtils.hpp"
+#pragma once
 
 #include <memory>
 #include <string>
+#include <vector>
+
+#include "Common/Base/TimeUtils.hpp"
 
 #include "QtMarcos.h"
 
@@ -21,7 +16,7 @@ NS_QT_BEGIN
 
 static const char* DEFAULT_SESSIONID = "TRADING";
 
-class WTSSessionInfo {
+class QTSessionInfo {
    public:
     // 交易时段
     // typedef std::pair<uint32_t, uint32_t>	TradingSection;
@@ -52,13 +47,13 @@ class WTSSessionInfo {
     std::string m_strName;
 
    public:
-    explicit WTSSessionInfo(int32_t offset = 0) { m_uOffsetMins = offset; }
+    explicit QTSessionInfo(int32_t offset = 0) { m_uOffsetMins = offset; }
 
     const char* id() const { return m_strID.c_str(); }
     const char* name() const { return m_strName.c_str(); }
 
-    static std::unique_ptr<WTSSessionInfo> create(const char* sid, const char* name, int32_t offset = 0) {
-        auto pRet = std::make_unique<WTSSessionInfo>(offset);
+    static std::unique_ptr<QTSessionInfo> create(const char* sid, const char* name, int32_t offset = 0) {
+        auto pRet = std::make_unique<QTSessionInfo>(offset);
         pRet->m_strID = sid;
         pRet->m_strName = name;
         return pRet;

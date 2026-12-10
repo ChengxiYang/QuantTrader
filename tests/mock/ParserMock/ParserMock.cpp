@@ -17,12 +17,11 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/fmtlib.h"
+#include "Includes/DataDefine.h"
 #include "Includes/IBaseDataMgr.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtConfig.hpp"
-
-#include "Includes/DataDefine.h"
 
 template <typename... Args>
 inline void write_parser_log(IParserSpi* sink, QTLogLevel ll, const char* format, const Args&... args) {
@@ -282,7 +281,7 @@ void ParserMock::runSyntheticLoop() {
             st.price_tick = _default_price_tick;
 
             if (_bd_mgr != NULL) {
-                WTSContractInfo* cInfo = _bd_mgr->getContract(st.code.c_str(), st.exchg.c_str());
+                QTContractInfo* cInfo = _bd_mgr->getContract(st.code.c_str(), st.exchg.c_str());
                 if (cInfo != NULL && cInfo->getCommInfo() != NULL && cInfo->getCommInfo()->getPriceTick() > 0.0) {
                     st.price_tick = cInfo->getCommInfo()->getPriceTick();
                 }
@@ -496,18 +495,20 @@ bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<QTTick
     if (!ifs.read(&raw[0], fileSize)) return false;
 
     std::size_t offset = 0;
-    bool isOldStruct = false;
 
     // Auto-detect WonderTrader DataDefine BlockHeader (&^%$#@!\0)
     if (raw.size() >= sizeof(BlockHeader) && std::memcmp(raw.data(), BLK_FLAG, FLAG_SIZE) == 0) {
         const BlockHeader* hdr = reinterpret_cast<const BlockHeader*>(raw.data());
+        if (hdr->is_old_version()) {
+            write_parser_log(_sink, LL_ERROR, "[ParserMock] Legacy V1 .dsb block is not supported in binary replay");
+            return false;
+        }
         if (hdr->is_compressed()) {
             write_parser_log(_sink, LL_ERROR,
                              "[ParserMock] Compressed .dsb block is not directly supported in binary replay; "
                              "please supply uncompressed RT/His tick block or raw QTTickStruct stream");
             return false;
         }
-        isOldStruct = hdr->is_old_version();
         if (hdr->_type == BT_RT_Ticks) {
             offset = sizeof(RTDayBlockHeader);
         } else {
@@ -519,22 +520,11 @@ bool ParserMock::loadBinaryTicks(const std::string& filepath, std::vector<QTTick
     const char* dataPtr = raw.data() + offset;
     std::size_t payloadBytes = raw.size() - offset;
 
-    if (isOldStruct) {
-        std::size_t cnt = payloadBytes / sizeof(WTSTickStructOld);
-        outTicks.reserve(cnt);
-        const WTSTickStructOld* arr = reinterpret_cast<const WTSTickStructOld*>(dataPtr);
-        for (std::size_t i = 0; i < cnt; ++i) {
-            QTTickStruct ts;
-            ts = arr[i];
-            if (ts.code[0] != '\0') outTicks.emplace_back(ts);
-        }
-    } else {
-        std::size_t cnt = payloadBytes / sizeof(QTTickStruct);
-        outTicks.reserve(cnt);
-        const QTTickStruct* arr = reinterpret_cast<const QTTickStruct*>(dataPtr);
-        for (std::size_t i = 0; i < cnt; ++i) {
-            if (arr[i].code[0] != '\0') outTicks.emplace_back(arr[i]);
-        }
+    std::size_t cnt = payloadBytes / sizeof(QTTickStruct);
+    outTicks.reserve(cnt);
+    const QTTickStruct* arr = reinterpret_cast<const QTTickStruct*>(dataPtr);
+    for (std::size_t i = 0; i < cnt; ++i) {
+        if (arr[i].code[0] != '\0') outTicks.emplace_back(arr[i]);
     }
 
     return !outTicks.empty();

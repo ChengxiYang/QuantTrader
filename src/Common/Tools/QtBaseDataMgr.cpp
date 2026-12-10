@@ -9,12 +9,13 @@
  */
 #include "QtBaseDataMgr.h"
 
-#include "Common/SysUtils/QtConfigLoader.h"
-
-#include "Includes/QtContractInfo.hpp"
-#include "Includes/QtSessionInfo.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
+#include "Includes/QtContractInfo.hpp"
+#include "Includes/QtSessionInfo.hpp"
+
+#include "Common/SysUtils/QtConfigLoader.h"
+
 #include "QtLogger.h"
 
 const char* DEFAULT_HOLIDAY_TPL = "CHINA";
@@ -23,12 +24,12 @@ WTSBaseDataMgr::WTSBaseDataMgr() = default;
 
 WTSBaseDataMgr::~WTSBaseDataMgr() = default;
 
-WTSCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchgpid) {
+QTCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchgpid) {
     auto it = m_mapCommodities.find(exchgpid);
     return it == m_mapCommodities.end() ? NULL : it->second.get();
 }
 
-WTSCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchg, const char* pid) {
+QTCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchg, const char* pid) {
     char key[64] = {0};
     fmt::format_to(key, "{}.{}", exchg, pid);
 
@@ -36,7 +37,7 @@ WTSCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchg, const char* pi
     return it == m_mapCommodities.end() ? NULL : it->second.get();
 }
 
-WTSContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
+QTContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
     auto lKey = std::string(code);
 
     if (strlen(exchg) == 0) {
@@ -44,7 +45,7 @@ WTSContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg
         if (it == m_mapContracts.end()) return NULL;
 
         const auto& ayInst = it->second;
-        for (WTSContractInfo* cInfo : ayInst) {
+        for (QTContractInfo* cInfo : ayInst) {
             if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) return cInfo;
         }
         return NULL;
@@ -55,7 +56,7 @@ WTSContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg
             const auto& contractList = it->second;
             auto it2 = contractList.find(lKey);
             if (it2 != contractList.end()) {
-                WTSContractInfo* cInfo = it2->second.get();
+                QTContractInfo* cInfo = it2->second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) return cInfo;
             }
             return NULL;
@@ -71,14 +72,14 @@ uint32_t WTSBaseDataMgr::getContractSize(const char* exchg /* = "" */, uint32_t 
         auto it = m_mapExchgContract.find(std::string(exchg));
         if (it != m_mapExchgContract.end()) {
             for (const auto& kv : it->second) {
-                WTSContractInfo* cInfo = kv.second.get();
+                QTContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) ret++;
             }
         }
     } else {
         for (const auto& exKv : m_mapExchgContract) {
             for (const auto& kv : exKv.second) {
-                WTSContractInfo* cInfo = kv.second.get();
+                QTContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) ret++;
             }
         }
@@ -87,13 +88,13 @@ uint32_t WTSBaseDataMgr::getContractSize(const char* exchg /* = "" */, uint32_t 
     return ret;
 }
 
-std::vector<WTSContractInfo*> WTSBaseDataMgr::getContracts(const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
-    std::vector<WTSContractInfo*> ay;
+std::vector<QTContractInfo*> WTSBaseDataMgr::getContracts(const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
+    std::vector<QTContractInfo*> ay;
     if (strlen(exchg) > 0) {
         auto it = m_mapExchgContract.find(std::string(exchg));
         if (it != m_mapExchgContract.end()) {
             for (const auto& kv : it->second) {
-                WTSContractInfo* cInfo = kv.second.get();
+                QTContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate))
                     ay.push_back(cInfo);
             }
@@ -101,7 +102,7 @@ std::vector<WTSContractInfo*> WTSBaseDataMgr::getContracts(const char* exchg /* 
     } else {
         for (const auto& exKv : m_mapExchgContract) {
             for (const auto& kv : exKv.second) {
-                WTSContractInfo* cInfo = kv.second.get();
+                QTContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate))
                     ay.push_back(cInfo);
             }
@@ -111,8 +112,8 @@ std::vector<WTSContractInfo*> WTSBaseDataMgr::getContracts(const char* exchg /* 
     return ay;
 }
 
-std::vector<WTSSessionInfo*> WTSBaseDataMgr::getAllSessions() {
-    std::vector<WTSSessionInfo*> ay;
+std::vector<QTSessionInfo*> WTSBaseDataMgr::getAllSessions() {
+    std::vector<QTSessionInfo*> ay;
     ay.reserve(m_mapSessions.size());
     for (const auto& kv : m_mapSessions) {
         ay.push_back(kv.second.get());
@@ -120,13 +121,13 @@ std::vector<WTSSessionInfo*> WTSBaseDataMgr::getAllSessions() {
     return ay;
 }
 
-WTSSessionInfo* WTSBaseDataMgr::getSession(const char* sid) {
+QTSessionInfo* WTSBaseDataMgr::getSession(const char* sid) {
     auto it = m_mapSessions.find(sid);
     return it == m_mapSessions.end() ? NULL : it->second.get();
 }
 
-WTSSessionInfo* WTSBaseDataMgr::getSessionByCode(const char* code, const char* exchg /* = "" */) {
-    WTSContractInfo* ct = getContract(code, exchg);
+QTSessionInfo* WTSBaseDataMgr::getSessionByCode(const char* code, const char* exchg /* = "" */) {
+    QTContractInfo* ct = getContract(code, exchg);
     if (ct == NULL) return NULL;
 
     return ct->getCommInfo()->getSessionInfo();
@@ -168,7 +169,7 @@ bool WTSBaseDataMgr::loadSessions(const char* filename) {
     }
 
     for (const auto& item : sessions) {
-        auto sInfo = WTSSessionInfo::create(item.id.c_str(), item.name.c_str(), item.offset);
+        auto sInfo = QTSessionInfo::create(item.id.c_str(), item.name.c_str(), item.offset);
 
         if (item.has_single_auction) {
             sInfo->setAuctionTime(item.single_auction.from, item.single_auction.to);
@@ -190,7 +191,7 @@ bool WTSBaseDataMgr::loadSessions(const char* filename) {
     return true;
 }
 
-void parseCommodity(WTSCommodityInfo* pCommInfo, const CommodityRuleConfig& rule) {
+void parseCommodity(QTCommodityInfo* pCommInfo, const CommodityRuleConfig& rule) {
     pCommInfo->setPriceTick(rule.pricetick);
     pCommInfo->setVolScale(rule.volscale);
     pCommInfo->setCategory(rule.has_category ? (ContractCategory)rule.category : CC_Stock);
@@ -219,12 +220,11 @@ bool WTSBaseDataMgr::loadCommodities(const char* filename) {
             continue;
         }
 
-        auto pCommInfo = WTSCommodityInfo::create(
-            item.pid.c_str(), item.rule.name.c_str(), item.exchg.c_str(), item.rule.session.c_str(),
-            item.rule.holiday.c_str());
+        auto pCommInfo = QTCommodityInfo::create(item.pid.c_str(), item.rule.name.c_str(), item.exchg.c_str(),
+                                                 item.rule.session.c_str(), item.rule.holiday.c_str());
         parseCommodity(pCommInfo.get(), item.rule);
 
-        WTSSessionInfo* sInfo = getSession(item.rule.session.c_str());
+        QTSessionInfo* sInfo = getSession(item.rule.session.c_str());
         pCommInfo->setSessionInfo(sInfo);
 
         std::string key = fmt::format("{}.{}", item.exchg.c_str(), item.pid.c_str());
@@ -250,7 +250,7 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
     }
 
     for (const auto& item : contracts) {
-        WTSCommodityInfo* commInfo = NULL;
+        QTCommodityInfo* commInfo = NULL;
         std::string pid;
         if (item.has_product) {
             pid = item.product;
@@ -260,11 +260,11 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
             std::string sid = item.rules.session.empty() ? "ALLDAY" : item.rules.session;
             std::string hid = item.rules.holiday;
 
-            auto newComm = WTSCommodityInfo::create(pid.c_str(), item.name.c_str(), item.exchg_key.c_str(),
-                                                    sid.c_str(), hid.c_str());
+            auto newComm = QTCommodityInfo::create(pid.c_str(), item.name.c_str(), item.exchg_key.c_str(), sid.c_str(),
+                                                   hid.c_str());
             commInfo = newComm.get();
             parseCommodity(commInfo, item.rules);
-            WTSSessionInfo* sInfo = getSession(sid.c_str());
+            QTSessionInfo* sInfo = getSession(sid.c_str());
             commInfo->setSessionInfo(sInfo);
 
             std::string key = fmt::format("{}.{}", item.exchg_key.c_str(), pid.c_str());
@@ -280,9 +280,8 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
             continue;
         }
 
-        auto cInfoPtr =
-            WTSContractInfo::create(item.code.c_str(), item.name.c_str(), item.exchg.c_str(), pid.c_str());
-        WTSContractInfo* cInfo = cInfoPtr.get();
+        auto cInfoPtr = QTContractInfo::create(item.code.c_str(), item.name.c_str(), item.exchg.c_str(), pid.c_str());
+        QTContractInfo* cInfo = cInfoPtr.get();
 
         cInfo->setCommInfo(commInfo);
         cInfo->setVolumeLimits(item.maxmarketqty, item.maxlimitqty, item.minmarketqty, item.minlimitqty);
@@ -330,13 +329,13 @@ uint64_t WTSBaseDataMgr::getBoundaryTime(const char* stdPID, uint32_t tDate, boo
 
     std::string tplid = stdPID;
     bool isTpl = false;
-    WTSSessionInfo* sInfo = NULL;
+    QTSessionInfo* sInfo = NULL;
     if (isSession) {
         sInfo = getSession(stdPID);
         tplid = DEFAULT_HOLIDAY_TPL;
         isTpl = true;
     } else {
-        WTSCommodityInfo* cInfo = getCommodity(stdPID);
+        QTCommodityInfo* cInfo = getCommodity(stdPID);
         if (cInfo == NULL) return 0;
 
         sInfo = cInfo->getSessionInfo();
@@ -389,13 +388,13 @@ uint32_t WTSBaseDataMgr::calcTradingDate(const char* stdPID, uint32_t uDate, uin
 
     std::string tplid = stdPID;
     bool isTpl = false;
-    WTSSessionInfo* sInfo = NULL;
+    QTSessionInfo* sInfo = NULL;
     if (isSession) {
         sInfo = getSession(stdPID);
         tplid = DEFAULT_HOLIDAY_TPL;
         isTpl = true;
     } else {
-        WTSCommodityInfo* cInfo = getCommodity(stdPID);
+        QTCommodityInfo* cInfo = getCommodity(stdPID);
         if (cInfo == NULL) return uDate;
 
         sInfo = cInfo->getSessionInfo();
@@ -549,7 +548,7 @@ CodeSet* WTSBaseDataMgr::getSessionComms(const char* sid) {
 
 const char* WTSBaseDataMgr::getTplIDByPID(const char* pid) {
     const StringVector& ay = StrUtil::split(pid, ".");
-    WTSCommodityInfo* commInfo = getCommodity(ay[0].c_str(), ay[1].c_str());
+    QTCommodityInfo* commInfo = getCommodity(ay[0].c_str(), ay[1].c_str());
     if (commInfo == NULL) return "";
 
     return commInfo->getTradingTpl();

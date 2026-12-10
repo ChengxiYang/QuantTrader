@@ -43,7 +43,7 @@ void WtHftRtTicker::init(IDataReader* store, const char* sessionID) {
 
 void WtHftRtTicker::trigger_price(QTTickData* curTick) {
     if (_engine) {
-        WTSContractInfo* cInfo = curTick->getContractInfo();
+        QTContractInfo* cInfo = curTick->getContractInfo();
         std::string stdCode = curTick->code();
         _engine->on_tick(stdCode.c_str(), curTick);
 

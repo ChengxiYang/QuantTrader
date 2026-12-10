@@ -9,7 +9,7 @@
 #include "QtDataDef.hpp"
 
 NS_QT_BEGIN
-class WTSCommodityInfo;
+class QTCommodityInfo;
 class WTSTickSlice;
 class WTSKlineSlice;
 class QTTickData;
@@ -139,7 +139,7 @@ class IHftStraCtx {
         return 0;
     }
 
-    virtual WTSCommodityInfo* stra_get_comminfo(const char* stdCode) = 0;
+    virtual QTCommodityInfo* stra_get_comminfo(const char* stdCode) = 0;
     virtual std::unique_ptr<WTSKlineSlice> stra_get_bars(const char* stdCode, const char* period, uint32_t count) = 0;
     virtual std::unique_ptr<WTSTickSlice> stra_get_ticks(const char* stdCode, uint32_t count) = 0;
     virtual std::unique_ptr<WTSOrdDtlSlice> stra_get_order_detail(const char* stdCode, uint32_t count) = 0;

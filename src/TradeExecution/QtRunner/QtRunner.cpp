@@ -5,11 +5,11 @@
 #include "Common/Base/StrUtil.hpp"
 #include "Includes/QtContractInfo.hpp"
 
-#include "Common/SysUtils/SignalHook.hpp"
 #include "Common/SysUtils/QtConfigLoader.h"
+#include "Common/SysUtils/SignalHook.hpp"
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
-#include "Common/Tools/QtHelper.h"
 #include "../../StrategyEngine/hft/HftStraContext.h"
 
 const char* getBinDir() {
@@ -67,7 +67,7 @@ bool QtRunner::config(const std::string& filename) {
     if (!cfgBF.second.empty()) _hot_mgr.loadSeconds(cfgBF.second.c_str());
 
     auto ayContracts = _bd_mgr.getContracts();
-    for (WTSContractInfo* cInfo : ayContracts) {
+    for (QTContractInfo* cInfo : ayContracts) {
         bool isHot = _hot_mgr.isHot(cInfo->getExchg(), cInfo->getCode());
         bool isSecond = _hot_mgr.isSecond(cInfo->getExchg(), cInfo->getCode());
 

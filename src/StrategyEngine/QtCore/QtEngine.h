@@ -15,9 +15,9 @@
 #include "QtFilterMgr.h"
 
 NS_QT_BEGIN
-class WTSSessionInfo;
-class WTSCommodityInfo;
-class WTSContractInfo;
+class QTSessionInfo;
+class QTCommodityInfo;
+class QTContractInfo;
 
 class IBaseDataMgr;
 class IHotMgr;
@@ -81,9 +81,9 @@ class QtEngine : public QtPortContext, public IParserStub {
 
     inline IBaseDataMgr* get_basedata_mgr() { return _base_data_mgr; }
     inline IHotMgr* get_hot_mgr() { return _hot_mgr; }
-    WTSSessionInfo* get_session_info(const char* sid, bool isCode = false);
-    WTSCommodityInfo* get_commodity_info(const char* stdCode);
-    WTSContractInfo* get_contract_info(const char* stdCode);
+    QTSessionInfo* get_session_info(const char* sid, bool isCode = false);
+    QTCommodityInfo* get_commodity_info(const char* stdCode);
+    QTContractInfo* get_contract_info(const char* stdCode);
     std::string get_rawcode(const char* stdCode);
 
     std::unique_ptr<QTTickData> get_last_tick(uint32_t sid, const char* stdCode);
@@ -102,7 +102,7 @@ class QtEngine : public QtPortContext, public IParserStub {
      *	@stdCode	合约代码
      *	@commInfo	品种信息
      */
-    double get_exright_factor(const char* stdCode, WTSCommodityInfo* commInfo = NULL);
+    double get_exright_factor(const char* stdCode, QTCommodityInfo* commInfo = NULL);
 
     uint32_t get_adjusting_flag();
 

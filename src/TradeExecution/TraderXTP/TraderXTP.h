@@ -9,8 +9,8 @@
  */
 #pragma once
 
-#include <stdint.h>
 #include <optional>
+#include <stdint.h>
 #include <vector>
 
 #include "xtp_trader_api.h"
@@ -19,8 +19,8 @@
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/QtKVCache.hpp"
 #include "Common/Base/StdUtils.hpp"
-#include "Includes/ITraderApi.h"
 #include "Includes/FasterDefs.h"
+#include "Includes/ITraderApi.h"
 #include "Includes/QtTradeDef.hpp"
 
 USING_NS_QT;
@@ -84,7 +84,7 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
 
     virtual int logout() override;
 
-    virtual int orderInsert(WTSEntrust* eutrust) override;
+    virtual int orderInsert(QTEntrust* eutrust) override;
 
     virtual int orderAction(WTSEntrustAction* action) override;
 
@@ -102,7 +102,7 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
     void doLogin();
 
     inline std::optional<WTSOrderInfo> makeOrderInfo(XTPQueryOrderRsp* orderField);
-    inline std::optional<WTSEntrust> makeEntrust(XTPOrderInfo* entrustField);
+    inline std::optional<QTEntrust> makeEntrust(XTPOrderInfo* entrustField);
     inline std::optional<WTSTradeInfo> makeTradeInfo(XTPQueryTradeRsp* tradeField);
 
     inline bool extractEntrustID(const char* entrustid, uint32_t& orderRef);

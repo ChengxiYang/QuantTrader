@@ -30,7 +30,7 @@ enum class HftEventType : uint8_t {
 
 struct alignas(64) HftMarketEvent {
     HftEventType type;
-    WTSContractInfo* contract;
+    QTContractInfo* contract;
     union {
         QTTickStruct tick;
         QTSOrdertruct orddtl;

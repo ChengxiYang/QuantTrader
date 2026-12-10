@@ -32,63 +32,26 @@ using namespace std;
 bool proc_block_data(const char* tag, std::string& content, bool isBar, bool bKeepHead = true) {
     BlockHeader* header = (BlockHeader*)content.data();
 
-    bool bCmped = header->is_compressed();
-    bool bOldVer = header->is_old_version();
+    if (header->is_old_version()) {
+        WTSLogger::error("Legacy V1 block format is not supported while processing {} data of {}",
+                         isBar ? "bar" : "tick", tag);
+        return false;
+    }
 
-    // 如果既没有压缩，也不是老版本结构体，则直接返回
-    if (!bCmped && !bOldVer) {
+    // 如果没有压缩，直接返回
+    if (!header->is_compressed()) {
         if (!bKeepHead) content.erase(0, BLOCK_HEADER_SIZE);
         return true;
     }
 
-    std::string buffer;
-    if (bCmped) {
-        BlockHeaderV2* blkV2 = (BlockHeaderV2*)content.c_str();
-
-        if (content.size() != (sizeof(BlockHeaderV2) + blkV2->_size)) {
-            WTSLogger::error("Size check failed while processing {} data of {}", isBar ? "bar" : "tick", tag);
-            return false;
-        }
-
-        // 将文件头后面的数据进行解压
-        buffer = WTSCmpHelper::uncompress_data(content.data() + BLOCK_HEADERV2_SIZE, blkV2->_size);
-    } else {
-        if (!bOldVer) {
-            // 如果不是老版本，直接返回
-            if (!bKeepHead) content.erase(0, BLOCK_HEADER_SIZE);
-            return true;
-        } else {
-            buffer.append(content.data() + BLOCK_HEADER_SIZE, content.size() - BLOCK_HEADER_SIZE);
-        }
+    BlockHeaderV2* blkV2 = (BlockHeaderV2*)content.c_str();
+    if (content.size() != (sizeof(BlockHeaderV2) + blkV2->_size)) {
+        WTSLogger::error("Size check failed while processing {} data of {}", isBar ? "bar" : "tick", tag);
+        return false;
     }
 
-    if (bOldVer) {
-        if (isBar) {
-            std::string bufV2;
-            uint32_t barcnt = buffer.size() / sizeof(WTSBarStructOld);
-            bufV2.resize(barcnt * sizeof(QTBarStruct));
-            QTBarStruct* newBar = (QTBarStruct*)bufV2.data();
-            WTSBarStructOld* oldBar = (WTSBarStructOld*)buffer.data();
-            for (uint32_t idx = 0; idx < barcnt; idx++) {
-                newBar[idx] = oldBar[idx];
-            }
-            buffer.swap(bufV2);
-
-            WTSLogger::debug("{} bars of {} transferd to new version...", barcnt, tag);
-        } else {
-            uint32_t tick_cnt = buffer.size() / sizeof(WTSTickStructOld);
-            std::string bufv2;
-            bufv2.resize(sizeof(QTTickStruct) * tick_cnt);
-            QTTickStruct* newTick = (QTTickStruct*)bufv2.data();
-            WTSTickStructOld* oldTick = (WTSTickStructOld*)buffer.data();
-            for (uint32_t i = 0; i < tick_cnt; i++) {
-                newTick[i] = oldTick[i];
-            }
-            buffer.swap(bufv2);
-
-            WTSLogger::debug("{} ticks of {} transferd to new version...", tick_cnt, tag);
-        }
-    }
+    // 将文件头后面的数据进行解压
+    std::string buffer = WTSCmpHelper::uncompress_data(content.data() + BLOCK_HEADERV2_SIZE, blkV2->_size);
 
     if (bKeepHead) {
         // 原来的缓存，resize到文件头大小，再追加最终的数据
@@ -606,7 +569,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
     TimeUtils::Ticker ticker;
 
     BarsListPtr barsList = _bars_cache[_main_key];
-    WTSSessionInfo* sInfo = get_session_info(barsList->_code.c_str(), true);
+    QTSessionInfo* sInfo = get_session_info(barsList->_code.c_str(), true);
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(barsList->_code.c_str(), NULL);
     std::string commId = codeInfo.stdCommID();
 
@@ -755,7 +718,7 @@ void HisDataReplayer::run_by_bars(bool bNeedDump /* = false */) {
 
 void HisDataReplayer::run_by_tasks(bool bNeedDump /* = false */) {
     // 时间调度任务不为空,则按照时间调度任务回放
-    WTSSessionInfo* sInfo = NULL;
+    QTSessionInfo* sInfo = NULL;
     const char* DEF_SESS = (strlen(_task->_session) == 0) ? DEFAULT_SESSIONID : _task->_session;
     sInfo = _bd_mgr.getSession(DEF_SESS);
     WTSLogger::info("Start to backtest with task frequency from {}...", _begin_time);
@@ -1056,12 +1019,12 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                         const std::string& ticker = _ticker_keys[barsList->_code];
                         if (ticker == it->first) {
                             CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(barsList->_code.c_str(), &_hot_mgr);
-                            WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
+                            QTCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
 
                             std::string realCode = barsList->_code;
                             if (cInfo.isExright()) realCode = realCode.substr(0, realCode.size() - 1);
 
-                            WTSSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
+                            QTSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
                             uint32_t curTime = sInfo->getCloseTime();
                             // 开高低收
                             QTTickStruct curTS;
@@ -1168,13 +1131,13 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
 
                     if (nextBar.date == endTDate) {
                         CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(barsList->_code.c_str(), &_hot_mgr);
-                        WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
+                        QTCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
 
                         std::string realCode = barsList->_code;
                         if (commInfo->isStock() && cInfo.isExright())
                             realCode = realCode.substr(0, realCode.size() - 1);
 
-                        WTSSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
+                        QTSessionInfo* sInfo = get_session_info(realCode.c_str(), true);
                         uint32_t curTime = sInfo->getOpenTime();
                         // 开高低收
                         QTTickStruct curTS;
@@ -1227,7 +1190,7 @@ uint64_t HisDataReplayer::getNextTickTime(uint32_t curTDate, uint64_t stime /* =
         const char* stdCode = v.first.c_str();
         if (!checkTicks(stdCode, curTDate)) continue;
 
-        WTSSessionInfo* sInfo = get_session_info(stdCode, true);
+        QTSessionInfo* sInfo = get_session_info(stdCode, true);
 
         auto& tickList = _ticks_cache[stdCode];
         if (tickList._cursor == UINT_MAX) {
@@ -1809,7 +1772,7 @@ std::unique_ptr<WTSKlineSlice> HisDataReplayer::get_kline_slice(const char* stdC
 
     if (!bHasHisData) return NULL;
 
-    WTSSessionInfo* sInfo = get_session_info(stdCode, true);
+    QTSessionInfo* sInfo = get_session_info(stdCode, true);
     if (sInfo == NULL) {
         WTSLogger::error("Cannot find corresponding session of {}", stdCode);
         return NULL;
@@ -2309,7 +2272,7 @@ std::unique_ptr<QTTickData> HisDataReplayer::get_last_tick(const char* stdCode) 
     return std::make_unique<QTTickData>(tickList._items[tickList._cursor - 1]);
 }
 
-WTSCommodityInfo* HisDataReplayer::get_commodity_info(const char* stdCode) {
+QTCommodityInfo* HisDataReplayer::get_commodity_info(const char* stdCode) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
     return _bd_mgr.getCommodity(codeInfo._exchg, codeInfo._product);
 }
@@ -2324,11 +2287,11 @@ std::string HisDataReplayer::get_rawcode(const char* stdCode) {
     return "";
 }
 
-WTSSessionInfo* HisDataReplayer::get_session_info(const char* sid, bool isCode /* = false */) {
+QTSessionInfo* HisDataReplayer::get_session_info(const char* sid, bool isCode /* = false */) {
     if (!isCode) return _bd_mgr.getSession(sid);
 
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(sid, &_hot_mgr);
-    WTSCommodityInfo* cInfo = _bd_mgr.getCommodity(codeInfo._exchg, codeInfo._product);
+    QTCommodityInfo* cInfo = _bd_mgr.getCommodity(codeInfo._exchg, codeInfo._product);
     if (cInfo == NULL) return NULL;
 
     return cInfo->getSessionInfo();
@@ -2366,7 +2329,7 @@ double HisDataReplayer::calc_fee(const char* stdCode, double price, double qty, 
     if (it == _fee_map.end()) return 0.0;
 
     double ret = 0.0;
-    WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(stdPID);
+    QTCommodityInfo* commInfo = _bd_mgr.getCommodity(stdPID);
     const FeeItem& fItem = it->second;
     if (fItem._by_volume) {
         switch (offset) {
@@ -2569,7 +2532,7 @@ void HisDataReplayer::checkUnbars() {
 
         if (!bHasHisData) continue;
 
-        WTSSessionInfo* sInfo = get_session_info(stdCode.c_str(), true);
+        QTSessionInfo* sInfo = get_session_info(stdCode.c_str(), true);
 
         BarsListPtr& kBlkPair = _unbars_cache[key];
 
@@ -2900,7 +2863,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
     if (NULL == _bt_loader) return false;
 
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
-    WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
+    QTCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
     const char* stdPID = cInfo.stdCommID();
 
     std::string pname;
@@ -3052,7 +3015,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
 bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                           bool bSubbed /* = true*/) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
-    WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
+    QTCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
     std::string stdPID = StrUtil::printf("%s.%s", cInfo._exchg, cInfo._product);
 
     std::string p_suffix;
@@ -3743,7 +3706,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
 bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* stdCode, QTKlinePeriod period,
                                           bool bSubbed /* = true*/) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, &_hot_mgr);
-    WTSCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
+    QTCommodityInfo* commInfo = _bd_mgr.getCommodity(cInfo._exchg, cInfo._product);
     const char* stdPID = cInfo.stdCommID();
 
     uint32_t curDate = TimeUtils::getCurDate();

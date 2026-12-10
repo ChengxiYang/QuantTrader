@@ -16,7 +16,7 @@
 
 using namespace std;
 
-QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
+QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData* tick, QTSessionInfo* sInfo,
                                              bool bAlignSec /* = false*/) {
     if (klineData == NULL || tick == NULL) return NULL;
 
@@ -42,7 +42,7 @@ QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData
     }
 }
 
-QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, WTSSessionInfo* sInfo,
+QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, QTSessionInfo* sInfo,
                                              bool bAlignSec /* = false*/) {
     if (klineData == NULL || newBasicBar == NULL) return NULL;
 
@@ -59,7 +59,7 @@ QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTBarStruc
     }
 }
 
-QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+QTBarStruct* WTSDataFactory::updateMin1Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
                                             bool bAlignSec /* = false*/) {
     if (sInfo == NULL) return NULL;
 
@@ -156,7 +156,7 @@ QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData*
     return NULL;
 }
 
-QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+QTBarStruct* WTSDataFactory::updateMin1Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                             bool bAlignSec /* = false */) {
     // uint32_t curTime = tick->actiontime()/100000;
 
@@ -254,7 +254,7 @@ QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData*
     }
 }
 
-QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+QTBarStruct* WTSDataFactory::updateMin5Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
                                             bool bAlignSec /* = false*/) {
     if (sInfo == NULL) return NULL;
 
@@ -349,7 +349,7 @@ QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData*
     return NULL;
 }
 
-QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+QTBarStruct* WTSDataFactory::updateMin5Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                             bool bAlignSec /* = false */) {
     auto secMins = sInfo->getSecMinList();
 
@@ -425,7 +425,7 @@ QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData*
     }
 }
 
-QTBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
+QTBarStruct* WTSDataFactory::updateDayData(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t curDate = tick->tradingdate();
     uint32_t lastDate = klineData->date(klineData->size() - 1);
 
@@ -458,7 +458,7 @@ QTBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* 
     }
 }
 
-QTBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
+QTBarStruct* WTSDataFactory::updateSecData(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t seconds = klineData->times();
     uint32_t curSeconds = sInfo->timeToSeconds(tick->actiontime() / 1000);
     uint32_t barSeconds = (curSeconds / seconds) * seconds + seconds;
@@ -513,7 +513,7 @@ uint32_t WTSDataFactory::getPrevMinute(uint32_t curMinute, int period /* = 1 */)
 }
 
 std::unique_ptr<WTSKlineData> WTSDataFactory::extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period,
-                                                               uint32_t times, WTSSessionInfo* sInfo,
+                                                               uint32_t times, QTSessionInfo* sInfo,
                                                                bool bIncludeOpen /* = true */,
                                                                bool bAlignSec /* = false */) {
     if (baseKline == NULL || baseKline->size() == 0) return NULL;
@@ -535,7 +535,7 @@ std::unique_ptr<WTSKlineData> WTSDataFactory::extractKlineData(WTSKlineSlice* ba
 }
 
 std::unique_ptr<WTSKlineData> WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t times,
-                                                              WTSSessionInfo* sInfo, bool bIncludeOpen /* = true */,
+                                                              QTSessionInfo* sInfo, bool bIncludeOpen /* = true */,
                                                               bool bAlignSec /* = false */) {
     // 根据合约代码获取市场信息
     if (sInfo == NULL) return NULL;
@@ -643,7 +643,7 @@ std::unique_ptr<WTSKlineData> WTSDataFactory::extractMin1Data(WTSKlineSlice* bas
 }
 
 std::unique_ptr<WTSKlineData> WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t times,
-                                                              WTSSessionInfo* sInfo, bool bIncludeOpen /* = true */,
+                                                              QTSessionInfo* sInfo, bool bIncludeOpen /* = true */,
                                                               bool bAlignSec /* = false */) {
     if (sInfo == NULL) return NULL;
 
@@ -803,7 +803,7 @@ std::unique_ptr<WTSKlineData> WTSDataFactory::extractDayData(WTSKlineSlice* base
 }
 
 std::unique_ptr<WTSKlineData> WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds,
-                                                               WTSSessionInfo* sInfo, bool bUnixTime /* = false */,
+                                                               QTSessionInfo* sInfo, bool bUnixTime /* = false */,
                                                                bool bAlignSec /* = false */) {
     if (ayTicks == NULL || ayTicks->size() == 0) return NULL;
 

@@ -162,7 +162,7 @@ OrderIDs HftStraBaseCtx::stra_buy(const char* stdCode, double price, double qty,
             _engine->get_hot_mgr()->getCustomRawCode(cInfo._ruletag, cInfo.stdCommID(), _engine->get_trading_date());
         std::string realCode = CodeHelper::rawMonthCodeToStdCode(code.c_str(), cInfo._exchg);
 
-        WTSContractInfo* ct = _engine->get_basedata_mgr()->getContract(code.c_str(), cInfo._exchg);
+        QTContractInfo* ct = _engine->get_basedata_mgr()->getContract(code.c_str(), cInfo._exchg);
 
         _code_map[realCode] = stdCode;
 
@@ -176,7 +176,7 @@ OrderIDs HftStraBaseCtx::stra_buy(const char* stdCode, double price, double qty,
 
         return ids;
     } else {
-        WTSContractInfo* ct = _engine->get_basedata_mgr()->getContract(cInfo._code, cInfo._exchg);
+        QTContractInfo* ct = _engine->get_basedata_mgr()->getContract(cInfo._code, cInfo._exchg);
         if (ct == NULL) {
             log_error("Cannot find corresponding contract info of {}", stdCode);
             return OrderIDs();
@@ -196,7 +196,7 @@ OrderIDs HftStraBaseCtx::stra_buy(const char* stdCode, double price, double qty,
 OrderIDs HftStraBaseCtx::stra_sell(const char* stdCode, double price, double qty, const char* userTag,
                                    int flag /* = 0 */, bool bForceClose /* = false */) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _engine->get_hot_mgr());
-    WTSCommodityInfo* commInfo = _engine->get_basedata_mgr()->getCommodity(cInfo._exchg, cInfo._product);
+    QTCommodityInfo* commInfo = _engine->get_basedata_mgr()->getCommodity(cInfo._exchg, cInfo._product);
 
     // 如果不能做空，则要看可用持仓
     if (!commInfo->canShort()) {
@@ -217,7 +217,7 @@ OrderIDs HftStraBaseCtx::stra_sell(const char* stdCode, double price, double qty
             _engine->get_hot_mgr()->getCustomRawCode(cInfo._ruletag, cInfo.stdCommID(), _engine->get_trading_date());
         std::string realCode = CodeHelper::rawMonthCodeToStdCode(code.c_str(), cInfo._exchg);
 
-        WTSContractInfo* ct = _engine->get_basedata_mgr()->getContract(code.c_str(), cInfo._exchg);
+        QTContractInfo* ct = _engine->get_basedata_mgr()->getContract(code.c_str(), cInfo._exchg);
 
         _code_map[realCode] = stdCode;
 
@@ -230,7 +230,7 @@ OrderIDs HftStraBaseCtx::stra_sell(const char* stdCode, double price, double qty
         for (auto localid : ids) setUserTag(localid, userTag);
         return ids;
     } else {
-        WTSContractInfo* ct = _engine->get_basedata_mgr()->getContract(cInfo._code, cInfo._exchg);
+        QTContractInfo* ct = _engine->get_basedata_mgr()->getContract(cInfo._code, cInfo._exchg);
         if (ct == NULL) {
             log_error("Cannot find corresponding contract info of {}", stdCode);
             return OrderIDs();
@@ -338,9 +338,7 @@ uint32_t HftStraBaseCtx::stra_exit_short(const char* stdCode, double price, doub
     return _trader->closeShort(realCode.c_str(), price, qty, isToday, flag);
 }
 
-WTSCommodityInfo* HftStraBaseCtx::stra_get_comminfo(const char* stdCode) {
-    return _engine->get_commodity_info(stdCode);
-}
+QTCommodityInfo* HftStraBaseCtx::stra_get_comminfo(const char* stdCode) { return _engine->get_commodity_info(stdCode); }
 
 std::string HftStraBaseCtx::stra_get_rawcode(const char* stdCode) { return _engine->get_rawcode(stdCode); }
 
@@ -644,7 +642,7 @@ void HftStraBaseCtx::do_set_position(const char* stdCode, double qty, double pri
 
     log_info("Target position updated: {} -> {}", pInfo._volume, qty);
 
-    WTSCommodityInfo* commInfo = _engine->get_commodity_info(stdCode);
+    QTCommodityInfo* commInfo = _engine->get_commodity_info(stdCode);
 
     // 成交价
     double trdPx = curPx;
@@ -749,7 +747,7 @@ void HftStraBaseCtx::update_dyn_profit(const char* stdCode, QTTickData* newTick)
             bool isLong = decimal::gt(pInfo._volume, 0);
             double price = isLong ? newTick->bidprice(0) : newTick->askprice(0);
 
-            WTSCommodityInfo* commInfo = _engine->get_commodity_info(stdCode);
+            QTCommodityInfo* commInfo = _engine->get_commodity_info(stdCode);
             double dynprofit = 0;
             for (auto pit = pInfo._details.begin(); pit != pInfo._details.end(); pit++) {
                 DetailInfo& dInfo = *pit;

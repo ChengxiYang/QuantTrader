@@ -476,7 +476,7 @@ OrderIDs HftMocker::stra_cancel(const char* stdCode, bool isBuy, double qty /* =
 
 OrderIDs HftMocker::stra_buy(const char* stdCode, double price, double qty, const char* userTag, int flag /* = 0 */,
                              bool bForceClose /* = false */) {
-    WTSCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
+    QTCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
     if (commInfo == NULL) {
         log_error("Cannot find corresponding commodity info of {}", stdCode);
         return OrderIDs();
@@ -545,7 +545,7 @@ void HftMocker::update_dyn_profit(const char* stdCode, QTTickData* newTick) {
             bool isLong = decimal::gt(pInfo._volume, 0);
             double price = isLong ? newTick->bidprice(0) : newTick->askprice(0);
 
-            WTSCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
+            QTCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
             double dynprofit = 0;
             for (auto pit = pInfo._details.begin(); pit != pInfo._details.end(); pit++) {
                 DetailInfo& dInfo = *pit;
@@ -639,7 +639,7 @@ bool HftMocker::procOrder(uint32_t localid) {
 
 OrderIDs HftMocker::stra_sell(const char* stdCode, double price, double qty, const char* userTag, int flag /* = 0 */,
                               bool bForceClose /* = false */) {
-    WTSCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
+    QTCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
     if (commInfo == NULL) {
         log_error("Cannot find corresponding commodity info of %s", stdCode);
         return OrderIDs();
@@ -685,7 +685,7 @@ OrderIDs HftMocker::stra_sell(const char* stdCode, double price, double qty, con
     return ids;
 }
 
-WTSCommodityInfo* HftMocker::stra_get_comminfo(const char* stdCode) { return _replayer->get_commodity_info(stdCode); }
+QTCommodityInfo* HftMocker::stra_get_comminfo(const char* stdCode) { return _replayer->get_commodity_info(stdCode); }
 
 std::string HftMocker::stra_get_rawcode(const char* stdCode) { return _replayer->get_rawcode(stdCode); }
 
@@ -892,7 +892,7 @@ void HftMocker::do_set_position(const char* stdCode, double qty, double price /*
     log_debug("[{:04d}.{:05d}] {} position updated: {} -> {}", _replayer->get_min_time(), _replayer->get_secs(),
               stdCode, pInfo._volume, qty);
 
-    WTSCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
+    QTCommodityInfo* commInfo = _replayer->get_commodity_info(stdCode);
     if (commInfo == NULL) return;
 
     // 成交价

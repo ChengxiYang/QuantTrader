@@ -2,6 +2,7 @@
  * 交易通道对接接口定义文件
  */
 #pragma once
+
 #include <functional>
 #include <map>
 #include <set>
@@ -11,14 +12,15 @@
 #include "QtTypes.h"
 
 NS_QT_BEGIN
+
 struct TraderConfig;
-class WTSEntrust;
+class QTEntrust;
 class WTSOrderInfo;
 class WTSTradeInfo;
 class WTSEntrustAction;
 class WTSAccountInfo;
 class WTSPositionItem;
-class WTSContractInfo;
+class QTContractInfo;
 class WTSError;
 class QTTickData;
 class WTSNotify;
@@ -51,7 +53,7 @@ class IStkTraderApi {};
  */
 class IOptTraderSpi {
    public:
-    virtual void onRspEntrustOpt(WTSEntrust* entrust, WTSError* err) {}
+    virtual void onRspEntrustOpt(QTEntrust* entrust, WTSError* err) {}
     virtual void onRspOrdersOpt(const std::vector<WTSOrderInfo>& ayOrders) {}
     virtual void onPushOrderOpt(WTSOrderInfo* orderInfo) {}
 };
@@ -68,7 +70,7 @@ class IOptTraderApi {
      *	下单接口
      *	entrust 下单的具体数据结构
      */
-    virtual int orderInsertOpt(WTSEntrust* eutrust) { return -1; }
+    virtual int orderInsertOpt(QTEntrust* eutrust) { return -1; }
 
     /*
      *	订单操作接口
@@ -125,7 +127,7 @@ class ITraderSpi {
     /*
      *	委托回报
      */
-    virtual void onRspEntrust(WTSEntrust* entrust, WTSError* err) {}
+    virtual void onRspEntrust(QTEntrust* entrust, WTSError* err) {}
 
     /*
      * 资金查询回报
@@ -185,7 +187,10 @@ class ITraderApi {
     /*
      *	初始化解析管理器
      */
-    virtual bool init(const TraderConfig& params) { (void)params; return false; }
+    virtual bool init(const TraderConfig& params) {
+        (void)params;
+        return false;
+    }
 
     /*
      *	释放解析管理器
@@ -231,7 +236,7 @@ class ITraderApi {
      *	下单接口
      *	entrust 下单的具体数据结构
      */
-    virtual int orderInsert(WTSEntrust* eutrust) { return -1; }
+    virtual int orderInsert(QTEntrust* eutrust) { return -1; }
 
     /*
      *	订单操作接口

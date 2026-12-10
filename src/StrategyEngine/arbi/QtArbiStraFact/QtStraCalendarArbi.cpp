@@ -5,9 +5,9 @@
 #include <cstring>
 
 #include "Includes/IHftStraCtx.h"
+#include "Includes/QtConfig.hpp"
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtDataDef.hpp"
-#include "Includes/QtConfig.hpp"
 
 extern const char* FACT_NAME;
 
@@ -100,7 +100,8 @@ bool QtStraCalendarArbi::init(const HftStrategyConfig& cfg) {
     if (cfg.has("max_quote_lag_ms")) _max_quote_lag_ms = cfg.getUInt32("max_quote_lag_ms", _max_quote_lag_ms);
     if (cfg.has("order_timeout_ms")) _order_timeout_ms = cfg.getUInt32("order_timeout_ms", _order_timeout_ms);
     if (cfg.has("max_chase_retries")) _max_chase_retries = cfg.getUInt32("max_chase_retries", _max_chase_retries);
-    if (cfg.has("max_cancels_per_day")) _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
+    if (cfg.has("max_cancels_per_day"))
+        _max_cancels_per_day = cfg.getUInt32("max_cancels_per_day", _max_cancels_per_day);
     if (cfg.has("use_lock_position")) _use_lock_position = cfg.getBool("use_lock_position", _use_lock_position);
 
     if (_lots <= 0.0) _lots = 1.0;
@@ -114,7 +115,7 @@ void QtStraCalendarArbi::on_init(IHftStraCtx* ctx) {
     _ctx = ctx;
     if (ctx == nullptr) return;
 
-    WTSCommodityInfo* comm = ctx->stra_get_comminfo(_near_code.c_str());
+    QTCommodityInfo* comm = ctx->stra_get_comminfo(_near_code.c_str());
     if (comm != nullptr && comm->getPriceTick() > 0.0) {
         _price_tick = comm->getPriceTick();
     }
@@ -403,7 +404,8 @@ void QtStraCalendarArbi::dispatchActivePair(IHftStraCtx* ctx, SpreadState target
     const double nearPx = nearIsBuy ? roundToTick(_near_quote.ask1 + offset, _price_tick, true)
                                     : roundToTick(_near_quote.bid1 - offset, _price_tick, false);
 
-    const uint32_t farOid = submitFutureOrder(ctx, _far_code, farIsBuy, isOpen, farPx, qty, "cal_pair_far", _hedge_order_flag);
+    const uint32_t farOid =
+        submitFutureOrder(ctx, _far_code, farIsBuy, isOpen, farPx, qty, "cal_pair_far", _hedge_order_flag);
     const uint32_t nearOid =
         submitFutureOrder(ctx, _near_code, nearIsBuy, isOpen, nearPx, qty, "cal_pair_near", _hedge_order_flag);
 
@@ -553,8 +555,8 @@ void QtStraCalendarArbi::chaseLeg(IHftStraCtx* ctx, bool isNearLeg, uint64_t now
 
     const QuoteSnap& q = isNearLeg ? _near_quote : _far_quote;
     const double offset = static_cast<double>(_chase_offset_ticks) * _price_tick;
-    const double px = leg.is_buy ? roundToTick(q.ask1 + offset, _price_tick, true)
-                                 : roundToTick(q.bid1 - offset, _price_tick, false);
+    const double px =
+        leg.is_buy ? roundToTick(q.ask1 + offset, _price_tick, true) : roundToTick(q.bid1 - offset, _price_tick, false);
     const bool isOpen = (_state == SpreadState::HEDGING_SHORT_SPREAD || _state == SpreadState::HEDGING_LONG_SPREAD);
     const uint32_t oid = submitFutureOrder(ctx, isNearLeg ? _near_code : _far_code, leg.is_buy, isOpen, px, remain,
                                            "cal_chase", _hedge_order_flag);
@@ -564,8 +566,8 @@ void QtStraCalendarArbi::chaseLeg(IHftStraCtx* ctx, bool isNearLeg, uint64_t now
     leg.send_ms = nowMs;
 
     char msg[180];
-    std::snprintf(msg, sizeof(msg), "[CalendarSpreadArbi:%s] chase %s leg attempt=%u/%u px=%.2f remain=%.0f oid=%u", id(),
-                  isNearLeg ? "NEAR" : "FAR", leg.chase_count, _max_chase_retries, px, remain, oid);
+    std::snprintf(msg, sizeof(msg), "[CalendarSpreadArbi:%s] chase %s leg attempt=%u/%u px=%.2f remain=%.0f oid=%u",
+                  id(), isNearLeg ? "NEAR" : "FAR", leg.chase_count, _max_chase_retries, px, remain, oid);
     ctx->stra_log_warn(msg);
 }
 

@@ -12,7 +12,6 @@ NS_QT_BEGIN
 /*
  *	合约分类
  */
-// 从CTP复制过来的
 typedef enum TagContractCategory {
     CC_Stock = 0,        // 股票
     CC_ETF = 1,          // ETF

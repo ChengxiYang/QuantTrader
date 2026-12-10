@@ -12,10 +12,10 @@
 #include "Includes/QtSessionInfo.hpp"
 
 #include "Common/SysUtils/QtConfigLoader.h"
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtDtMgr.h"
-#include "Common/Tools/QtHelper.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -63,12 +63,12 @@ void QtEngine::set_trading_date(uint32_t curTDate) {
     WtHelper::setTDate(curTDate);
 }
 
-WTSCommodityInfo* QtEngine::get_commodity_info(const char* stdCode) {
+QTCommodityInfo* QtEngine::get_commodity_info(const char* stdCode) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     return _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
 }
 
-WTSContractInfo* QtEngine::get_contract_info(const char* stdCode) {
+QTContractInfo* QtEngine::get_contract_info(const char* stdCode) {
     CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     return _base_data_mgr->getContract(cInfo._code, cInfo._exchg);
 }
@@ -83,11 +83,11 @@ std::string QtEngine::get_rawcode(const char* stdCode) {
     return "";
 }
 
-WTSSessionInfo* QtEngine::get_session_info(const char* sid, bool isCode /* = false */) {
+QTSessionInfo* QtEngine::get_session_info(const char* sid, bool isCode /* = false */) {
     if (!isCode) return _base_data_mgr->getSession(sid);
 
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(sid, _hot_mgr);
-    WTSCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
+    QTCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
     if (cInfo == NULL) return NULL;
 
     return _base_data_mgr->getSession(cInfo->getSession());
@@ -101,7 +101,7 @@ void QtEngine::on_tick(const char* stdCode, QTTickData* curTick) {
         bool bTriggered = false;
         auto it = _sig_map.find(stdCode);
         if (it != _sig_map.end()) {
-            WTSSessionInfo* sInfo = get_session_info(stdCode, true);
+            QTSessionInfo* sInfo = get_session_info(stdCode, true);
 
             if (sInfo->isInTradingTime(_cur_raw_time, true)) {
                 const SigInfo& sInfo = it->second;
@@ -130,7 +130,7 @@ void QtEngine::on_tick(const char* stdCode, QTTickData* curTick) {
         if (pInfo->_volume == 0) {
             pInfo->_dynprofit = 0;
         } else {
-            WTSCommodityInfo* commInfo = get_commodity_info(code.c_str());
+            QTCommodityInfo* commInfo = get_commodity_info(code.c_str());
             double dynprofit = 0;
             for (auto pit = pInfo->_details.begin(); pit != pInfo->_details.end(); pit++) {
                 DetailInfo& dInfo = *pit;
@@ -502,12 +502,15 @@ std::unique_ptr<WTSTickSlice> QtEngine::get_tick_slice(uint32_t sid, const char*
     return _data_mgr->get_tick_slice(code, count);
 }
 
-std::unique_ptr<QTTickData> QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
+std::unique_ptr<QTTickData> QtEngine::get_last_tick(uint32_t sid, const char* stdCode) {
+    return _data_mgr->grab_last_tick(stdCode);
+}
 
-std::unique_ptr<WTSKlineSlice> QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
-                                                         uint32_t times /* = 1 */, uint64_t etime /* = 0 */) {
+std::unique_ptr<WTSKlineSlice> QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period,
+                                                         uint32_t count, uint32_t times /* = 1 */,
+                                                         uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
-    WTSCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
+    QTCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
     if (cInfo == NULL) return NULL;
 
     thread_local static char key[64] = {0};
@@ -536,7 +539,7 @@ void QtEngine::handle_push_quote(QTTickData* curTick) {
     on_tick(stdCode.c_str(), curTick);
 
     double price = curTick->price();
-    WTSContractInfo* cInfo = curTick->getContractInfo();
+    QTContractInfo* cInfo = curTick->getContractInfo();
 
     // if(hotFlag == 1)
     if (!cInfo->isFlat()) {
@@ -564,7 +567,7 @@ double QtEngine::get_cur_price(const char* stdCode) {
         auto lastTick = _data_mgr->grab_last_tick(fCode.c_str());
         if (!lastTick) return 0.0;
 
-        WTSContractInfo* cInfo = lastTick->getContractInfo();
+        QTContractInfo* cInfo = lastTick->getContractInfo();
 
         double ret = lastTick->price();
 
@@ -593,7 +596,7 @@ double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
     auto lastTick = _data_mgr->grab_last_tick(fCode.c_str());
     if (!lastTick) return 0.0;
 
-    WTSCommodityInfo* commInfo = get_commodity_info(fCode.c_str());
+    QTCommodityInfo* commInfo = get_commodity_info(fCode.c_str());
 
     double ret = 0.0;
     switch (flag) {
@@ -621,7 +624,7 @@ double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
     return ret;
 }
 
-double QtEngine::get_exright_factor(const char* stdCode, WTSCommodityInfo* commInfo /* = NULL */) {
+double QtEngine::get_exright_factor(const char* stdCode, QTCommodityInfo* commInfo /* = NULL */) {
     if (commInfo == NULL) commInfo = get_commodity_info(stdCode);
 
     if (commInfo == NULL) return 1.0;
@@ -718,7 +721,7 @@ void QtEngine::load_fees(const char* filename) {
     for (const auto& item : fees) {
         const StringVector& ay = StrUtil::split(item.full_pid, ".");
         if (ay.size() < 2) continue;
-        WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(ay[0].c_str(), ay[1].c_str());
+        QTCommodityInfo* commInfo = _base_data_mgr->getCommodity(ay[0].c_str(), ay[1].c_str());
         if (commInfo == NULL) continue;
 
         commInfo->setFeeRates(item.open, item.close, item.closetoday, item.byvolume);
@@ -738,7 +741,7 @@ double QtEngine::calc_fee(const char* stdCode, double price, double qty, uint32_
     }
 
     double ret = 0.0;
-    WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(stdPID);
+    QTCommodityInfo* commInfo = _base_data_mgr->getCommodity(stdPID);
     const FeeItem& fItem = it->second;
     if (fItem._by_volume) {
         switch (offset) {
@@ -826,7 +829,7 @@ void QtEngine::do_set_position(const char* stdCode, double qty, double curPx /* 
     double diff = qty - pInfo->_volume;
 
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
-    WTSCommodityInfo* commInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
+    QTCommodityInfo* commInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
 
     WTSFundStruct& fundInfo = _port_fund->fundInfo();
 

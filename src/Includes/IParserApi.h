@@ -15,7 +15,7 @@ class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
 struct ParserConfig;
-class WTSContractInfo;
+class QTContractInfo;
 class IBaseDataMgr;
 
 /*
@@ -34,7 +34,7 @@ class IParserSpi {
      *	处理合约列表
      *	@aySymbols	合约列表,基础元素为WTSContractInfo*
      */
-    virtual void handleSymbolList(const std::vector<WTSContractInfo*>& aySymbols) = 0;
+    virtual void handleSymbolList(const std::vector<QTContractInfo*>& aySymbols) = 0;
 
     /*
      *	处理实时行情
@@ -85,7 +85,10 @@ class IParserApi {
      *	@config	模块配置
      *	返回值	是否初始化成功
      */
-    virtual bool init(const ParserConfig& config) { (void)config; return false; }
+    virtual bool init(const ParserConfig& config) {
+        (void)config;
+        return false;
+    }
 
     /*
      *	释放解析模块

@@ -101,7 +101,7 @@ class HftMocker : public IDataSink, public IHftStraCtx {
     virtual OrderIDs stra_sell(const char* stdCode, double price, double qty, const char* userTag, int flag = 0,
                                bool bForceClose = false) override;
 
-    virtual WTSCommodityInfo* stra_get_comminfo(const char* stdCode) override;
+    virtual QTCommodityInfo* stra_get_comminfo(const char* stdCode) override;
 
     virtual std::unique_ptr<WTSKlineSlice> stra_get_bars(const char* stdCode, const char* period,
                                                          uint32_t count) override;
@@ -251,7 +251,7 @@ class HftMocker : public IDataSink, public IHftStraCtx {
     StdRecurMutex _mtx_ords;
     Orders _orders;
 
-    typedef wt_hashmap<std::string, WTSCommodityInfo*> CommodityMap;
+    typedef wt_hashmap<std::string, QTCommodityInfo*> CommodityMap;
     CommodityMap _commodities;
 
     // 用户数据

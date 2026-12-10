@@ -41,7 +41,7 @@ class TraderMock : public ITraderApi {
     int login(const char* user, const char* pass, const char* productInfo) override;
     int logout() override;
 
-    int orderInsert(WTSEntrust* entrust) override;
+    int orderInsert(QTEntrust* entrust) override;
     int orderAction(WTSEntrustAction* action) override;
 
     int queryAccount() override;
@@ -104,7 +104,7 @@ class TraderMock : public ITraderApi {
     void enqueueTask(std::function<void()> task);
     void workerLoop();
 
-    void handleOrderInsert(WTSEntrust* entrust);
+    void handleOrderInsert(QTEntrust* entrust);
     void handleOrderCancel(WTSEntrustAction* action);
     void executeFill(const std::string& orderId, double fillQty);
 

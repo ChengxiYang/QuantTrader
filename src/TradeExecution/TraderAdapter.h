@@ -1,5 +1,8 @@
 ﻿#pragma once
 
+#include <memory>
+#include <vector>
+
 #include "Common/Base/BoostFile.hpp"
 #include "Common/Base/SpinMutex.hpp"
 #include "Common/Base/StdUtils.hpp"
@@ -7,16 +10,13 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IEventNotifier.h"
 #include "Includes/ITraderApi.h"
-#include <memory>
-#include <vector>
-
 #include "Includes/QtConfig.hpp"
 #include "Includes/QtRiskDef.hpp"
 
 NS_QT_BEGIN
 class ActionPolicyMgr;
-class WTSContractInfo;
-class WTSCommodityInfo;
+class QTContractInfo;
+class QTCommodityInfo;
 
 class ITrdNotifySink;
 
@@ -100,13 +100,13 @@ class TraderAdapter : public ITraderSpi {
     void queryFund();
 
    private:
-    uint32_t doEntrust(WTSEntrust* entrust);
+    uint32_t doEntrust(QTEntrust* entrust);
     bool doCancel(WTSOrderInfo* ordInfo);
 
     inline void printPosition(const char* stdCode, const PosItem& pItem);
 
-    inline WTSContractInfo* getContract(const char* stdCode);
-    inline WTSCommodityInfo* getCommodify(const char* stdCommID);
+    inline QTContractInfo* getContract(const char* stdCode);
+    inline QTCommodityInfo* getCommodify(const char* stdCommID);
 
     const RiskParams* getRiskParams(const char* stdCode);
 
@@ -131,17 +131,17 @@ class TraderAdapter : public ITraderSpi {
 
     void enumPosition(FuncEnumChnlPosCallBack cb);
 
-    uint32_t openLong(const char* stdCode, double price, double qty, int flag, WTSContractInfo* cInfo = NULL);
-    uint32_t openShort(const char* stdCode, double price, double qty, int flag, WTSContractInfo* cInfo = NULL);
+    uint32_t openLong(const char* stdCode, double price, double qty, int flag, QTContractInfo* cInfo = NULL);
+    uint32_t openShort(const char* stdCode, double price, double qty, int flag, QTContractInfo* cInfo = NULL);
     uint32_t closeLong(const char* stdCode, double price, double qty, bool isToday, int flag,
-                       WTSContractInfo* cInfo = NULL);
+                       QTContractInfo* cInfo = NULL);
     uint32_t closeShort(const char* stdCode, double price, double qty, bool isToday, int flag,
-                        WTSContractInfo* cInfo = NULL);
+                        QTContractInfo* cInfo = NULL);
 
     OrderIDs buy(const char* stdCode, double price, double qty, int flag, bool bForceClose,
-                 WTSContractInfo* cInfo = NULL);
+                 QTContractInfo* cInfo = NULL);
     OrderIDs sell(const char* stdCode, double price, double qty, int flag, bool bForceClose,
-                  WTSContractInfo* cInfo = NULL);
+                  QTContractInfo* cInfo = NULL);
     bool cancel(uint32_t localid);
     OrderIDs cancel(const char* stdCode, bool isBuy, double qty = 0);
 
@@ -169,7 +169,7 @@ class TraderAdapter : public ITraderSpi {
 
     virtual void onLogout() override;
 
-    virtual void onRspEntrust(WTSEntrust* entrust, WTSError* err) override;
+    virtual void onRspEntrust(QTEntrust* entrust, WTSError* err) override;
 
     virtual void onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) override;
 

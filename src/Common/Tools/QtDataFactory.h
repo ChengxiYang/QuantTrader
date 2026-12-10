@@ -20,7 +20,7 @@ class WTSDataFactory : public IDataFactory {
      *	@tick		tick数据
      *	@sInfo		交易时间模板
      */
-    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, QTSessionInfo* sInfo,
                                          bool bAlignSec = false);
 
     /*
@@ -29,7 +29,7 @@ class WTSDataFactory : public IDataFactory {
      *	@newBasicBar	基础周期K线数据
      *	@sInfo			交易时间模板
      */
-    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, WTSSessionInfo* sInfo,
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, QTSessionInfo* sInfo,
                                          bool bAlignSec = false);
 
     /*
@@ -42,7 +42,7 @@ class WTSDataFactory : public IDataFactory {
      *	@bAlignSec	是否按小节对齐
      */
     virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period,
-                                                           uint32_t times, WTSSessionInfo* sInfo,
+                                                           uint32_t times, QTSessionInfo* sInfo,
                                                            bool bIncludeOpen = true, bool bAlignSec = false);
 
     /*
@@ -54,7 +54,7 @@ class WTSDataFactory : public IDataFactory {
      *	@bAlignSec	是否按小节对齐
      */
     virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds,
-                                                           WTSSessionInfo* sInfo, bool bUnixTime = false,
+                                                           QTSessionInfo* sInfo, bool bUnixTime = false,
                                                            bool bAlignSec = false);
 
     /*
@@ -65,21 +65,21 @@ class WTSDataFactory : public IDataFactory {
     virtual bool mergeKlineData(WTSKlineData* klineData, WTSKlineData* newKline);
 
    protected:
-    QTBarStruct* updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+    QTBarStruct* updateMin1Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                 bool bAlignSec = false);
-    QTBarStruct* updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+    QTBarStruct* updateMin5Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
                                 bool bAlignSec = false);
-    QTBarStruct* updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
-    QTBarStruct* updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
+    QTBarStruct* updateDayData(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
+    QTBarStruct* updateSecData(QTSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick);
 
-    QTBarStruct* updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+    QTBarStruct* updateMin1Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
                                 bool bAlignSec = false);
-    QTBarStruct* updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+    QTBarStruct* updateMin5Data(QTSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
                                 bool bAlignSec = false);
 
-    std::unique_ptr<WTSKlineData> extractMin1Data(WTSKlineSlice* baseKline, uint32_t times, WTSSessionInfo* sInfo,
+    std::unique_ptr<WTSKlineData> extractMin1Data(WTSKlineSlice* baseKline, uint32_t times, QTSessionInfo* sInfo,
                                                   bool bIncludeOpen = true, bool bAlignSec = false);
-    std::unique_ptr<WTSKlineData> extractMin5Data(WTSKlineSlice* baseKline, uint32_t times, WTSSessionInfo* sInfo,
+    std::unique_ptr<WTSKlineData> extractMin5Data(WTSKlineSlice* baseKline, uint32_t times, QTSessionInfo* sInfo,
                                                   bool bIncludeOpen = true, bool bAlignSec = false);
     std::unique_ptr<WTSKlineData> extractDayData(WTSKlineSlice* baseKline, uint32_t times, bool bIncludeOpen = true);
 
