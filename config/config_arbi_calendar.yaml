@@ -1,79 +1,69 @@
-# QuantTrader 中金所股指期货跨期套利配置文件（HFT 无锁引擎 + CalendarSpreadArbi）
-# 启动示例：
-#   ./QtRunner -c ./config_arbi_calendar.yaml
-
+# QuantTrader 中金所股指期货跨期套利配置
 basefiles:
-  session: "./sessions.json"
   commodity: "./commodities.json"
   contract: "./contracts.json"
-  holiday: "./holidays.json"
 
-env:
-  name: "hft"
-  mode: "product"
-  spsc_queue: true
-  spsc_busy_spin: false
-  cpu_core: -1
-  product:
-    session: "ALLDAY"
+log:
+  file: "./logs/arbi_calendar.log"
+  level: "info"
+  console: true
 
-bspolicy: "./bspolicy.json"
+engine:
+  core_id: -1
+  busy_spin: false
+  telemetry_interval_sec: 10
 
-parsers:
-  - active: true
-    id: "parser_cal_mock"
-    module: "ParserMock"
-    code: "CFFEX.IF2612,CFFEX.IF2703"
-    check_time: false
+risk:
+  enabled: true
+  enable_stp: true
+  max_orders_per_sec: 100
+  max_cancels_per_sec: 100
+  max_cancels_per_day: 500
+  max_daily_loss: 100000.0
+
+market_gateways:
+  - id: "md_cal_mock"
+    plugin: "MockMarketGateway"
+    active: true
     mode: "synthetic"
-    interval_ms: 200
+    interval_ms: 50
     volatility: 0.0012
     seed: 2027
-    use_local_time: true
     prices:
       "CFFEX.IF2612": 4010.0
       "CFFEX.IF2703": 4015.0
 
-traders:
-  - active: true
-    id: "trader_cal_mock"
-    module: "TraderMock"
-    user: "cal_mock_user"
-    pass: "cal_mock_pass"
-    savedata: false
+trade_gateways:
+  - id: "td_fut_mock"
+    plugin: "MockTradeGateway"
+    active: true
+    exchanges: ["CFFEX"]
     init_cash: 3000000.0
-    commission_rate: 0.000023
-    fill_mode: "instant"
-    fill_delay_ms: 30
-    t_plus_one: false
+    fill_mode: "delayed"
+    fill_delay_ms: 15
 
 strategies:
-  hft:
-    - active: true
-      id: "cal_if_2612_2703"
-      name: "QtArbiStraFact.CalendarSpreadArbi"
-      trader: "trader_cal_mock"
-      agent: true
-      slippage: 0
-      params:
-        near_code: "CFFEX.IF.IF2612"
-        far_code: "CFFEX.IF.IF2703"
-        maker_taker_mode: true      # 远月被动挂单 + 近月瞬间对冲
-        use_dynamic_ema: true       # 动态滚动 EMA 价差均值回归
-        fair_spread_pts: 5.0
-        ema_alpha: 0.02
-        warmup_ticks: 30
-        open_spread_pts: 1.6        # 偏离锚点 >= 1.6 点触发
-        close_spread_pts: 0.4       # 回归至 0.4 点以内平仓
-        lots: 1
-        min_bbo_qty: 1
-        hedge_offset_ticks: 2
-        chase_offset_ticks: 4
-        requote_ticks: 1
-        hedge_order_flag: 0         # 实盘可设为 1 (FAK)
-        min_quote_life_ms: 500
-        max_quote_lag_ms: 1000
-        order_timeout_ms: 2000
-        max_chase_retries: 3
-        max_cancels_per_day: 400
-        use_lock_position: true     # 中金所日内锁仓规避 10 倍平今费
+  - id: "cal_if_2612_2703"
+    type: "CalendarSpreadArbi"
+    active: true
+    params:
+      near_code: "CFFEX.IF2612"
+      far_code: "CFFEX.IF2703"
+      use_dynamic_ema: true
+      fair_spread_pts: 5.0
+      ema_alpha: 0.02
+      warmup_ticks: 30
+      open_spread_pts: 1.6
+      close_spread_pts: 0.4
+      lots: 1
+      min_bbo_qty: 1
+      hedge_offset_ticks: 2
+      chase_offset_ticks: 4
+      requote_ticks: 1
+      hedge_order_flag: 1
+      min_quote_life_ms: 500
+      max_quote_lag_ms: 1000
+      order_timeout_ms: 2000
+      max_chase_retries: 3
+      max_cancels_per_day: 400
+      use_lock_position: true

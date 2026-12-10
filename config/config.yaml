@@ -1,80 +1,74 @@
-# QuantTrader 极简高频/套利引擎主配置文件（纯 HFT 引擎 + ParserMock + TraderMock）
-# 编译完成后，CMake 会自动将 config/ 下所有文件拷贝到 QtRunner 输出目录，
-# 直接在 build/build_x64/<BuildType>/bin/QtRunner 下执行 ./QtRunner 即可启动。
-
+# QuantTrader 低延时高频引擎主配置（ETF 做市示例）
 basefiles:
-  session: "./sessions.json"
   commodity: "./commodities.json"
   contract: "./contracts.json"
-  holiday: "./holidays.json"
 
-env:
-  name: "hft"
-  mode: "product"
-  product:
-    # 默认使用 ALLDAY（00:00-24:00），方便在非盘中随时全链路试运行；
-    # 实盘或模拟盘中时段测试时可切换为 STK_SHSZ 或 CFFEX 交易时段
-    session: "ALLDAY"
+log:
+  file: "./logs/quanttrader.log"
+  level: "info"
+  console: true
+  pin_core: -1
 
-bspolicy: "./bspolicy.json"
+engine:
+  core_id: -1
+  busy_spin: false
+  realtime_prio: false
+  lock_memory: false
+  telemetry_interval_sec: 10
 
-# 行情通道配置
-parsers:
-  - active: true
-    id: "parser_mock"
-    module: "ParserMock"
-    code: "SSE.600000,SSE.510300,SZSE.159915"
-    check_time: false
+risk:
+  enabled: true
+  enable_stp: true
+  enable_price_collar: true
+  price_collar_bps: 200
+  enforce_lot_size: true
+  max_order_qty: 1000000
+  max_order_notional: 20000000.0
+  max_orders_per_sec: 100
+  max_cancels_per_sec: 100
+  max_cancels_per_day: 2000
+  max_daily_loss: 50000.0
+
+market_gateways:
+  - id: "md_mock"
+    plugin: "MockMarketGateway"
+    active: true
     mode: "synthetic"
-    interval_ms: 200
+    interval_ms: 50
     volatility: 0.0012
     seed: 42
-    use_local_time: true
     prices:
-      "SSE.600000": 10.20
       "SSE.510300": 4.150
-      "SZSE.159915": 2.180
 
-# 交易通道配置
-traders:
-  - active: true
-    id: "trader_mock"
-    module: "TraderMock"
-    user: "mock_user"
-    pass: "mock_pass"
-    savedata: false
-    init_cash: 1000000.0
-    commission_rate: 0.0003
-    fill_mode: "instant"
-    fill_delay_ms: 50
-    t_plus_one: false
+trade_gateways:
+  - id: "td_equity_mock"
+    plugin: "MockTradeGateway"
+    active: true
+    exchanges: ["SSE", "SZSE"]
+    init_cash: 2000000.0
+    fill_mode: "delayed"
+    fill_delay_ms: 15
     init_positions:
       - exchg: "SSE"
         code: "510300"
-        pre_pos: 5000
+        long_pre: 50000
         avg_price: 4.120
 
-# HFT / 套利策略配置（策略插件统一加载自 hft/ 目录：libQtHftStraFact.so、libQtArbiStraFact.so）
 strategies:
-  hft:
-    - active: true
-      id: "hft_obi_mm_510300"
-      name: "QtHftStraFact.ObiMarketMaker"
-      trader: "trader_mock"
-      agent: true
-      slippage: 0
-      params:
-        code: "SSE.ETF.510300"
-        depth_levels: 5
-        order_lots: 100
-        max_inventory: 500
-        base_half_spread_ticks: 1.0
-        obi_alpha_ticks: 0.5
-        inv_skew_ticks: 0.2
-        toxic_obi_threshold: 0.75
-        min_bbo_qty: 1
-        requote_ticks: 1
-        min_quote_life_ms: 200
-        max_cancels_per_day: 2000
-        max_daily_loss: 50000.0
-        use_lock_position: false
+  - id: "mm_510300"
+    type: "ObiMarketMaker"
+    active: true
+    params:
+      code: "SSE.510300"
+      depth_levels: 5
+      order_lots: 100
+      max_inventory: 500
+      base_half_spread_ticks: 1.0
+      obi_alpha_ticks: 0.5
+      inv_skew_ticks: 0.2
+      toxic_obi_threshold: 0.75
+      min_bbo_qty: 100
+      requote_ticks: 1
+      min_quote_life_ms: 200
+      max_cancels_per_day: 2000
+      max_daily_loss: 50000.0

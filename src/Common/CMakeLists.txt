@@ -1,28 +1,22 @@
-# Common libraries: QtUtils (SysUtils) and QtTools (Tools)
-
-# --- QtUtils ---
-file(GLOB QTUTILS_SRCS CONFIGURE_DEPENDS
-	SysUtils/*.cpp
-	SysUtils/StackTracer/StackTracer.cpp
-)
-file(GLOB QTUTILS_HDRS CONFIGURE_DEPENDS
-	SysUtils/*.h
-)
-
-add_library(QtUtils STATIC ${QTUTILS_SRCS} ${QTUTILS_HDRS})
-target_link_libraries(QtUtils PUBLIC
-	${QT_YAML_CPP_TARGET}
-	${ZSTD_LIBRARY}
-)
-set_target_properties(QtUtils PROPERTIES
-	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
+add_library(qt_common STATIC
+    AsyncLogger.cpp
+    AsyncLogger.h
+    Clock.h
+    CpuAffinity.h
+    FixedString.h
+    LatencyHistogram.h
+    Macros.h
+    SPSCQueue.h
+    SignalHandler.cpp
+    SignalHandler.h
 )
 
-# --- QtTools ---
-file(GLOB QTTOOLS_SRCS CONFIGURE_DEPENDS Tools/*.cpp)
-file(GLOB QTTOOLS_HDRS CONFIGURE_DEPENDS Tools/*.h)
-
-add_library(QtTools STATIC ${QTTOOLS_SRCS} ${QTTOOLS_HDRS})
-set_target_properties(QtTools PROPERTIES
-	ARCHIVE_OUTPUT_DIRECTORY "${WT_LIB_DIR}"
+target_include_directories(qt_common PUBLIC "${CMAKE_SOURCE_DIR}/src")
+target_link_libraries(qt_common PUBLIC
+    fmt::fmt
+    Threads::Threads
+    ${CMAKE_DL_LIBS}
+)
+set_target_properties(qt_common PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${QT_LIB_DIR}"
 )

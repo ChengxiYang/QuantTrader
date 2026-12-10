@@ -1,93 +1,83 @@
-# QuantTrader 中金所股指期货期现套利配置文件（HFT 无锁队列引擎 + IndexCashCarryArbi）
-# 启动示例（在 QtRunner 输出目录下）：
-#   ./QtRunner -c ./config_arbi_cffex.yaml
-# 实盘切换时：将 parsers/traders 替换为 FPGA/CTP/XTP 通道，并将 session 切换为 FUT_CFFEX / STK_SHSZ。
-
+# QuantTrader 中金所股指期货 + ETF 期现套利配置（演示双柜台自动路由：SSE/SZSE + CFFEX）
 basefiles:
-  session: "./sessions.json"
   commodity: "./commodities.json"
   contract: "./contracts.json"
-  holiday: "./holidays.json"
 
-env:
-  name: "hft"
-  mode: "product"
-  # 低延时无锁队列 + 绑核配置（与 WtHftEngine SPSCQueue 配套）
-  spsc_queue: true
-  spsc_busy_spin: false
-  cpu_core: -1
-  product:
-    session: "ALLDAY"
+log:
+  file: "./logs/arbi_cffex.log"
+  level: "info"
+  console: true
 
-bspolicy: "./bspolicy.json"
+engine:
+  core_id: -1
+  busy_spin: false
+  telemetry_interval_sec: 10
 
-# 行情通道配置（同时订阅中金所股指期货与上交所宽基 ETF）
-parsers:
-  - active: true
-    id: "parser_arbi_mock"
-    module: "ParserMock"
-    code: "CFFEX.IF2612,SSE.510300"
-    check_time: false
+risk:
+  enabled: true
+  enable_stp: true
+  enable_price_collar: true
+  enforce_lot_size: true
+  max_order_notional: 50000000.0
+  max_orders_per_sec: 100
+  max_cancels_per_sec: 100
+  max_daily_loss: 100000.0
+
+market_gateways:
+  - id: "md_arbi_mock"
+    plugin: "MockMarketGateway"
+    active: true
     mode: "synthetic"
-    interval_ms: 200
-    volatility: 0.0015
+    interval_ms: 50
+    volatility: 0.0020
     seed: 2026
-    use_local_time: true
     prices:
       "CFFEX.IF2612": 4020.0
       "SSE.510300": 4.000
 
-# 交易通道配置（模拟账户预置现金与 ETF 昨仓，支持正向/反向及 T+1 卖出校验）
-traders:
-  - active: true
-    id: "trader_arbi_mock"
-    module: "TraderMock"
-    user: "arbi_mock_user"
-    pass: "arbi_mock_pass"
-    savedata: false
+# 两个独立交易柜台插件实例：分别路由现货(SSE/SZSE)与期货(CFFEX)
+trade_gateways:
+  - id: "td_equity_gateway"
+    plugin: "MockTradeGateway"
+    active: true
+    exchanges: ["SSE", "SZSE"]
     init_cash: 5000000.0
-    commission_rate: 0.000023
     fill_mode: "instant"
-    fill_delay_ms: 50
-    t_plus_one: true
     init_positions:
       - exchg: "SSE"
         code: "510300"
-        pre_pos: 400000
+        long_pre: 400000
         avg_price: 4.000
 
-# 套利策略配置（加载 hft/libQtArbiStraFact.so 中的 IndexCashCarryArbi）
+  - id: "td_futures_gateway"
+    plugin: "MockTradeGateway"
+    active: true
+    exchanges: ["CFFEX", "SHFE", "INE", "DCE", "CZCE"]
+    init_cash: 5000000.0
+    fill_mode: "instant"
+
 strategies:
-  hft:
-    - active: true
-      id: "arbi_if_510300"
-      name: "QtArbiStraFact.IndexCashCarryArbi"
-      trader: "trader_arbi_mock"
-      agent: true
-      slippage: 0
-      params:
-        # 期货与现货标的（切换 IH/IC/IM 时同步调整 fut_code/spot_code/fut_vol_scale）
-        fut_code: "CFFEX.IF.IF2612"
-        spot_code: "SSE.ETF.510300"
-        spot_scale: 1000.0
-        # 基差阈值（单位：指数点；可成交基差 = fut - spot * spot_scale - fair_basis_pts）
-        fair_basis_pts: 0.0
-        open_basis_pts: 15.0
-        close_basis_pts: 3.0
-        # 反向套利开关（贴水过深且持有现货底仓时启用）
-        allow_reverse: true
-        rev_open_basis_pts: -25.0
-        rev_close_basis_pts: -5.0
-        # 头寸与微结构风控参数
-        fut_lots: 1
-        spot_qty: 0              # <=0 时按等市值自动计算并按 100 股取整
-        spot_lot_step: 100
-        min_bbo_qty: 1
-        max_groups: 1
-        price_offset_ticks: 1    # 首次发单激进偏移 tick
-        chase_offset_ticks: 3    # 瘸腿追单激进偏移 tick
-        order_flag: 0            # 0=Normal, 1=FAK, 2=FOK
-        max_quote_lag_ms: 1000   # 期现两腿最大行情异步差（ms）
-        order_timeout_ms: 3000   # 单腿超时触发撤单/追单（ms）
-        max_chase_retries: 3     # 最大瘸腿追单次数
-        t_plus_1_spot: true      # 启用 A 股现货 T+1 可卖昨仓校验
+  - id: "arbi_if_510300"
+    type: "IndexCashCarryArbi"
+    active: true
+    params:
+      fut_code: "CFFEX.IF2612"
+      spot_code: "SSE.510300"
+      spot_scale: 1000
+      fair_basis_pts: 0.0
+      open_basis_pts: 15.0
+      close_basis_pts: 3.0
+      allow_reverse: true
+      rev_open_basis_pts: -25.0
+      rev_close_basis_pts: -5.0
+      fut_lots: 1
+      spot_qty: 0
+      spot_lot_step: 100
+      min_bbo_qty: 1
+      max_groups: 1
+      price_offset_ticks: 1
+      chase_offset_ticks: 3
+      order_flag: 0
+      max_quote_lag_ms: 1000
+      order_timeout_ms: 3000
+      max_chase_retries: 3
