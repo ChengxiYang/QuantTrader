@@ -34,6 +34,7 @@ class QuantApp {
     TradingEngine                    engine_;
     std::vector<TradeGatewayPlugin>  trade_plugins_;
     std::vector<MarketGatewayPlugin> market_plugins_;
+    //是否启动标志位，启动后
     bool                             started_{false};
 };
 
