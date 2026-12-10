@@ -12,13 +12,16 @@
 
 #include "Common/Base/TimeUtils.hpp"
 
-#include "QtObject.hpp"
+#include <memory>
+#include <string>
+
+#include "QtMarcos.h"
 
 NS_QT_BEGIN
 
 static const char* DEFAULT_SESSIONID = "TRADING";
 
-class WTSSessionInfo : public QTObject {
+class WTSSessionInfo {
    public:
     // 交易时段
     // typedef std::pair<uint32_t, uint32_t>	TradingSection;
@@ -48,16 +51,14 @@ class WTSSessionInfo : public QTObject {
     std::string m_strID;
     std::string m_strName;
 
-   protected:
-    WTSSessionInfo(int32_t offset) { m_uOffsetMins = offset; }
-    virtual ~WTSSessionInfo() {}
-
    public:
+    explicit WTSSessionInfo(int32_t offset = 0) { m_uOffsetMins = offset; }
+
     const char* id() const { return m_strID.c_str(); }
     const char* name() const { return m_strName.c_str(); }
 
-    static WTSSessionInfo* create(const char* sid, const char* name, int32_t offset = 0) {
-        WTSSessionInfo* pRet = new WTSSessionInfo(offset);
+    static std::unique_ptr<WTSSessionInfo> create(const char* sid, const char* name, int32_t offset = 0) {
+        auto pRet = std::make_unique<WTSSessionInfo>(offset);
         pRet->m_strID = sid;
         pRet->m_strName = name;
         return pRet;

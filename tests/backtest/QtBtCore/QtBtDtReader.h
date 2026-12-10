@@ -16,7 +16,6 @@ class WTSKlineSlice;
 class WTSOrdDtlSlice;
 class WTSOrdQueSlice;
 class WTSTransSlice;
-class WTSArray;
 
 class IBaseDataMgr;
 class IHotMgr;

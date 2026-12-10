@@ -69,7 +69,7 @@ typedef struct _RTDayBlockHeader : RTBlockHeader {
 
 // 实时K线数据块
 typedef struct _RTKlineBlock : _RTDayBlockHeader {
-    WTSBarStruct _bars[0];
+    QTBarStruct _bars[0];
 } RTKlineBlock;
 
 // tick数据数据块
@@ -82,17 +82,17 @@ typedef struct _RTTickBlock : RTDayBlockHeader {
 
 // 逐笔成交数据块
 typedef struct _RTTransBlock : RTDayBlockHeader {
-    WTSTransStruct _trans[0];
+    QTTransStruct _trans[0];
 } RTTransBlock;
 
 // 逐笔委托数据块
 typedef struct _RTOrdDtlBlock : RTDayBlockHeader {
-    WTSOrdDtlStruct _details[0];
+    QTSOrdertruct _details[0];
 } RTOrdDtlBlock;
 
 // 委托队列数据块
 typedef struct _RTOrdQueBlock : RTDayBlockHeader {
-    WTSOrdQueStruct _queues[0];
+    QTOrdQueStruct _queues[0];
 } RTOrdQueBlock;
 
 typedef struct _TickCacheItem {
@@ -116,7 +116,7 @@ typedef struct _HisTickBlockV2 : BlockHeaderV2 {
 } HisTickBlockV2;
 
 typedef struct _HisTransBlock : BlockHeader {
-    WTSTransStruct _items[0];
+    QTTransStruct _items[0];
 } HisTransBlock;
 
 typedef struct _HisTransBlockV2 : BlockHeaderV2 {
@@ -124,7 +124,7 @@ typedef struct _HisTransBlockV2 : BlockHeaderV2 {
 } HisTransBlockV2;
 
 typedef struct _HisOrdDtlBlock : BlockHeader {
-    WTSOrdDtlStruct _items[0];
+    QTSOrdertruct _items[0];
 } HisOrdDtlBlock;
 
 typedef struct _HisOrdDtlBlockV2 : BlockHeaderV2 {
@@ -132,7 +132,7 @@ typedef struct _HisOrdDtlBlockV2 : BlockHeaderV2 {
 } HisOrdDtlBlockV2;
 
 typedef struct _HisOrdQueBlock : BlockHeader {
-    WTSOrdQueStruct _items[0];
+    QTOrdQueStruct _items[0];
 } HisOrdQueBlock;
 
 typedef struct _HisOrdQueBlockV2 : BlockHeaderV2 {
@@ -141,7 +141,7 @@ typedef struct _HisOrdQueBlockV2 : BlockHeaderV2 {
 
 // 历史K线数据
 typedef struct _HisKlineBlock : BlockHeader {
-    WTSBarStruct _bars[0];
+    QTBarStruct _bars[0];
 } HisKlineBlock;
 
 // 历史K线数据V2

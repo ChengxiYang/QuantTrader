@@ -23,8 +23,10 @@ namespace rj = rapidjson;
 
 USING_NS_QT;
 
+QtEngine::~QtEngine() = default;
+
 QtEngine::QtEngine()
-    : _port_fund(NULL),
+    : _port_fund(nullptr),
       _risk_volscale(1.0),
       _risk_date(0),
       _terminated(false),
@@ -217,7 +219,7 @@ WTSPortFundInfo* QtEngine::getFundInfo() {
     update_fund_dynprofit();
     save_datas();
 
-    return _port_fund;
+    return _port_fund.get();
 }
 
 void QtEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
@@ -496,14 +498,14 @@ void QtEngine::load_datas() {
     }
 }
 
-WTSTickSlice* QtEngine::get_tick_slice(uint32_t sid, const char* code, uint32_t count) {
+std::unique_ptr<WTSTickSlice> QtEngine::get_tick_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_tick_slice(code, count);
 }
 
-QTTickData* QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
+std::unique_ptr<QTTickData> QtEngine::get_last_tick(uint32_t sid, const char* stdCode) { return _data_mgr->grab_last_tick(stdCode); }
 
-WTSKlineSlice* QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
-                                         uint32_t times /* = 1 */, uint64_t etime /* = 0 */) {
+std::unique_ptr<WTSKlineSlice> QtEngine::get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
+                                                         uint32_t times /* = 1 */, uint64_t etime /* = 0 */) {
     CodeHelper::CodeInfo codeInfo = CodeHelper::extractStdCode(stdCode, _hot_mgr);
     WTSCommodityInfo* cInfo = _base_data_mgr->getCommodity(codeInfo._exchg, codeInfo._product);
     if (cInfo == NULL) return NULL;
@@ -539,27 +541,13 @@ void QtEngine::handle_push_quote(QTTickData* curTick) {
     // if(hotFlag == 1)
     if (!cInfo->isFlat()) {
         const char* hotCode = cInfo->getHotCode();
-        QTTickData* hotTick = QTTickData::create(curTick->getTickStruct());
-        hotTick->setCode(hotCode);
-        hotTick->setContractInfo(curTick->getContractInfo());
+        QTTickData hotTick(curTick->getTickStruct());
+        hotTick.setCode(hotCode);
+        hotTick.setContractInfo(curTick->getContractInfo());
 
-        _data_mgr->handle_push_quote(hotCode, hotTick);
-        on_tick(hotCode, hotTick);
-
-        hotTick->release();
+        _data_mgr->handle_push_quote(hotCode, &hotTick);
+        on_tick(hotCode, &hotTick);
     }
-    // else if (hotFlag == 2)
-    //{
-    //	std::string scndCode = CodeHelper::stdCodeToStd2ndCode(stdCode.c_str());
-    //	QTTickData* scndTick = QTTickData::create(curTick->getTickStruct());
-    //	scndTick->setCode(scndCode.c_str());
-    //	scndTick->setContractInfo(curTick->getContractInfo());
-
-    //	_data_mgr->handle_push_quote(scndCode.c_str(), scndTick);
-    //	on_tick(scndCode.c_str(), scndTick);
-
-    //	scndTick->release();
-    //}
 }
 
 double QtEngine::get_cur_price(const char* stdCode) {
@@ -573,13 +561,12 @@ double QtEngine::get_cur_price(const char* stdCode) {
     if (it == _price_map.end()) {
         // 找不到的时候，先读取未复权的tick数据
         std::string fCode = bAdjusted ? std::string(stdCode, len - 1) : stdCode;
-        QTTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
-        if (lastTick == NULL) return 0.0;
+        auto lastTick = _data_mgr->grab_last_tick(fCode.c_str());
+        if (!lastTick) return 0.0;
 
         WTSContractInfo* cInfo = lastTick->getContractInfo();
 
         double ret = lastTick->price();
-        lastTick->release();
 
         // 如果是后复权，则进行复权处理
         if (lastChar == SUFFIX_HFQ) {
@@ -603,8 +590,8 @@ double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
 
     // 找不到的时候，先读取未复权的tick数据
     std::string fCode = bAdjusted ? std::string(stdCode, len - 1) : stdCode;
-    QTTickData* lastTick = _data_mgr->grab_last_tick(fCode.c_str());
-    if (lastTick == NULL) return 0.0;
+    auto lastTick = _data_mgr->grab_last_tick(fCode.c_str());
+    if (!lastTick) return 0.0;
 
     WTSCommodityInfo* commInfo = get_commodity_info(fCode.c_str());
 
@@ -625,7 +612,6 @@ double QtEngine::get_day_price(const char* stdCode, int flag /* = 0 */) {
         default:
             break;
     }
-    lastTick->release();
 
     // 如果是后复权，则进行复权处理
     if (lastChar == SUFFIX_HFQ) {

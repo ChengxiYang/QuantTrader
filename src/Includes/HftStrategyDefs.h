@@ -20,7 +20,7 @@ class QTTickData;
 class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
-struct WTSBarStruct;
+struct QTBarStruct;
 NS_QT_END
 
 USING_NS_QT;
@@ -44,7 +44,10 @@ class HftStrategy {
     /*
      *	初始化
      */
-    virtual bool init(const HftStrategyConfig& cfg) { (void)cfg; return true; }
+    virtual bool init(const HftStrategyConfig& cfg) {
+        (void)cfg;
+        return true;
+    }
 
     virtual const char* id() const { return _id.c_str(); }
 
@@ -88,7 +91,7 @@ class HftStrategy {
     /*
      *	K线闭合回调
      */
-    virtual void on_bar(IHftStraCtx* ctx, const char* code, const char* period, uint32_t times, WTSBarStruct* newBar) {}
+    virtual void on_bar(IHftStraCtx* ctx, const char* code, const char* period, uint32_t times, QTBarStruct* newBar) {}
 
     /*
      *	成交回报

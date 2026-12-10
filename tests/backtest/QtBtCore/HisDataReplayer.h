@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 
+#include "Includes/DataDefine.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/QtMarcos.h"
 #include "Includes/QtTypes.h"
@@ -19,7 +20,6 @@
 #include "Common/Tools/QtHotMgr.h"
 
 #include "HisDataMgr.h"
-#include "Includes/DataDefine.h"
 
 NS_QT_BEGIN
 class QTTickData;
@@ -47,7 +47,7 @@ class IDataSink {
     virtual void handle_order_queue(const char* stdCode, WTSOrdQueData* curOrdQue) {};
     virtual void handle_order_detail(const char* stdCode, WTSOrdDtlData* curOrdDtl) {};
     virtual void handle_transaction(const char* stdCode, WTSTransData* curTrans) {};
-    virtual void handle_bar_close(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) = 0;
+    virtual void handle_bar_close(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) = 0;
     virtual void handle_schedule(uint32_t uDate, uint32_t uTime) = 0;
 
     virtual void handle_init() = 0;
@@ -64,7 +64,7 @@ class IDataSink {
  *	@bars	K线数据
  *	@count	K线条数
  */
-typedef void (*FuncReadBars)(void* obj, WTSBarStruct* firstBar, uint32_t count);
+typedef void (*FuncReadBars)(void* obj, QTBarStruct* firstBar, uint32_t count);
 
 /*
  *	加载复权因子回调
@@ -86,21 +86,21 @@ typedef void (*FuncReadTicks)(void* obj, QTTickStruct* firstItem, uint32_t count
  *	@firstItem	数据
  *	@count		条数
  */
-typedef void (*FuncReadOrdDtl)(void* obj, WTSOrdDtlStruct* firstItem, uint32_t count);
+typedef void (*FuncReadOrdDtl)(void* obj, QTSOrdertruct* firstItem, uint32_t count);
 
 /*
  *	加载委托队列数据回调
  *	@firstItem	数据
  *	@count		条数
  */
-typedef void (*FuncReadOrdQue)(void* obj, WTSOrdQueStruct* firstItem, uint32_t count);
+typedef void (*FuncReadOrdQue)(void* obj, QTOrdQueStruct* firstItem, uint32_t count);
 
 /*
  *	加载逐笔成交数据回调
  *	@firstItem	数据
  *	@count		条数
  */
-typedef void (*FuncReadTrans)(void* obj, WTSTransStruct* firstItem, uint32_t count);
+typedef void (*FuncReadTrans)(void* obj, QTTransStruct* firstItem, uint32_t count);
 
 class IBtDataLoader {
    public:
@@ -170,9 +170,9 @@ class HisDataReplayer {
     };
 
     typedef wt_hashmap<std::string, HftDataList<QTTickStruct>> TickCache;
-    typedef wt_hashmap<std::string, HftDataList<WTSOrdDtlStruct>> OrdDtlCache;
-    typedef wt_hashmap<std::string, HftDataList<WTSOrdQueStruct>> OrdQueCache;
-    typedef wt_hashmap<std::string, HftDataList<WTSTransStruct>> TransCache;
+    typedef wt_hashmap<std::string, HftDataList<QTSOrdertruct>> OrdDtlCache;
+    typedef wt_hashmap<std::string, HftDataList<QTOrdQueStruct>> OrdQueCache;
+    typedef wt_hashmap<std::string, HftDataList<QTTransStruct>> TransCache;
 
     typedef struct _BarsList {
         std::string _code;
@@ -186,14 +186,14 @@ class HisDataReplayer {
         uint32_t _count;
         uint32_t _times;
 
-        std::vector<WTSBarStruct> _bars;
+        std::vector<QTBarStruct> _bars;
         double _factor;  // 最后一条复权因子
 
         uint32_t _untouch_days;  // 未用到的天数
 
         inline void mark() { _untouch_days = 0; }
 
-        inline std::size_t size() { return sizeof(WTSBarStruct) * _bars.size(); }
+        inline std::size_t size() { return sizeof(QTBarStruct) * _bars.size(); }
 
         _BarsList() : _cursor(UINT_MAX), _count(0), _times(1), _factor(1), _untouch_days(0) {}
     } BarsList;
@@ -401,18 +401,18 @@ class HisDataReplayer {
     void register_task(uint32_t taskid, uint32_t date, uint32_t time, const char* period, const char* trdtpl = "CHINA",
                        const char* session = "TRADING");
 
-    WTSKlineSlice* get_kline_slice(const char* stdCode, const char* period, uint32_t count, uint32_t times = 1,
-                                   bool isMain = false);
+    std::unique_ptr<WTSKlineSlice> get_kline_slice(const char* stdCode, const char* period, uint32_t count,
+                                                   uint32_t times = 1, bool isMain = false);
 
-    WTSTickSlice* get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
+    std::unique_ptr<WTSTickSlice> get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
 
-    WTSOrdDtlSlice* get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
+    std::unique_ptr<WTSOrdDtlSlice> get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
 
-    WTSOrdQueSlice* get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
+    std::unique_ptr<WTSOrdQueSlice> get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
 
-    WTSTransSlice* get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
+    std::unique_ptr<WTSTransSlice> get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0);
 
-    QTTickData* get_last_tick(const char* stdCode);
+    std::unique_ptr<QTTickData> get_last_tick(const char* stdCode);
 
     uint32_t get_date() const { return _cur_date; }
     uint32_t get_min_time() const { return _cur_time; }

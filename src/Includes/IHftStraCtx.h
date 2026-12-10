@@ -1,10 +1,12 @@
 ﻿#pragma once
 
+#include <memory>
 #include <stdint.h>
 #include <string>
 
 #include "../Includes/QtMarcos.h"
 #include "ExecuteDefs.h"
+#include "QtDataDef.hpp"
 
 NS_QT_BEGIN
 class WTSCommodityInfo;
@@ -17,7 +19,7 @@ class WTSTransData;
 class WTSOrdDtlSlice;
 class WTSOrdQueSlice;
 class WTSTransSlice;
-struct WTSBarStruct;
+struct QTBarStruct;
 
 /*
  *	订单标记
@@ -42,7 +44,7 @@ class IHftStraCtx {
     virtual void on_order_queue(const char* stdCode, WTSOrdQueData* newOrdQue) = 0;
     virtual void on_order_detail(const char* stdCode, WTSOrdDtlData* newOrdDtl) = 0;
     virtual void on_transaction(const char* stdCode, WTSTransData* newTrans) = 0;
-    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) {}
+    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) {}
     virtual void on_session_begin(uint32_t uTDate) {}
     virtual void on_session_end(uint32_t uTDate) {}
     /*
@@ -138,12 +140,12 @@ class IHftStraCtx {
     }
 
     virtual WTSCommodityInfo* stra_get_comminfo(const char* stdCode) = 0;
-    virtual WTSKlineSlice* stra_get_bars(const char* stdCode, const char* period, uint32_t count) = 0;
-    virtual WTSTickSlice* stra_get_ticks(const char* stdCode, uint32_t count) = 0;
-    virtual WTSOrdDtlSlice* stra_get_order_detail(const char* stdCode, uint32_t count) = 0;
-    virtual WTSOrdQueSlice* stra_get_order_queue(const char* stdCode, uint32_t count) = 0;
-    virtual WTSTransSlice* stra_get_transaction(const char* stdCode, uint32_t count) = 0;
-    virtual QTTickData* stra_get_last_tick(const char* stdCode) = 0;
+    virtual std::unique_ptr<WTSKlineSlice> stra_get_bars(const char* stdCode, const char* period, uint32_t count) = 0;
+    virtual std::unique_ptr<WTSTickSlice> stra_get_ticks(const char* stdCode, uint32_t count) = 0;
+    virtual std::unique_ptr<WTSOrdDtlSlice> stra_get_order_detail(const char* stdCode, uint32_t count) = 0;
+    virtual std::unique_ptr<WTSOrdQueSlice> stra_get_order_queue(const char* stdCode, uint32_t count) = 0;
+    virtual std::unique_ptr<WTSTransSlice> stra_get_transaction(const char* stdCode, uint32_t count) = 0;
+    virtual std::unique_ptr<QTTickData> stra_get_last_tick(const char* stdCode) = 0;
 
     /*
      *	获取分月合约代码

@@ -19,85 +19,45 @@
 
 const char* DEFAULT_HOLIDAY_TPL = "CHINA";
 
-WTSBaseDataMgr::WTSBaseDataMgr()
-    : m_mapExchgContract(NULL), m_mapSessions(NULL), m_mapCommodities(NULL), m_mapContracts(NULL) {
-    m_mapExchgContract = WTSExchgContract::create();
-    m_mapSessions = WTSSessionMap::create();
-    m_mapCommodities = WTSCommodityMap::create();
-    m_mapContracts = WTSContractMap::create();
-}
+WTSBaseDataMgr::WTSBaseDataMgr() = default;
 
-WTSBaseDataMgr::~WTSBaseDataMgr() {
-    if (m_mapExchgContract) {
-        m_mapExchgContract->release();
-        m_mapExchgContract = NULL;
-    }
-
-    if (m_mapSessions) {
-        m_mapSessions->release();
-        m_mapSessions = NULL;
-    }
-
-    if (m_mapCommodities) {
-        m_mapCommodities->release();
-        m_mapCommodities = NULL;
-    }
-
-    if (m_mapContracts) {
-        m_mapContracts->release();
-        m_mapContracts = NULL;
-    }
-}
+WTSBaseDataMgr::~WTSBaseDataMgr() = default;
 
 WTSCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchgpid) {
-    return (WTSCommodityInfo*)m_mapCommodities->get(exchgpid);
+    auto it = m_mapCommodities.find(exchgpid);
+    return it == m_mapCommodities.end() ? NULL : it->second.get();
 }
 
 WTSCommodityInfo* WTSBaseDataMgr::getCommodity(const char* exchg, const char* pid) {
-    if (m_mapCommodities == NULL) return NULL;
-
     char key[64] = {0};
     fmt::format_to(key, "{}.{}", exchg, pid);
 
-    return (WTSCommodityInfo*)m_mapCommodities->get(key);
+    auto it = m_mapCommodities.find(key);
+    return it == m_mapCommodities.end() ? NULL : it->second.get();
 }
 
 WTSContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
-    // 如果直接找到对应的市场代码,则直接
-
     auto lKey = std::string(code);
 
     if (strlen(exchg) == 0) {
-        auto it = m_mapContracts->find(lKey);
-        if (it == m_mapContracts->end()) return NULL;
+        auto it = m_mapContracts.find(lKey);
+        if (it == m_mapContracts.end()) return NULL;
 
-        WTSArray* ayInst = (WTSArray*)it->second;
-        if (ayInst == NULL || ayInst->size() == 0) return NULL;
-
-        for (std::size_t i = 0; i < ayInst->size(); i++) {
-            WTSContractInfo* cInfo = (WTSContractInfo*)ayInst->at(i);
-            /*
-             *	By Wesley @ 2023.10.23
-             *	if param uDate is not zero, need to check whether contract is valid
-             */
+        const auto& ayInst = it->second;
+        for (WTSContractInfo* cInfo : ayInst) {
             if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) return cInfo;
         }
         return NULL;
     } else {
         auto sKey = std::string(exchg);
-        auto it = m_mapExchgContract->find(sKey);
-        if (it != m_mapExchgContract->end()) {
-            WTSContractList* contractList = (WTSContractList*)it->second;
-            auto it = contractList->find(lKey);
-            if (it != contractList->end()) {
-                WTSContractInfo* cInfo = (WTSContractInfo*)it->second;
-                /*
-                 *	By Wesley @ 2023.10.23
-                 *	if param uDate is not zero, need to check whether contract is valid
-                 */
+        auto it = m_mapExchgContract.find(sKey);
+        if (it != m_mapExchgContract.end()) {
+            const auto& contractList = it->second;
+            auto it2 = contractList.find(lKey);
+            if (it2 != contractList.end()) {
+                WTSContractInfo* cInfo = it2->second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) return cInfo;
             }
-
             return NULL;
         }
     }
@@ -108,22 +68,17 @@ WTSContractInfo* WTSBaseDataMgr::getContract(const char* code, const char* exchg
 uint32_t WTSBaseDataMgr::getContractSize(const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
     uint32_t ret = 0;
     if (strlen(exchg) > 0) {
-        auto it = m_mapExchgContract->find(std::string(exchg));
-        if (it != m_mapExchgContract->end()) {
-            WTSContractList* contractList = (WTSContractList*)it->second;
-            auto it2 = contractList->begin();
-            for (; it2 != contractList->end(); it2++) {
-                WTSContractInfo* cInfo = (WTSContractInfo*)it2->second;
+        auto it = m_mapExchgContract.find(std::string(exchg));
+        if (it != m_mapExchgContract.end()) {
+            for (const auto& kv : it->second) {
+                WTSContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) ret++;
             }
         }
     } else {
-        auto it = m_mapExchgContract->begin();
-        for (; it != m_mapExchgContract->end(); it++) {
-            WTSContractList* contractList = (WTSContractList*)it->second;
-            auto it2 = contractList->begin();
-            for (; it2 != contractList->end(); it2++) {
-                WTSContractInfo* cInfo = (WTSContractInfo*)it2->second;
+        for (const auto& exKv : m_mapExchgContract) {
+            for (const auto& kv : exKv.second) {
+                WTSContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate)) ret++;
             }
         }
@@ -132,36 +87,23 @@ uint32_t WTSBaseDataMgr::getContractSize(const char* exchg /* = "" */, uint32_t 
     return ret;
 }
 
-WTSArray* WTSBaseDataMgr::getContracts(const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
-    WTSArray* ay = WTSArray::create();
+std::vector<WTSContractInfo*> WTSBaseDataMgr::getContracts(const char* exchg /* = "" */, uint32_t uDate /* = 0 */) {
+    std::vector<WTSContractInfo*> ay;
     if (strlen(exchg) > 0) {
-        auto it = m_mapExchgContract->find(std::string(exchg));
-        if (it != m_mapExchgContract->end()) {
-            WTSContractList* contractList = (WTSContractList*)it->second;
-            auto it2 = contractList->begin();
-            for (; it2 != contractList->end(); it2++) {
-                WTSContractInfo* cInfo = (WTSContractInfo*)it2->second;
-                /*
-                 *	By Wesley @ 2023.10.23
-                 *	if param uDate is not zero, need to check whether contract is valid
-                 */
+        auto it = m_mapExchgContract.find(std::string(exchg));
+        if (it != m_mapExchgContract.end()) {
+            for (const auto& kv : it->second) {
+                WTSContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate))
-                    ay->append(cInfo, true);
+                    ay.push_back(cInfo);
             }
         }
     } else {
-        auto it = m_mapExchgContract->begin();
-        for (; it != m_mapExchgContract->end(); it++) {
-            WTSContractList* contractList = (WTSContractList*)it->second;
-            auto it2 = contractList->begin();
-            for (; it2 != contractList->end(); it2++) {
-                WTSContractInfo* cInfo = (WTSContractInfo*)it2->second;
-                /*
-                 *	By Wesley @ 2023.10.23
-                 *	if param uDate is not zero, need to check whether contract is valid
-                 */
+        for (const auto& exKv : m_mapExchgContract) {
+            for (const auto& kv : exKv.second) {
+                WTSContractInfo* cInfo = kv.second.get();
                 if (uDate == 0 || (cInfo->getOpenDate() <= uDate && cInfo->getExpireDate() >= uDate))
-                    ay->append(cInfo, true);
+                    ay.push_back(cInfo);
             }
         }
     }
@@ -169,15 +111,19 @@ WTSArray* WTSBaseDataMgr::getContracts(const char* exchg /* = "" */, uint32_t uD
     return ay;
 }
 
-WTSArray* WTSBaseDataMgr::getAllSessions() {
-    WTSArray* ay = WTSArray::create();
-    for (auto it = m_mapSessions->begin(); it != m_mapSessions->end(); it++) {
-        ay->append(it->second, true);
+std::vector<WTSSessionInfo*> WTSBaseDataMgr::getAllSessions() {
+    std::vector<WTSSessionInfo*> ay;
+    ay.reserve(m_mapSessions.size());
+    for (const auto& kv : m_mapSessions) {
+        ay.push_back(kv.second.get());
     }
     return ay;
 }
 
-WTSSessionInfo* WTSBaseDataMgr::getSession(const char* sid) { return (WTSSessionInfo*)m_mapSessions->get(sid); }
+WTSSessionInfo* WTSBaseDataMgr::getSession(const char* sid) {
+    auto it = m_mapSessions.find(sid);
+    return it == m_mapSessions.end() ? NULL : it->second.get();
+}
 
 WTSSessionInfo* WTSBaseDataMgr::getSessionByCode(const char* code, const char* exchg /* = "" */) {
     WTSContractInfo* ct = getContract(code, exchg);
@@ -203,20 +149,10 @@ bool WTSBaseDataMgr::isHoliday(const char* pid, uint32_t uDate, bool isTpl /* = 
 }
 
 void WTSBaseDataMgr::release() {
-    if (m_mapExchgContract) {
-        m_mapExchgContract->release();
-        m_mapExchgContract = NULL;
-    }
-
-    if (m_mapSessions) {
-        m_mapSessions->release();
-        m_mapSessions = NULL;
-    }
-
-    if (m_mapCommodities) {
-        m_mapCommodities->release();
-        m_mapCommodities = NULL;
-    }
+    m_mapContracts.clear();
+    m_mapExchgContract.clear();
+    m_mapSessions.clear();
+    m_mapCommodities.clear();
 }
 
 bool WTSBaseDataMgr::loadSessions(const char* filename) {
@@ -232,7 +168,7 @@ bool WTSBaseDataMgr::loadSessions(const char* filename) {
     }
 
     for (const auto& item : sessions) {
-        WTSSessionInfo* sInfo = WTSSessionInfo::create(item.id.c_str(), item.name.c_str(), item.offset);
+        auto sInfo = WTSSessionInfo::create(item.id.c_str(), item.name.c_str(), item.offset);
 
         if (item.has_single_auction) {
             sInfo->setAuctionTime(item.single_auction.from, item.single_auction.to);
@@ -248,7 +184,7 @@ bool WTSBaseDataMgr::loadSessions(const char* filename) {
             sInfo->addTradingSection(sec.from, sec.to);
         }
 
-        m_mapSessions->add(item.id.c_str(), sInfo);
+        m_mapSessions[item.id] = std::move(sInfo);
     }
 
     return true;
@@ -283,17 +219,16 @@ bool WTSBaseDataMgr::loadCommodities(const char* filename) {
             continue;
         }
 
-        WTSCommodityInfo* pCommInfo = WTSCommodityInfo::create(
-            item.pid.c_str(), item.rule.name.c_str(), item.exchg.c_str(), item.rule.session.c_str(), item.rule.holiday.c_str());
-        parseCommodity(pCommInfo, item.rule);
+        auto pCommInfo = WTSCommodityInfo::create(
+            item.pid.c_str(), item.rule.name.c_str(), item.exchg.c_str(), item.rule.session.c_str(),
+            item.rule.holiday.c_str());
+        parseCommodity(pCommInfo.get(), item.rule);
 
         WTSSessionInfo* sInfo = getSession(item.rule.session.c_str());
         pCommInfo->setSessionInfo(sInfo);
 
         std::string key = fmt::format("{}.{}", item.exchg.c_str(), item.pid.c_str());
-        if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
-
-        m_mapCommodities->add(key, pCommInfo, false);
+        m_mapCommodities[key] = std::move(pCommInfo);
 
         m_mapSessionCode[item.rule.session].insert(key);
     }
@@ -325,16 +260,15 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
             std::string sid = item.rules.session.empty() ? "ALLDAY" : item.rules.session;
             std::string hid = item.rules.holiday;
 
-            commInfo = WTSCommodityInfo::create(pid.c_str(), item.name.c_str(), item.exchg_key.c_str(), sid.c_str(),
-                                                hid.c_str());
+            auto newComm = WTSCommodityInfo::create(pid.c_str(), item.name.c_str(), item.exchg_key.c_str(),
+                                                    sid.c_str(), hid.c_str());
+            commInfo = newComm.get();
             parseCommodity(commInfo, item.rules);
             WTSSessionInfo* sInfo = getSession(sid.c_str());
             commInfo->setSessionInfo(sInfo);
 
             std::string key = fmt::format("{}.{}", item.exchg_key.c_str(), pid.c_str());
-            if (m_mapCommodities == NULL) m_mapCommodities = WTSCommodityMap::create();
-
-            m_mapCommodities->add(key, commInfo, false);
+            m_mapCommodities[key] = std::move(newComm);
             m_mapSessionCode[sid].insert(key);
 
             WTSLogger::debug("Commodity {} has been automatically added", key.c_str());
@@ -346,34 +280,25 @@ bool WTSBaseDataMgr::loadContracts(const char* filename) {
             continue;
         }
 
-        WTSContractInfo* cInfo =
+        auto cInfoPtr =
             WTSContractInfo::create(item.code.c_str(), item.name.c_str(), item.exchg.c_str(), pid.c_str());
+        WTSContractInfo* cInfo = cInfoPtr.get();
 
         cInfo->setCommInfo(commInfo);
         cInfo->setVolumeLimits(item.maxmarketqty, item.maxlimitqty, item.minmarketqty, item.minlimitqty);
         cInfo->setDates(item.opendate, item.expiredate);
         cInfo->setMarginRatios(item.longmarginratio, item.shortmarginratio);
 
-        WTSContractList* contractList = (WTSContractList*)m_mapExchgContract->get(std::string(cInfo->getExchg()));
-        if (contractList == NULL) {
-            contractList = WTSContractList::create();
-            m_mapExchgContract->add(std::string(cInfo->getExchg()), contractList, false);
-        }
-        contractList->add(std::string(cInfo->getCode()), cInfo, false);
+        std::string exchgKey(cInfo->getExchg());
+        std::string codeKey(cInfo->getCode());
+        m_mapExchgContract[exchgKey][codeKey] = std::move(cInfoPtr);
 
         commInfo->addCode(item.code.c_str());
 
-        std::string key = std::string(cInfo->getCode());
-        WTSArray* ayInst = (WTSArray*)m_mapContracts->get(key);
-        if (ayInst == NULL) {
-            ayInst = WTSArray::create();
-            m_mapContracts->add(key, ayInst, false);
-        }
-
-        ayInst->append(cInfo, true);
+        m_mapContracts[codeKey].push_back(cInfo);
     }
 
-    WTSLogger::info("Contracts configuration file {} loaded, {} exchanges", filename, m_mapExchgContract->size());
+    WTSLogger::info("Contracts configuration file {} loaded, {} exchanges", filename, m_mapExchgContract.size());
     return true;
 }
 

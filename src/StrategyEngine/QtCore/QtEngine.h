@@ -26,7 +26,7 @@ struct EnvConfig;
 struct RiskMonConfig;
 
 class QTTickData;
-struct WTSBarStruct;
+struct QTBarStruct;
 class WTSTickSlice;
 class WTSKlineSlice;
 class WTSPortFundInfo;
@@ -65,6 +65,7 @@ class IEngineEvtListener {
 class QtEngine : public QtPortContext, public IParserStub {
    public:
     QtEngine();
+    virtual ~QtEngine();
 
     inline void set_adapter_mgr(TraderAdapterMgr* mgr) { _adapter_mgr = mgr; }
 
@@ -85,10 +86,10 @@ class QtEngine : public QtPortContext, public IParserStub {
     WTSContractInfo* get_contract_info(const char* stdCode);
     std::string get_rawcode(const char* stdCode);
 
-    QTTickData* get_last_tick(uint32_t sid, const char* stdCode);
-    WTSTickSlice* get_tick_slice(uint32_t sid, const char* stdCode, uint32_t count);
-    WTSKlineSlice* get_kline_slice(uint32_t sid, const char* stdCode, const char* period, uint32_t count,
-                                   uint32_t times = 1, uint64_t etime = 0);
+    std::unique_ptr<QTTickData> get_last_tick(uint32_t sid, const char* stdCode);
+    std::unique_ptr<WTSTickSlice> get_tick_slice(uint32_t sid, const char* stdCode, uint32_t count);
+    std::unique_ptr<WTSKlineSlice> get_kline_slice(uint32_t sid, const char* stdCode, const char* period,
+                                                   uint32_t count, uint32_t times = 1, uint64_t etime = 0);
 
     void sub_tick(uint32_t sid, const char* code);
 
@@ -131,13 +132,14 @@ class QtEngine : public QtPortContext, public IParserStub {
     virtual void handle_push_quote(QTTickData* newTick) override;
 
    public:
-    virtual void init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr, EventNotifier* notifier);
+    virtual void init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
+                      EventNotifier* notifier);
 
     virtual void run() = 0;
 
     virtual void on_tick(const char* stdCode, QTTickData* curTick);
 
-    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) = 0;
+    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) = 0;
 
     virtual void on_init() {}
     virtual void on_session_begin();
@@ -228,7 +230,7 @@ class QtEngine : public QtPortContext, public IParserStub {
     typedef wt_hashmap<std::string, FeeItem> FeeMap;
     FeeMap _fee_map;
 
-    WTSPortFundInfo* _port_fund;
+    std::unique_ptr<WTSPortFundInfo> _port_fund;
 
     //////////////////////////////////////////////////////////////////////////
     // 持仓数据

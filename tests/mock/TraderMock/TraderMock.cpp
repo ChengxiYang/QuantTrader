@@ -14,7 +14,7 @@
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/fmtlib.h"
 #include "Includes/IBaseDataMgr.h"
-#include "Includes/QtCollection.hpp"
+#include <vector>
 #include "Includes/QtContractInfo.hpp"
 #include "Includes/QtError.hpp"
 #include "Includes/QtConfig.hpp"
@@ -197,58 +197,57 @@ int TraderMock::logout() {
     return 0;
 }
 
-WTSOrderInfo* TraderMock::buildOrderInfo(const OrderRecord& rec) {
-    WTSOrderInfo* ord = WTSOrderInfo::create();
-    ord->setExchange(rec.exchg.c_str());
-    ord->setCode(rec.code.c_str());
-    ord->setDirection(rec.direction);
-    ord->setOffsetType(rec.offset);
-    ord->setPriceType(rec.price_type);
-    ord->setOrderFlag(rec.order_flag);
-    ord->setBusinessType(rec.biz_type);
-    ord->setPrice(rec.price);
-    ord->setVolume(rec.volume);
-    ord->setVolTraded(rec.vol_traded);
-    ord->setVolLeft(rec.vol_left);
-    ord->setEntrustID(rec.entrust_id.c_str());
-    ord->setOrderID(rec.order_id.c_str());
-    ord->setUserTag(rec.user_tag.c_str());
-    ord->setOrderDate(rec.order_date);
-    ord->setOrderTime(rec.order_time);
-    ord->setOrderState(rec.state);
-    ord->setStateMsg(rec.state_msg.c_str());
+WTSOrderInfo TraderMock::buildOrderInfo(const OrderRecord& rec) {
+    WTSOrderInfo ord = WTSOrderInfo::create();
+    ord.setExchange(rec.exchg.c_str());
+    ord.setCode(rec.code.c_str());
+    ord.setDirection(rec.direction);
+    ord.setOffsetType(rec.offset);
+    ord.setPriceType(rec.price_type);
+    ord.setOrderFlag(rec.order_flag);
+    ord.setBusinessType(rec.biz_type);
+    ord.setPrice(rec.price);
+    ord.setVolume(rec.volume);
+    ord.setVolTraded(rec.vol_traded);
+    ord.setVolLeft(rec.vol_left);
+    ord.setEntrustID(rec.entrust_id.c_str());
+    ord.setOrderID(rec.order_id.c_str());
+    ord.setUserTag(rec.user_tag.c_str());
+    ord.setOrderDate(rec.order_date);
+    ord.setOrderTime(rec.order_time);
+    ord.setOrderState(rec.state);
+    ord.setStateMsg(rec.state_msg.c_str());
     if (_bd_mgr != NULL) {
         WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
-        if (cInfo != NULL) ord->setContractInfo(cInfo);
+        if (cInfo != NULL) ord.setContractInfo(cInfo);
     }
     return ord;
 }
 
-WTSTradeInfo* TraderMock::buildTradeInfo(const TradeRecord& rec) {
-    WTSTradeInfo* trd = WTSTradeInfo::create(rec.code.c_str(), rec.exchg.c_str(), rec.biz_type);
-    trd->setTradeID(rec.trade_id.c_str());
-    trd->setRefOrder(rec.order_id.c_str());
-    trd->setUserTag(rec.user_tag.c_str());
-    trd->setDirection(rec.direction);
-    trd->setOffsetType(rec.offset);
-    trd->setPrice(rec.price);
-    trd->setVolume(rec.volume);
-    trd->setAmount(rec.amount);
-    trd->setTradeDate(rec.trade_date);
-    trd->setTradeTime(rec.trade_time);
+WTSTradeInfo TraderMock::buildTradeInfo(const TradeRecord& rec) {
+    WTSTradeInfo trd = WTSTradeInfo::create(rec.code.c_str(), rec.exchg.c_str(), rec.biz_type);
+    trd.setTradeID(rec.trade_id.c_str());
+    trd.setRefOrder(rec.order_id.c_str());
+    trd.setUserTag(rec.user_tag.c_str());
+    trd.setDirection(rec.direction);
+    trd.setOffsetType(rec.offset);
+    trd.setPrice(rec.price);
+    trd.setVolume(rec.volume);
+    trd.setAmount(rec.amount);
+    trd.setTradeDate(rec.trade_date);
+    trd.setTradeTime(rec.trade_time);
     if (_bd_mgr != NULL) {
         WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
-        if (cInfo != NULL) trd->setContractInfo(cInfo);
+        if (cInfo != NULL) trd.setContractInfo(cInfo);
     }
     return trd;
 }
 
 int TraderMock::orderInsert(WTSEntrust* entrust) {
     if (entrust == NULL) return -1;
-    entrust->retain();
-    enqueueTask([this, entrust]() {
-        handleOrderInsert(entrust);
-        entrust->release();
+    WTSEntrust entrustCopy = *entrust;
+    enqueueTask([this, entrustCopy]() mutable {
+        handleOrderInsert(&entrustCopy);
     });
     return 0;
 }
@@ -263,9 +262,8 @@ void TraderMock::handleOrderInsert(WTSEntrust* entrust) {
         write_trader_log(_sink, LL_WARN, "[TraderMock] Order rejected: {} ({}.{} qty={})", reason, entrust->getExchg(),
                          entrust->getCode(), vol);
         if (_sink != NULL) {
-            WTSError* err = WTSError::create(WEC_ORDERINSERT, reason);
-            _sink->onRspEntrust(entrust, err);
-            err->release();
+            WTSError err = WTSError::create(WEC_ORDERINSERT, reason);
+            _sink->onRspEntrust(entrust, &err);
         }
     };
 
@@ -343,9 +341,8 @@ void TraderMock::handleOrderInsert(WTSEntrust* entrust) {
 
     if (_sink != NULL) {
         _sink->onRspEntrust(entrust, NULL);
-        WTSOrderInfo* ordInfo = buildOrderInfo(rec);
-        _sink->onPushOrder(ordInfo);
-        ordInfo->release();
+        WTSOrderInfo ordInfo = buildOrderInfo(rec);
+        _sink->onPushOrder(&ordInfo);
     }
 
     const std::string orderId = rec.order_id;
@@ -471,22 +468,19 @@ void TraderMock::executeFill(const std::string& orderId, double fillQty) {
                      trdSnapshot.code.c_str(), trdSnapshot.volume, trdSnapshot.price);
 
     if (_sink != NULL) {
-        WTSOrderInfo* ordInfo = buildOrderInfo(ordSnapshot);
-        _sink->onPushOrder(ordInfo);
-        ordInfo->release();
+        WTSOrderInfo ordInfo = buildOrderInfo(ordSnapshot);
+        _sink->onPushOrder(&ordInfo);
 
-        WTSTradeInfo* trdInfo = buildTradeInfo(trdSnapshot);
-        _sink->onPushTrade(trdInfo);
-        trdInfo->release();
+        WTSTradeInfo trdInfo = buildTradeInfo(trdSnapshot);
+        _sink->onPushTrade(&trdInfo);
     }
 }
 
 int TraderMock::orderAction(WTSEntrustAction* action) {
     if (action == NULL) return -1;
-    action->retain();
-    enqueueTask([this, action]() {
-        handleOrderCancel(action);
-        action->release();
+    WTSEntrustAction actionCopy = *action;
+    enqueueTask([this, actionCopy]() mutable {
+        handleOrderCancel(&actionCopy);
     });
     return 0;
 }
@@ -541,97 +535,93 @@ void TraderMock::handleOrderCancel(WTSEntrustAction* action) {
     if (canceled) {
         write_trader_log(_sink, LL_INFO, "[TraderMock] Order {} canceled", ordSnapshot.order_id.c_str());
         if (_sink != NULL) {
-            WTSOrderInfo* ordInfo = buildOrderInfo(ordSnapshot);
-            _sink->onPushOrder(ordInfo);
-            ordInfo->release();
+            WTSOrderInfo ordInfo = buildOrderInfo(ordSnapshot);
+            _sink->onPushOrder(&ordInfo);
         }
     } else if (_sink != NULL) {
-        WTSError* err = WTSError::create(WEC_ORDERCANCEL, "Order not found or already finished");
-        _sink->onTraderError(err);
-        err->release();
+        WTSError err = WTSError::create(WEC_ORDERCANCEL, "Order not found or already finished");
+        _sink->onTraderError(&err);
     }
 }
 
 int TraderMock::queryAccount() {
     enqueueTask([this]() {
-        WTSArray* ayAccounts = WTSArray::create();
-        WTSAccountInfo* acc = WTSAccountInfo::create();
+        std::vector<WTSAccountInfo> ayAccounts;
+        WTSAccountInfo acc = WTSAccountInfo::create();
         {
             std::lock_guard<std::mutex> lock(_mtx_state);
-            acc->setCurrency("CNY");
-            acc->setPreBalance(_init_cash);
-            acc->setBalance(_balance);
-            acc->setAvailable(_available);
-            acc->setFrozenMargin(_frozen_cash);
-            acc->setCommission(_commission);
+            acc.setCurrency("CNY");
+            acc.setPreBalance(_init_cash);
+            acc.setBalance(_balance);
+            acc.setAvailable(_available);
+            acc.setFrozenMargin(_frozen_cash);
+            acc.setCommission(_commission);
         }
-        ayAccounts->append(acc, false);
+        ayAccounts.emplace_back(std::move(acc));
 
         if (_sink != NULL) _sink->onRspAccount(ayAccounts);
-        ayAccounts->release();
     });
     return 0;
 }
 
 int TraderMock::queryPositions() {
     enqueueTask([this]() {
-        WTSArray* ayPos = WTSArray::create();
+        std::vector<WTSPositionItem> ayPos;
         {
             std::lock_guard<std::mutex> lock(_mtx_state);
             for (const auto& kv : _positions) {
                 const PositionRecord& rec = kv.second;
                 if (rec.pre_pos + rec.new_pos <= 1e-6) continue;
 
-                WTSPositionItem* item = WTSPositionItem::create(rec.code.c_str(), "CNY", rec.exchg.c_str());
-                item->setDirection(WDT_LONG);
-                item->setPrePosition(rec.pre_pos);
-                item->setAvailPrePos(rec.avail_pre_pos);
-                item->setNewPosition(rec.new_pos);
-                item->setAvailNewPos(rec.avail_new_pos);
-                item->setAvgPrice(rec.avg_price);
-                item->setPositionCost(rec.total_cost);
+                WTSPositionItem item = WTSPositionItem::create(rec.code.c_str(), "CNY", rec.exchg.c_str());
+                item.setDirection(WDT_LONG);
+                item.setPrePosition(rec.pre_pos);
+                item.setAvailPrePos(rec.avail_pre_pos);
+                item.setNewPosition(rec.new_pos);
+                item.setAvailNewPos(rec.avail_new_pos);
+                item.setAvgPrice(rec.avg_price);
+                item.setPositionCost(rec.total_cost);
                 if (_bd_mgr != NULL) {
                     WTSContractInfo* cInfo = _bd_mgr->getContract(rec.code.c_str(), rec.exchg.c_str());
-                    if (cInfo != NULL) item->setContractInfo(cInfo);
+                    if (cInfo != NULL) item.setContractInfo(cInfo);
                 }
-                ayPos->append(item, false);
+                ayPos.emplace_back(std::move(item));
             }
         }
 
         if (_sink != NULL) _sink->onRspPosition(ayPos);
-        ayPos->release();
     });
     return 0;
 }
 
 int TraderMock::queryOrders() {
     enqueueTask([this]() {
-        WTSArray* ayOrders = WTSArray::create();
+        std::vector<WTSOrderInfo> ayOrders;
         {
             std::lock_guard<std::mutex> lock(_mtx_state);
+            ayOrders.reserve(_orders.size());
             for (const auto& kv : _orders) {
-                ayOrders->append(buildOrderInfo(kv.second), false);
+                ayOrders.emplace_back(buildOrderInfo(kv.second));
             }
         }
 
         if (_sink != NULL) _sink->onRspOrders(ayOrders);
-        ayOrders->release();
     });
     return 0;
 }
 
 int TraderMock::queryTrades() {
     enqueueTask([this]() {
-        WTSArray* ayTrades = WTSArray::create();
+        std::vector<WTSTradeInfo> ayTrades;
         {
             std::lock_guard<std::mutex> lock(_mtx_state);
+            ayTrades.reserve(_trades.size());
             for (const TradeRecord& rec : _trades) {
-                ayTrades->append(buildTradeInfo(rec), false);
+                ayTrades.emplace_back(buildTradeInfo(rec));
             }
         }
 
         if (_sink != NULL) _sink->onRspTrades(ayTrades);
-        ayTrades->release();
     });
     return 0;
 }

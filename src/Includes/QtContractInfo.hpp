@@ -11,18 +11,21 @@
 #include <sstream>
 #include <string>
 
+#include <memory>
+
 #include "FasterDefs.h"
-#include "QtObject.hpp"
+#include "QtMarcos.h"
 #include "QtTypes.h"
 
 NS_QT_BEGIN
 class WTSSessionInfo;
 
-class WTSCommodityInfo : public QTObject {
+class WTSCommodityInfo {
    public:
-    static WTSCommodityInfo* create(const char* pid, const char* name, const char* exchg, const char* session,
-                                    const char* trdtpl, const char* currency = "CNY") {
-        WTSCommodityInfo* ret = new WTSCommodityInfo;
+    static std::unique_ptr<WTSCommodityInfo> create(const char* pid, const char* name, const char* exchg,
+                                                    const char* session, const char* trdtpl,
+                                                    const char* currency = "CNY") {
+        auto ret = std::unique_ptr<WTSCommodityInfo>(new WTSCommodityInfo);
         ret->m_strName = name;
         ret->m_strExchg = exchg;
         ret->m_strProduct = pid;
@@ -134,9 +137,9 @@ class WTSCommodityInfo : public QTObject {
         return (int32_t)(ret * 100 + 0.5) / 100.0;
     }
 
-   protected:
+   public:
     WTSCommodityInfo() : m_nFeeAlg(-1) {}
-    virtual ~WTSCommodityInfo() {}
+    ~WTSCommodityInfo() = default;
 
    private:
     std::string m_strName;      // 品种名称
@@ -169,10 +172,11 @@ class WTSCommodityInfo : public QTObject {
     double m_dMarginRate;  // 保证金率
 };
 
-class WTSContractInfo : public QTObject {
+class WTSContractInfo {
    public:
-    static WTSContractInfo* create(const char* code, const char* name, const char* exchg, const char* pid) {
-        WTSContractInfo* ret = new WTSContractInfo;
+    static std::unique_ptr<WTSContractInfo> create(const char* code, const char* name, const char* exchg,
+                                                   const char* pid) {
+        auto ret = std::unique_ptr<WTSContractInfo>(new WTSContractInfo);
         ret->m_strCode = code;
         ret->m_strName = name;
         ret->m_strProduct = pid;
@@ -308,7 +312,7 @@ class WTSContractInfo : public QTObject {
         return static_cast<T*>(m_pExtData);
     }
 
-   protected:
+   public:
     WTSContractInfo()
         : m_commInfo(NULL),
           m_openDate(19900101),
@@ -320,7 +324,7 @@ class WTSContractInfo : public QTObject {
           m_uHotFlag(0),
           m_uTotalIdx(UINT_MAX),
           m_pExtData(NULL) {}
-    virtual ~WTSContractInfo() {}
+    ~WTSContractInfo() = default;
 
    private:
     std::string m_strCode;

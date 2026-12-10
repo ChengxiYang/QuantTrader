@@ -7,7 +7,11 @@
 #include "Includes/FasterDefs.h"
 #include "Includes/IEventNotifier.h"
 #include "Includes/ITraderApi.h"
+#include <memory>
+#include <vector>
+
 #include "Includes/QtConfig.hpp"
+#include "Includes/QtRiskDef.hpp"
 
 NS_QT_BEGIN
 class ActionPolicyMgr;
@@ -111,13 +115,13 @@ class TraderAdapter : public ITraderSpi {
     inline void logTrade(uint32_t localid, const char* stdCode, WTSTradeInfo* trdInfo);
     inline void logOrder(uint32_t localid, const char* stdCode, WTSOrderInfo* ordInfo);
 
-    void saveData(WTSArray* ayFunds = NULL);
+    void saveData(const std::vector<WTSAccountInfo>* ayFunds = NULL);
 
     inline void updateUndone(const char* stdCode, double qty, bool bOuput = true);
 
    public:
     double getPosition(const char* stdCode, bool bValidOnly, int32_t flag = 3);
-    OrderMap* getOrders(const char* stdCode);
+    OrderMap getOrders(const char* stdCode);
     double getUndoneQty(const char* stdCode) {
         auto it = _undone_qty.find(stdCode);
         if (it != _undone_qty.end()) return it->second;
@@ -146,7 +150,7 @@ class TraderAdapter : public ITraderSpi {
     bool checkCancelLimits(const char* stdCode);
     bool checkOrderLimits(const char* stdCode);
 
-    bool checkSelfMatch(const char* stdCode, WTSTradeInfo* tInfo);
+    bool checkSelfMatch(const char* stdCode, const WTSTradeInfo* tInfo);
 
     inline bool isSelfMatched(const char* stdCode) {
         // 如果忽略自成交，则直接返回false
@@ -167,13 +171,13 @@ class TraderAdapter : public ITraderSpi {
 
     virtual void onRspEntrust(WTSEntrust* entrust, WTSError* err) override;
 
-    virtual void onRspAccount(WTSArray* ayAccounts) override;
+    virtual void onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) override;
 
-    virtual void onRspPosition(const WTSArray* ayPositions) override;
+    virtual void onRspPosition(const std::vector<WTSPositionItem>& ayPositions) override;
 
-    virtual void onRspOrders(const WTSArray* ayOrders) override;
+    virtual void onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) override;
 
-    virtual void onRspTrades(const WTSArray* ayTrades) override;
+    virtual void onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) override;
 
     virtual void onPushOrder(WTSOrderInfo* orderInfo) override;
 
@@ -207,7 +211,7 @@ class TraderAdapter : public ITraderSpi {
     wt_hashmap<std::string, PosItem> _positions;
 
     SpinMutex _mtx_orders;
-    OrderMap* _orders;
+    OrderMap _orders;
     wt_hashset<std::string> _orderids;  // 主要用于标记有没有处理过该订单
 
     wt_hashmap<std::string, std::string> _trade_refs;  // 用于记录成交单和订单的匹配
@@ -221,8 +225,19 @@ class TraderAdapter : public ITraderSpi {
 
     wt_hashmap<std::string, double> _undone_qty;  // 未完成数量
 
-    typedef WTSHashMap<std::string> TradeStatMap;
-    TradeStatMap* _stat_map;  // 统计数据
+    typedef wt_hashmap<std::string, std::unique_ptr<WTSTradeStateInfo>> TradeStatMap;
+    TradeStatMap _stat_map;  // 统计数据
+
+    inline WTSTradeStateInfo* getStatInfo(const std::string& stdCode) {
+        auto it = _stat_map.find(stdCode);
+        return (it != _stat_map.end()) ? it->second.get() : nullptr;
+    }
+
+    inline WTSTradeStateInfo* getOrCreateStatInfo(const std::string& stdCode) {
+        auto& ptr = _stat_map[stdCode];
+        if (!ptr) ptr = WTSTradeStateInfo::create(stdCode.c_str());
+        return ptr.get();
+    }
 
     // 这两个缓存时间内的容器,主要是为了控制瞬间流量而设置的
     typedef std::vector<uint64_t> TimeCacheList;

@@ -149,9 +149,6 @@ TraderXTP::TraderXTP()
       _sink(NULL),
       _ordref(makeRefID()),
       _reqid(1),
-      _orders(NULL),
-      _trades(NULL),
-      _positions(NULL),
       _bd_mgr(NULL),
       _tradingday(0),
       _inited(false) {}
@@ -160,7 +157,7 @@ TraderXTP::~TraderXTP() { _worker.stop(true); }
 
 #pragma region "XTP::API::TraderSpi"
 
-WTSEntrust* TraderXTP::makeEntrust(XTPOrderInfo* order_info) {
+std::optional<WTSEntrust> TraderXTP::makeEntrust(XTPOrderInfo* order_info) {
     std::string code, exchg;
     if (order_info->market == XTP_MKT_SH_A)
         exchg = "SSE";
@@ -168,30 +165,30 @@ WTSEntrust* TraderXTP::makeEntrust(XTPOrderInfo* order_info) {
         exchg = "SZSE";
     code = order_info->ticker;
     WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
-    if (ct == NULL) return NULL;
+    if (ct == NULL) return std::nullopt;
 
     WTSCommodityInfo* commInfo = ct->getCommInfo();
 
-    WTSEntrust* pRet =
+    WTSEntrust pRet =
         WTSEntrust::create(code.c_str(), (uint32_t)order_info->quantity, order_info->price, ct->getExchg());
-    pRet->setContractInfo(ct);
+    pRet.setContractInfo(ct);
     if (commInfo->isStock())
-        pRet->setDirection(WDT_LONG);
+        pRet.setDirection(WDT_LONG);
     else
-        pRet->setDirection(wrapDirectionType(order_info->side, order_info->position_effect));
-    pRet->setPriceType(wrapPriceType(order_info->price_type));
-    pRet->setOffsetType((order_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
-    pRet->setOrderFlag(WOF_NOR);
+        pRet.setDirection(wrapDirectionType(order_info->side, order_info->position_effect));
+    pRet.setPriceType(wrapPriceType(order_info->price_type));
+    pRet.setOffsetType((order_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
+    pRet.setOrderFlag(WOF_NOR);
 
-    genEntrustID(pRet->getEntrustID(), order_info->order_client_id);
+    genEntrustID(pRet.getEntrustID(), order_info->order_client_id);
 
-    const char* usertag = m_eidCache.get(pRet->getEntrustID());
-    if (strlen(usertag) > 0) pRet->setUserTag(usertag);
+    const char* usertag = m_eidCache.get(pRet.getEntrustID());
+    if (strlen(usertag) > 0) pRet.setUserTag(usertag);
 
     return pRet;
 }
 
-WTSOrderInfo* TraderXTP::makeOrderInfo(XTPQueryOrderRsp* order_info) {
+std::optional<WTSOrderInfo> TraderXTP::makeOrderInfo(XTPQueryOrderRsp* order_info) {
     std::string code, exchg;
     if (order_info->market == XTP_MKT_SH_A)
         exchg = "SSE";
@@ -199,49 +196,49 @@ WTSOrderInfo* TraderXTP::makeOrderInfo(XTPQueryOrderRsp* order_info) {
         exchg = "SZSE";
     code = order_info->ticker;
     WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
-    if (ct == NULL) return NULL;
+    if (ct == NULL) return std::nullopt;
 
     WTSCommodityInfo* commInfo = ct->getCommInfo();
 
-    WTSOrderInfo* pRet = WTSOrderInfo::create();
-    pRet->setContractInfo(ct);
-    pRet->setPrice(order_info->price);
-    pRet->setVolume((uint32_t)order_info->quantity);
-    pRet->setPriceType(wrapPriceType(order_info->price_type));
-    pRet->setOrderFlag(WOF_NOR);
+    WTSOrderInfo pRet = WTSOrderInfo::create();
+    pRet.setContractInfo(ct);
+    pRet.setPrice(order_info->price);
+    pRet.setVolume((uint32_t)order_info->quantity);
+    pRet.setPriceType(wrapPriceType(order_info->price_type));
+    pRet.setOrderFlag(WOF_NOR);
 
     if (commInfo->isStock())
-        pRet->setDirection(WDT_LONG);
+        pRet.setDirection(WDT_LONG);
     else
-        pRet->setDirection(wrapDirectionType(order_info->side, order_info->position_effect));
-    pRet->setOffsetType((order_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
+        pRet.setDirection(wrapDirectionType(order_info->side, order_info->position_effect));
+    pRet.setOffsetType((order_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
 
-    pRet->setVolTraded((uint32_t)order_info->qty_traded);
-    pRet->setVolLeft((uint32_t)order_info->qty_left);
+    pRet.setVolTraded((uint32_t)order_info->qty_traded);
+    pRet.setVolLeft((uint32_t)order_info->qty_left);
 
-    pRet->setCode(code.c_str());
-    pRet->setExchange(ct->getExchg());
+    pRet.setCode(code.c_str());
+    pRet.setExchange(ct->getExchg());
 
-    pRet->setOrderDate((uint32_t)(order_info->insert_time / 1000000000));
+    pRet.setOrderDate((uint32_t)(order_info->insert_time / 1000000000));
     uint32_t uTime = order_info->insert_time % 1000000000;
-    pRet->setOrderTime(TimeUtils::makeTime(pRet->getOrderDate(), uTime));
+    pRet.setOrderTime(TimeUtils::makeTime(pRet.getOrderDate(), uTime));
 
-    pRet->setOrderState(wrapOrderState(order_info->order_status));
-    if (order_info->order_status >= XTP_ORDER_STATUS_REJECTED) pRet->setError(true);
+    pRet.setOrderState(wrapOrderState(order_info->order_status));
+    if (order_info->order_status >= XTP_ORDER_STATUS_REJECTED) pRet.setError(true);
 
-    genEntrustID(pRet->getEntrustID(), order_info->order_client_id);
-    fmtutil::format_to(pRet->getOrderID(), "{}", order_info->order_xtp_id);
+    genEntrustID(pRet.getEntrustID(), order_info->order_client_id);
+    fmtutil::format_to(pRet.getOrderID(), "{}", order_info->order_xtp_id);
 
-    pRet->setStateMsg("");
+    pRet.setStateMsg("");
 
-    const char* usertag = m_eidCache.get(pRet->getEntrustID());
+    const char* usertag = m_eidCache.get(pRet.getEntrustID());
     if (strlen(usertag) == 0) {
-        pRet->setUserTag(pRet->getEntrustID());
+        pRet.setUserTag(pRet.getEntrustID());
     } else {
-        pRet->setUserTag(usertag);
+        pRet.setUserTag(usertag);
 
-        if (strlen(pRet->getOrderID()) > 0) {
-            m_oidCache.put(StrUtil::trim(pRet->getOrderID()).c_str(), usertag, 0,
+        if (strlen(pRet.getOrderID()) > 0) {
+            m_oidCache.put(StrUtil::trim(pRet.getOrderID()).c_str(), usertag, 0,
                            [this](const char* message) { write_log(_sink, LL_ERROR, message); });
         }
     }
@@ -249,7 +246,7 @@ WTSOrderInfo* TraderXTP::makeOrderInfo(XTPQueryOrderRsp* order_info) {
     return pRet;
 }
 
-WTSTradeInfo* TraderXTP::makeTradeInfo(XTPQueryTradeRsp* trade_info) {
+std::optional<WTSTradeInfo> TraderXTP::makeTradeInfo(XTPQueryTradeRsp* trade_info) {
     std::string code, exchg;
     if (trade_info->market == XTP_MKT_SH_A)
         exchg = "SSE";
@@ -257,36 +254,36 @@ WTSTradeInfo* TraderXTP::makeTradeInfo(XTPQueryTradeRsp* trade_info) {
         exchg = "SZSE";
     code = trade_info->ticker;
     WTSContractInfo* ct = _bd_mgr->getContract(code.c_str(), exchg.c_str());
-    if (ct == NULL) return NULL;
+    if (ct == NULL) return std::nullopt;
 
     WTSCommodityInfo* commInfo = ct->getCommInfo();
 
-    WTSTradeInfo* pRet = WTSTradeInfo::create(code.c_str(), exchg.c_str());
-    pRet->setVolume((uint32_t)trade_info->quantity);
-    pRet->setPrice(trade_info->price);
-    pRet->setTradeID(trade_info->exec_id);
-    pRet->setContractInfo(ct);
+    WTSTradeInfo pRet = WTSTradeInfo::create(code.c_str(), exchg.c_str());
+    pRet.setVolume((uint32_t)trade_info->quantity);
+    pRet.setPrice(trade_info->price);
+    pRet.setTradeID(trade_info->exec_id);
+    pRet.setContractInfo(ct);
 
     uint32_t uTime = (uint32_t)(trade_info->trade_time % 1000000000);
     uint32_t uDate = (uint32_t)(trade_info->trade_time / 1000000000);
 
-    pRet->setTradeDate(uDate);
-    pRet->setTradeTime(TimeUtils::makeTime(uDate, uTime));
+    pRet.setTradeDate(uDate);
+    pRet.setTradeTime(TimeUtils::makeTime(uDate, uTime));
 
     if (commInfo->isStock())
-        pRet->setDirection(WDT_LONG);
+        pRet.setDirection(WDT_LONG);
     else
-        pRet->setDirection(wrapDirectionType(trade_info->side, trade_info->position_effect));
-    pRet->setOffsetType((trade_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
+        pRet.setDirection(wrapDirectionType(trade_info->side, trade_info->position_effect));
+    pRet.setOffsetType((trade_info->side == XTP_SIDE_BUY) ? WOT_OPEN : WOT_CLOSE);
 
-    fmtutil::format_to(pRet->getRefOrder(), "{}", trade_info->order_xtp_id);
-    pRet->setTradeType(WTT_Common);
+    fmtutil::format_to(pRet.getRefOrder(), "{}", trade_info->order_xtp_id);
+    pRet.setTradeType(WTT_Common);
 
-    double amount = trade_info->quantity * pRet->getPrice();
-    pRet->setAmount(amount);
+    double amount = trade_info->quantity * pRet.getPrice();
+    pRet.setAmount(amount);
 
-    const char* usertag = m_oidCache.get(StrUtil::trim(pRet->getRefOrder()).c_str());
-    if (strlen(usertag)) pRet->setUserTag(usertag);
+    const char* usertag = m_oidCache.get(StrUtil::trim(pRet.getRefOrder()).c_str());
+    if (strlen(usertag)) pRet.setUserTag(usertag);
 
     return pRet;
 }
@@ -307,99 +304,64 @@ void TraderXTP::OnError(XTPRI* error_info) {
 
 void TraderXTP::OnOrderEvent(XTPOrderInfo* order_info, XTPRI* error_info, uint64_t session_id) {
     if (IsErrorInfo(error_info)) {
-        WTSEntrust* entrust = makeEntrust(order_info);
-
-        WTSError* error = WTSError::create(WEC_ORDERINSERT, error_info->error_msg);
-        _sink->onRspEntrust(entrust, error);
-        error->release();
-
-        entrust->release();
+        auto entrust = makeEntrust(order_info);
+        WTSError error = WTSError::create(WEC_ORDERINSERT, error_info->error_msg);
+        if (_sink) _sink->onRspEntrust(entrust ? &(*entrust) : nullptr, &error);
     } else {
-        WTSOrderInfo* orderInfo = makeOrderInfo(order_info);
-        if (orderInfo) {
-            if (_sink) _sink->onPushOrder(orderInfo);
-
-            orderInfo->release();
+        auto orderInfo = makeOrderInfo(order_info);
+        if (orderInfo && _sink) {
+            _sink->onPushOrder(&(*orderInfo));
         }
     }
 }
 
 void TraderXTP::OnTradeEvent(XTPTradeReport* trade_info, uint64_t session_id) {
-    WTSTradeInfo* trdInfo = makeTradeInfo(trade_info);
-    if (trdInfo) {
-        if (_sink) _sink->onPushTrade(trdInfo);
-
-        trdInfo->release();
+    auto trdInfo = makeTradeInfo(trade_info);
+    if (trdInfo && _sink) {
+        _sink->onPushTrade(&(*trdInfo));
     }
 }
 
 void TraderXTP::OnCancelOrderError(XTPOrderCancelInfo* cancel_info, XTPRI* error_info, uint64_t session_id) {
     if (IsErrorInfo(error_info)) {
-        WTSError* error = WTSError::create(WEC_ORDERCANCEL, error_info->error_msg);
-        _sink->onTraderError(error);
-        error->release();
+        WTSError error = WTSError::create(WEC_ORDERCANCEL, error_info->error_msg);
+        if (_sink) _sink->onTraderError(&error);
     }
 }
 
 void TraderXTP::OnQueryOrder(XTPQueryOrderRsp* order_info, XTPRI* error_info, int request_id, bool is_last,
                              uint64_t session_id) {
-    // if (is_last)
-    //{
-    //	m_bInQuery = false;
-    //	triggerQuery();
-    // }
-
     if (!IsErrorInfo(error_info) && order_info) {
-        if (NULL == _orders) _orders = WTSArray::create();
-
-        WTSOrderInfo* orderInfo = makeOrderInfo(order_info);
+        auto orderInfo = makeOrderInfo(order_info);
         if (orderInfo) {
-            _orders->append(orderInfo, false);
+            _orders.emplace_back(std::move(*orderInfo));
         }
     }
 
     if (is_last) {
         if (_sink) _sink->onRspOrders(_orders);
-
-        if (_orders) _orders->clear();
+        _orders.clear();
     }
 }
 
 void TraderXTP::OnQueryTrade(XTPQueryTradeRsp* trade_info, XTPRI* error_info, int request_id, bool is_last,
                              uint64_t session_id) {
-    // if (is_last)
-    //{
-    //	m_bInQuery = false;
-    //	triggerQuery();
-    // }
-
     if (!IsErrorInfo(error_info) && trade_info) {
-        if (NULL == _trades) _trades = WTSArray::create();
-
-        WTSTradeInfo* trdInfo = makeTradeInfo(trade_info);
+        auto trdInfo = makeTradeInfo(trade_info);
         if (trdInfo) {
-            _trades->append(trdInfo, false);
+            _trades.emplace_back(std::move(*trdInfo));
         }
     }
 
     if (is_last) {
         if (_sink) _sink->onRspTrades(_trades);
-
-        if (_trades) _trades->clear();
+        _trades.clear();
     }
 }
 
 void TraderXTP::OnQueryPosition(XTPQueryStkPositionRsp* position, XTPRI* error_info, int request_id, bool is_last,
                                 uint64_t session_id) {
-    // if (is_last)
-    //{
-    //	m_bInQuery = false;
-    //	triggerQuery();
-    // }
-
     if (!IsErrorInfo(error_info) && position) {
-        if (NULL == _positions) _positions = PositionMap::create();
-
         std::string code, exchg;
         if (position->market == XTP_MKT_SH_A)
             exchg = "SSE";
@@ -410,78 +372,63 @@ void TraderXTP::OnQueryPosition(XTPQueryStkPositionRsp* position, XTPRI* error_i
         if (contract) {
             WTSCommodityInfo* commInfo = contract->getCommInfo();
             std::string key = fmt::format("{}-{}", code.c_str(), static_cast<int>(position->position_direction));
-            WTSPositionItem* pos = (WTSPositionItem*)_positions->get(key);
-            if (pos == NULL) {
-                pos = WTSPositionItem::create(code.c_str(), commInfo->getCurrency(), commInfo->getExchg());
-                pos->setContractInfo(contract);
-                _positions->add(key, pos, false);
+            auto it = _positions.find(key);
+            if (it == _positions.end()) {
+                auto pos = WTSPositionItem::create(code.c_str(), commInfo->getCurrency(), commInfo->getExchg());
+                pos.setContractInfo(contract);
+                it = _positions.emplace(key, std::move(pos)).first;
             }
-            pos->setDirection(wrapPosDirection(position->position_direction));
+            WTSPositionItem& pos = it->second;
+            pos.setDirection(wrapPosDirection(position->position_direction));
 
-            pos->setNewPosition((double)(position->total_qty - position->yesterday_position));
-            pos->setPrePosition((double)position->yesterday_position);
+            pos.setNewPosition((double)(position->total_qty - position->yesterday_position));
+            pos.setPrePosition((double)position->yesterday_position);
 
-            pos->setMargin(position->total_qty * position->avg_price);
-            pos->setDynProfit(0);
-            pos->setPositionCost(position->total_qty * position->avg_price);
+            pos.setMargin(position->total_qty * position->avg_price);
+            pos.setDynProfit(0);
+            pos.setPositionCost(position->total_qty * position->avg_price);
 
-            pos->setAvgPrice(position->avg_price);
+            pos.setAvgPrice(position->avg_price);
 
-            pos->setAvailNewPos(0);
-            pos->setAvailPrePos((double)position->sellable_qty);
+            pos.setAvailNewPos(0);
+            pos.setAvailPrePos((double)position->sellable_qty);
         }
     }
 
     if (is_last) {
-        WTSArray* ayPos = WTSArray::create();
-
-        if (_positions && _positions->size() > 0) {
-            for (auto it = _positions->begin(); it != _positions->end(); it++) {
-                ayPos->append(it->second, true);
-            }
+        std::vector<WTSPositionItem> ayPos;
+        ayPos.reserve(_positions.size());
+        for (const auto& kv : _positions) {
+            ayPos.emplace_back(kv.second);
         }
 
         if (_sink) _sink->onRspPosition(ayPos);
-
-        if (_positions) {
-            _positions->release();
-            _positions = NULL;
-        }
-
-        ayPos->release();
+        _positions.clear();
     }
 }
 
 void TraderXTP::OnQueryAsset(XTPQueryAssetRsp* asset, XTPRI* error_info, int request_id, bool is_last,
                              uint64_t session_id) {
-    // if (is_last)
-    //{
-    //	m_bInQuery = false;
-    //	triggerQuery();
-    // }
-
     if (is_last && !IsErrorInfo(error_info) && asset) {
-        WTSAccountInfo* accountInfo = WTSAccountInfo::create();
-        accountInfo->setPreBalance(asset->orig_banlance);
-        accountInfo->setCloseProfit(0);
-        accountInfo->setDynProfit(0);
-        accountInfo->setMargin(0);
-        accountInfo->setAvailable(asset->buying_power);
-        accountInfo->setCommission(asset->fund_sell_fee);
-        accountInfo->setFrozenMargin(asset->withholding_amount);
-        accountInfo->setFrozenCommission(0);
+        WTSAccountInfo accountInfo = WTSAccountInfo::create();
+        accountInfo.setPreBalance(asset->orig_banlance);
+        accountInfo.setCloseProfit(0);
+        accountInfo.setDynProfit(0);
+        accountInfo.setMargin(0);
+        accountInfo.setAvailable(asset->buying_power);
+        accountInfo.setCommission(asset->fund_sell_fee);
+        accountInfo.setFrozenMargin(asset->withholding_amount);
+        accountInfo.setFrozenCommission(0);
         if (asset->deposit_withdraw > 0)
-            accountInfo->setDeposit(asset->deposit_withdraw);
+            accountInfo.setDeposit(asset->deposit_withdraw);
         else if (asset->deposit_withdraw < 0)
-            accountInfo->setWithdraw(0);
-        accountInfo->setBalance(asset->total_asset);
-        accountInfo->setCurrency("CNY");
+            accountInfo.setWithdraw(0);
+        accountInfo.setBalance(asset->total_asset);
+        accountInfo.setCurrency("CNY");
 
-        WTSArray* ay = WTSArray::create();
-        ay->append(accountInfo, false);
+        std::vector<WTSAccountInfo> ay;
+        ay.emplace_back(std::move(accountInfo));
         if (_sink) _sink->onRspAccount(ay);
-
-        ay->release();
     }
 }
 

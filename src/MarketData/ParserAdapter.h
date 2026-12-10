@@ -37,7 +37,7 @@ class ParserAdapter : public IParserSpi {
     const char* id() const { return _id.c_str(); }
 
    public:
-    virtual void handleSymbolList(const WTSArray* aySymbols) override {}
+    virtual void handleSymbolList(const std::vector<WTSContractInfo*>& aySymbols) override {}
 
     /*
      *	处理实时行情

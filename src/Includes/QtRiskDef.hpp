@@ -8,7 +8,13 @@
  * \brief WT风控相关数据定义
  */
 #pragma once
-#include "QtObject.hpp"
+#include <cfloat>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+
+#include "QtMarcos.h"
+#include "QtTypes.h"
 
 NS_QT_BEGIN
 typedef struct _TradeStatInfo {
@@ -50,13 +56,12 @@ typedef struct _TradeStatInfo {
     _TradeStatInfo() { memset(this, 0, sizeof(_TradeStatInfo)); }
 } TradeStatInfo;
 
-class WTSTradeStateInfo : public QTObject {
-   protected:
-    WTSTradeStateInfo() {}
-
+class WTSTradeStateInfo {
    public:
-    static WTSTradeStateInfo* create(const char* code) {
-        WTSTradeStateInfo* pRet = new WTSTradeStateInfo();
+    WTSTradeStateInfo() = default;
+
+    static std::unique_ptr<WTSTradeStateInfo> create(const char* code) {
+        auto pRet = std::make_unique<WTSTradeStateInfo>();
         qt_strcpy(pRet->_trd_stat_info._code, code);
 
         return pRet;
@@ -127,14 +132,12 @@ typedef struct _WTSFundStruct {
     }
 } WTSFundStruct;
 
-class WTSPortFundInfo : public QTObject {
-   protected:
-    WTSPortFundInfo() {}
-
+class WTSPortFundInfo {
    public:
-    static WTSPortFundInfo* create() {
-        WTSPortFundInfo* pRet = new WTSPortFundInfo();
-        return pRet;
+    WTSPortFundInfo() = default;
+
+    static std::unique_ptr<WTSPortFundInfo> create() {
+        return std::make_unique<WTSPortFundInfo>();
     }
 
     WTSFundStruct& fundInfo() { return _fund_info; }

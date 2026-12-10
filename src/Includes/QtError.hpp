@@ -1,30 +1,18 @@
-﻿/*!
- * \file WTSError.hpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt错误对象定义
- */
-#pragma once
-#include "QtObject.hpp"
+﻿#pragma once
+#include <string>
+
+#include "QtMarcos.h"
 #include "QtTypes.h"
 
 NS_QT_BEGIN
 
-class WTSError : public QTObject {
-   protected:
-    WTSError() : m_errCode(WEC_NONE), m_strMsg("") {}
-    virtual ~WTSError() {}
-
+class WTSError {
    public:
-    static WTSError* create(QTErroCode ec, const char* errmsg) {
-        WTSError* pRet = new WTSError;
-        pRet->m_errCode = ec;
-        pRet->m_strMsg = errmsg;
+    WTSError(QTErroCode ec = WEC_NONE, const char* errmsg = "")
+        : m_errCode(ec), m_strMsg(errmsg ? errmsg : "") {}
 
-        return pRet;
+    static WTSError create(QTErroCode ec, const char* errmsg) {
+        return WTSError(ec, errmsg);
     }
 
     const char* getMessage() const { return m_strMsg.c_str(); }

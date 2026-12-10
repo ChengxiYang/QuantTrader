@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 #include <stdint.h>
+#include <vector>
 
 #include "QtTypes.h"
 
@@ -21,7 +22,8 @@ class WTSContractInfo;
 class WTSError;
 class QTTickData;
 class WTSNotify;
-class WTSArray;
+class WTSAccountInfo;
+class WTSPositionItem;
 class IBaseDataMgr;
 
 typedef std::function<void()> CommonExecuter;
@@ -50,7 +52,7 @@ class IStkTraderApi {};
 class IOptTraderSpi {
    public:
     virtual void onRspEntrustOpt(WTSEntrust* entrust, WTSError* err) {}
-    virtual void onRspOrdersOpt(const WTSArray* ayOrders) {}
+    virtual void onRspOrdersOpt(const std::vector<WTSOrderInfo>& ayOrders) {}
     virtual void onPushOrderOpt(WTSOrderInfo* orderInfo) {}
 };
 
@@ -128,22 +130,22 @@ class ITraderSpi {
     /*
      * 资金查询回报
      */
-    virtual void onRspAccount(WTSArray* ayAccounts) {}
+    virtual void onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) {}
 
     /*
      *	持仓查询回报
      */
-    virtual void onRspPosition(const WTSArray* ayPositions) {}
+    virtual void onRspPosition(const std::vector<WTSPositionItem>& ayPositions) {}
 
     /*
      *	订单查询回报
      */
-    virtual void onRspOrders(const WTSArray* ayOrders) {}
+    virtual void onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) {}
 
     /*
      *	成交查询回报
      */
-    virtual void onRspTrades(const WTSArray* ayTrades) {}
+    virtual void onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) {}
 
     /*
      *	结算单查询回报

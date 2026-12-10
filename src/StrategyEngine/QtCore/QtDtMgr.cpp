@@ -11,33 +11,20 @@
 
 #include "Common/Base/CodeHelper.hpp"
 #include "Common/Base/StrUtil.hpp"
-#include "Includes/QtDataDef.hpp"
 #include "Includes/QtConfig.hpp"
+#include "Includes/QtDataDef.hpp"
 
 #include "Common/Tools/QtDataFactory.h"
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtEngine.h"
-#include "Common/Tools/QtHelper.h"
 
 WTSDataFactory g_dataFact;
 
-WtDtMgr::WtDtMgr()
-    : _reader(NULL),
-      _engine(NULL),
-      _loader(NULL),
-      _bars_cache(NULL),
-      _ticks_adjusted(NULL),
-      _rt_tick_map(NULL),
-      _force_cache(false) {}
+WtDtMgr::WtDtMgr() : _reader(NULL), _loader(NULL), _engine(NULL), _align_by_section(false), _force_cache(false) {}
 
-WtDtMgr::~WtDtMgr() {
-    if (_bars_cache) _bars_cache->release();
-
-    if (_ticks_adjusted) _ticks_adjusted->release();
-
-    if (_rt_tick_map) _rt_tick_map->release();
-}
+WtDtMgr::~WtDtMgr() = default;
 
 bool WtDtMgr::initStore(const DataStoreConfig& cfg) {
     if (cfg.module.empty()) {
@@ -111,7 +98,7 @@ uint32_t WtDtMgr::get_secs() { return _engine->get_secs(); }
 
 void WtDtMgr::reader_log(QTLogLevel ll, const char* message) { WTSLogger::log_raw(ll, message); }
 
-void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBar) {
+void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, QTBarStruct* newBar) {
     std::string key_pattern = fmt::format("{}-{}", code, period);
 
     char speriod;
@@ -139,21 +126,21 @@ void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBa
     }
 
     // 然后再处理非基础周期
-    if (_bars_cache == NULL || _bars_cache->size() == 0) return;
+    if (_bars_cache.empty()) return;
 
     WTSSessionInfo* sInfo = _engine->get_session_info(code, true);
 
-    for (auto it = _bars_cache->begin(); it != _bars_cache->end(); it++) {
+    for (auto it = _bars_cache.begin(); it != _bars_cache.end(); it++) {
         const char* key = it->first.c_str();
         if (memcmp(key, key_pattern.c_str(), key_pattern.size()) != 0) continue;
 
-        WTSKlineData* kData = (WTSKlineData*)it->second;
+        WTSKlineData* kData = it->second.get();
         if (kData->times() != 1) {
             g_dataFact.updateKlineData(kData, newBar, sInfo, _align_by_section);
             if (kData->isClosed()) {
                 // 如果基础周期K线的时间和自定义周期K线的时间一致, 说明K线关闭了
                 // 这里也要触发on_bar事件
-                WTSBarStruct* lastBar = kData->at(-1);
+                QTBarStruct* lastBar = kData->at(-1);
                 //_engine->on_bar(code, speriod.c_str(), times, lastBar);
                 // 更新完K线以后, 统一通知交易引擎
                 _bar_notifies.emplace_back(NotifyItem(code, speriod, times * kData->times(), lastBar));
@@ -169,28 +156,19 @@ void WtDtMgr::on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBa
 void WtDtMgr::handle_push_quote(const char* stdCode, QTTickData* newTick) {
     if (newTick == NULL) return;
 
-    if (_rt_tick_map == NULL) _rt_tick_map = DataCacheMap::create();
+    _rt_tick_map[stdCode] = *newTick;
 
-    _rt_tick_map->add(stdCode, newTick, true);
-
-    if (_ticks_adjusted != NULL) {
-        WTSHisTickData* tData = (WTSHisTickData*)_ticks_adjusted->get(stdCode);
-        if (tData == NULL) return;
-
-        if (tData->isValidOnly() && newTick->volume() == 0) return;
-
-        tData->appendTick(newTick->getTickStruct());
+    auto it = _ticks_adjusted.find(stdCode);
+    if (it != _ticks_adjusted.end()) {
+        it->second.emplace_back(newTick->getTickStruct());
     }
 }
 
-QTTickData* WtDtMgr::grab_last_tick(const char* code) {
-    if (_rt_tick_map == NULL) return NULL;
+std::unique_ptr<QTTickData> WtDtMgr::grab_last_tick(const char* code) {
+    auto it = _rt_tick_map.find(code);
+    if (it == _rt_tick_map.end()) return nullptr;
 
-    QTTickData* curTick = (QTTickData*)_rt_tick_map->get(code);
-    if (curTick == NULL) return NULL;
-
-    curTick->retain();
-    return curTick;
+    return std::make_unique<QTTickData>(it->second);
 }
 
 double WtDtMgr::get_adjusting_factor(const char* stdCode, uint32_t uDate) {
@@ -211,8 +189,8 @@ uint32_t WtDtMgr::get_adjusting_flag() {
     return flag;
 }
 
-WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
-    if (_reader == NULL) return NULL;
+std::unique_ptr<WTSTickSlice> WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
+    if (_reader == NULL) return nullptr;
 
     /*
      *	By Wesley @ 2022.02.11
@@ -228,14 +206,12 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
     // 先转成不带+的标准代码
     std::string pureStdCode(stdCode, len - 1);
 
-    if (_ticks_adjusted == NULL) _ticks_adjusted = DataCacheMap::create();
-
     // 如果缓存没有，先重新生成一下缓存
-    auto it = _ticks_adjusted->find(pureStdCode);
-    if (it == _ticks_adjusted->end()) {
+    auto it = _ticks_adjusted.find(pureStdCode);
+    if (it == _ticks_adjusted.end()) {
         // 先读取全部tick数据
         double factor = _engine->get_exright_factor(stdCode, NULL);
-        WTSTickSlice* slice = _reader->readTickSlice(pureStdCode.c_str(), 999999, etime);
+        auto slice = _reader->readTickSlice(pureStdCode.c_str(), 999999, etime);
         std::vector<QTTickStruct> ayTicks;
         ayTicks.resize(slice->size());
         std::size_t offset = 0;
@@ -254,12 +230,9 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
         }
 
         // 添加到缓存中
-        WTSHisTickData* hisTick = WTSHisTickData::create(stdCode, false, factor);
-        hisTick->getDataRef().swap(ayTicks);
-        _ticks_adjusted->add(pureStdCode, hisTick, false);
+        it = _ticks_adjusted.emplace(pureStdCode, std::move(ayTicks)).first;
     }
 
-    WTSHisTickData* hisTick = (WTSHisTickData*)_ticks_adjusted->get(pureStdCode);
     uint32_t curDate, curTime, curSecs;
     if (etime == 0) {
         curDate = get_date();
@@ -279,7 +252,7 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
     eTick.action_date = curDate;
     eTick.action_time = curTime * 100000 + curSecs;
 
-    auto& ticks = hisTick->getDataRef();
+    auto& ticks = it->second;
 
     QTTickStruct* pTick =
         std::lower_bound(&ticks.front(), &ticks.back(), eTick, [](const QTTickStruct& a, const QTTickStruct& b) {
@@ -299,31 +272,33 @@ WTSTickSlice* WtDtMgr::get_tick_slice(const char* stdCode, uint32_t count, uint6
 
     uint32_t cnt = min(eIdx + 1, count);
     uint32_t sIdx = eIdx + 1 - cnt;
-    WTSTickSlice* slice = WTSTickSlice::create(stdCode, &ticks.front() + sIdx, cnt);
-    return slice;
+    return WTSTickSlice::create(stdCode, &ticks.front() + sIdx, cnt);
 }
 
-WTSOrdQueSlice* WtDtMgr::get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
-    if (_reader == NULL) return NULL;
+std::unique_ptr<WTSOrdQueSlice> WtDtMgr::get_order_queue_slice(const char* stdCode, uint32_t count,
+                                                               uint64_t etime /* = 0 */) {
+    if (_reader == NULL) return nullptr;
 
     return _reader->readOrdQueSlice(stdCode, count, etime);
 }
 
-WTSOrdDtlSlice* WtDtMgr::get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
-    if (_reader == NULL) return NULL;
+std::unique_ptr<WTSOrdDtlSlice> WtDtMgr::get_order_detail_slice(const char* stdCode, uint32_t count,
+                                                                uint64_t etime /* = 0 */) {
+    if (_reader == NULL) return nullptr;
 
     return _reader->readOrdDtlSlice(stdCode, count, etime);
 }
 
-WTSTransSlice* WtDtMgr::get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
-    if (_reader == NULL) return NULL;
+std::unique_ptr<WTSTransSlice> WtDtMgr::get_transaction_slice(const char* stdCode, uint32_t count,
+                                                              uint64_t etime /* = 0 */) {
+    if (_reader == NULL) return nullptr;
 
     return _reader->readTransSlice(stdCode, count, etime);
 }
 
-WTSKlineSlice* WtDtMgr::get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times, uint32_t count,
-                                        uint64_t etime /* = 0 */) {
-    if (_reader == NULL) return NULL;
+std::unique_ptr<WTSKlineSlice> WtDtMgr::get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times,
+                                                        uint32_t count, uint64_t etime /* = 0 */) {
+    if (_reader == NULL) return nullptr;
 
     thread_local static char key[64] = {0};
     fmtutil::format_to(key, "{}-{}", stdCode, (uint32_t)period);
@@ -338,36 +313,35 @@ WTSKlineSlice* WtDtMgr::get_kline_slice(const char* stdCode, QTKlinePeriod perio
     // 只有非基础周期的会进到下面的步骤
     WTSSessionInfo* sInfo = _engine->get_session_info(stdCode, true);
 
-    if (_bars_cache == NULL) _bars_cache = DataCacheMap::create();
-
     fmtutil::format_to(key, "{}-{}-{}", stdCode, (uint32_t)period, times);
 
-    WTSKlineData* kData = (WTSKlineData*)_bars_cache->get(key);
+    auto bit = _bars_cache.find(key);
+    WTSKlineData* kData = (bit != _bars_cache.end()) ? bit->second.get() : nullptr;
     // 如果缓存里的K线条数大于请求的条数, 则直接返回
-    if (kData == NULL || kData->size() < count) {
+    if (kData == nullptr || kData->size() < count) {
         uint32_t realCount = times == 1 ? count : (count * times + times);
-        WTSKlineSlice* rawData = _reader->readKlineSlice(stdCode, period, realCount, etime);
-        if (rawData != NULL && rawData->size() > 0) {
+        auto rawData = _reader->readKlineSlice(stdCode, period, realCount, etime);
+        std::unique_ptr<WTSKlineData> newKData;
+        if (rawData != nullptr && rawData->size() > 0) {
             if (times != 1) {
-                kData = g_dataFact.extractKlineData(rawData, period, times, sInfo, true, _align_by_section);
+                newKData = g_dataFact.extractKlineData(rawData.get(), period, times, sInfo, true, _align_by_section);
             } else {
-                kData = WTSKlineData::create(stdCode, rawData->size());
-                kData->setPeriod(period, 1);
-                kData->setClosed(true);
-                WTSBarStruct* pBar = kData->getDataRef().data();
+                newKData = WTSKlineData::create(stdCode, rawData->size());
+                newKData->setPeriod(period, 1);
+                newKData->setClosed(true);
+                QTBarStruct* pBar = newKData->getDataRef().data();
                 for (uint32_t bIdx = 0; bIdx < rawData->get_block_counts(); bIdx++) {
-                    memcpy(pBar, rawData->get_block_addr(bIdx), sizeof(WTSBarStruct) * rawData->get_block_size(bIdx));
+                    memcpy(pBar, rawData->get_block_addr(bIdx), sizeof(QTBarStruct) * rawData->get_block_size(bIdx));
                     pBar += rawData->get_block_size(bIdx);
                 }
             }
-
-            rawData->release();
         } else {
-            return NULL;
+            return nullptr;
         }
 
-        if (kData) {
-            _bars_cache->add(key, kData, false);
+        if (newKData) {
+            kData = newKData.get();
+            _bars_cache[key] = std::move(newKData);
             if (times != 1)
                 WTSLogger::debug("{} bars of {} resampled every {} bars: {} -> {}", PERIOD_NAME[period], stdCode, times,
                                  realCount, kData->size());
@@ -388,7 +362,6 @@ WTSKlineSlice* WtDtMgr::get_kline_slice(const char* stdCode, QTKlinePeriod perio
     int32_t sIdx = 0;
     uint32_t rtCnt = min(closedSz, count);
     sIdx = closedSz - rtCnt;
-    WTSBarStruct* rtHead = kData->at(sIdx);
-    WTSKlineSlice* slice = WTSKlineSlice::create(stdCode, period, times, rtHead, rtCnt);
-    return slice;
+    QTBarStruct* rtHead = kData->at(sIdx);
+    return WTSKlineSlice::create(stdCode, period, times, rtHead, rtCnt);
 }

@@ -48,11 +48,10 @@ void WtHftRtTicker::trigger_price(QTTickData* curTick) {
         _engine->on_tick(stdCode.c_str(), curTick);
 
         if (!cInfo->isFlat()) {
-            QTTickData* hotTick = QTTickData::create(curTick->getTickStruct());
+            QTTickData hotTick(curTick->getTickStruct());
             const char* hotCode = cInfo->getHotCode();
-            hotTick->setCode(hotCode);
-            _engine->on_tick(hotCode, hotTick);
-            hotTick->release();
+            hotTick.setCode(hotCode);
+            _engine->on_tick(hotCode, &hotTick);
         }
     }
 }

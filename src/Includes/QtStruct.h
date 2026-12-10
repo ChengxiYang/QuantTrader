@@ -1,13 +1,5 @@
-﻿/*!
- * \file WTSStruct.h
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief Wt基础结构体定义
- */
-#pragma once
+﻿#pragma once
+
 #include <memory>
 #include <stdint.h>
 #include <string.h>
@@ -81,9 +73,9 @@ struct WTSTickStructOld {
 // 新的结构体，全部改成8字节对齐的方式
 #pragma pack(push, 8)
 
-struct WTSBarStruct {
+struct QTBarStruct {
    public:
-    WTSBarStruct() { memset(this, 0, sizeof(WTSBarStruct)); }
+    QTBarStruct() { memset(this, 0, sizeof(QTBarStruct)); }
 
     uint32_t date;      // 日期
     uint32_t reserve_;  // 占位符
@@ -109,7 +101,7 @@ struct WTSBarStruct {
 
     // By Wesley @ 2021.12.30
     // 直接复制老结构体
-    WTSBarStruct& operator=(const WTSBarStructOld& bar) {
+    QTBarStruct& operator=(const WTSBarStructOld& bar) {
         date = bar.date;
         time = bar.time;
 
@@ -202,7 +194,7 @@ struct QTTickStruct {
     }
 };
 
-struct WTSOrdQueStruct {
+struct QTOrdQueStruct {
     char exchg[MAX_EXCHANGE_LENGTH];
     char code[MAX_INSTRUMENT_LENGTH];
 
@@ -216,10 +208,10 @@ struct WTSOrdQueStruct {
     uint32_t qsize;        // 队列长度
     uint32_t volumes[50];  // 委托明细
 
-    WTSOrdQueStruct() { memset(this, 0, sizeof(WTSOrdQueStruct)); }
+    QTOrdQueStruct() { memset(this, 0, sizeof(QTOrdQueStruct)); }
 };
 
-struct WTSOrdDtlStruct {
+struct QTSOrdertruct {
     char exchg[MAX_EXCHANGE_LENGTH];
     char code[MAX_INSTRUMENT_LENGTH];
 
@@ -233,10 +225,10 @@ struct WTSOrdDtlStruct {
     QTBSDirectType side;    // 委托方向
     QTOrdDetailType otype;  // 委托类型
 
-    WTSOrdDtlStruct() { memset(this, 0, sizeof(WTSOrdDtlStruct)); }
+    QTSOrdertruct() { memset(this, 0, sizeof(QTSOrdertruct)); }
 };
 
-struct WTSTransStruct {
+struct QTTransStruct {
     char exchg[MAX_EXCHANGE_LENGTH];
     char code[MAX_INSTRUMENT_LENGTH];
 
@@ -253,7 +245,7 @@ struct WTSTransStruct {
     int64_t askorder;  // 叫卖序号
     int64_t bidorder;  // 叫买序号
 
-    WTSTransStruct() { memset(this, 0, sizeof(WTSTransStruct)); }
+    QTTransStruct() { memset(this, 0, sizeof(QTTransStruct)); }
 };
 
 #pragma pack(pop)

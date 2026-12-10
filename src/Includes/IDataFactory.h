@@ -8,6 +8,7 @@
  * \brief 数据拼接工厂接口定义
  */
 #pragma once
+#include <memory>
 #include <stdint.h>
 
 #include "../Includes/QtTypes.h"
@@ -21,7 +22,7 @@ class QTTickData;
 class WTSSessionInfo;
 class WTSKlineSlice;
 class WTSContractInfo;
-struct WTSBarStruct;
+struct QTBarStruct;
 struct QTTickStruct;
 class WTSTickSlice;
 
@@ -38,8 +39,8 @@ class IDataFactory {
      *	@tick		tick数据
      *	@sInfo		交易时间模板
      */
-    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
-                                          bool bAlignSec = false) = 0;
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
+                                         bool bAlignSec = false) = 0;
 
     /*
      *	利用基础周期K线数据更新K线
@@ -47,8 +48,8 @@ class IDataFactory {
      *	@newBasicBar	基础周期K线数据
      *	@sInfo			交易时间模板
      */
-    virtual WTSBarStruct* updateKlineData(WTSKlineData* klineData, WTSBarStruct* newBasicBar, WTSSessionInfo* sInfo,
-                                          bool bAlignSec = false) = 0;
+    virtual QTBarStruct* updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, WTSSessionInfo* sInfo,
+                                         bool bAlignSec = false) = 0;
 
     /*
      *	从基础周期K线数据提取非基础周期的K线数据
@@ -58,9 +59,9 @@ class IDataFactory {
      *	@sInfo		交易时间模板
      *	@bIncludeOpen	是否包含未闭合的K线
      */
-    virtual WTSKlineData* extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period, uint32_t times,
-                                           WTSSessionInfo* sInfo, bool bIncludeOpen = true,
-                                           bool bSectionSplit = false) = 0;
+    virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period,
+                                                           uint32_t times, WTSSessionInfo* sInfo,
+                                                           bool bIncludeOpen = true, bool bSectionSplit = false) = 0;
 
     /*
      *	从tick数据提取秒周期的K线数据
@@ -69,8 +70,9 @@ class IDataFactory {
      *	@sInfo		交易时间模板
      *	@bUnixTime	tick时间戳是否是unixtime
      */
-    virtual WTSKlineData* extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds, WTSSessionInfo* sInfo,
-                                           bool bUnixTime = false, bool bSectionSplit = false) = 0;
+    virtual std::unique_ptr<WTSKlineData> extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds,
+                                                           WTSSessionInfo* sInfo, bool bUnixTime = false,
+                                                           bool bSectionSplit = false) = 0;
 
     /*
      *	合并K线

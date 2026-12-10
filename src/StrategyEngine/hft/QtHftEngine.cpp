@@ -7,11 +7,11 @@
 #include "Common/Base/decimal.h"
 #include "Includes/QtContractInfo.hpp"
 
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtHftTicker.h"
 #include "StrategyEngine/QtCore/QtDtMgr.h"
-#include "Common/Tools/QtHelper.h"
 #include "TradeExecution/TraderAdapter.h"
 
 #include <rapidjson/document.h>
@@ -31,7 +31,6 @@ WtHftEngine::~WtHftEngine() {
         delete _tm_ticker;
         _tm_ticker = NULL;
     }
-
 }
 
 void WtHftEngine::init(const EnvConfig& cfg, IBaseDataMgr* bdMgr, WtDtMgr* dataMgr, IHotMgr* hotMgr,
@@ -271,9 +270,9 @@ void WtHftEngine::on_tick(const char* stdCode, QTTickData* curTick) {
                             ctx->on_tick(wCode.c_str(), curTick);
                         } else  //(opt == 2)
                         {
-                            QTTickData* newTick = QTTickData::create(curTick->getTickStruct());
-                            QTTickStruct& newTS = newTick->getTickStruct();
-                            newTick->setContractInfo(curTick->getContractInfo());
+                            QTTickData newTick(curTick->getTickStruct());
+                            QTTickStruct& newTS = newTick.getTickStruct();
+                            newTick.setContractInfo(curTick->getContractInfo());
 
                             // 这里做一个复权因子的处理
                             double factor = get_exright_factor(stdCode, curTick->getContractInfo()->getCommInfo());
@@ -284,8 +283,7 @@ void WtHftEngine::on_tick(const char* stdCode, QTTickData* curTick) {
 
                             _price_map[wCode] = newTS.price;
 
-                            ctx->on_tick(wCode.c_str(), newTick);
-                            newTick->release();
+                            ctx->on_tick(wCode.c_str(), &newTick);
                         }
                     }
                 }
@@ -294,7 +292,7 @@ void WtHftEngine::on_tick(const char* stdCode, QTTickData* curTick) {
     }
 }
 
-void WtHftEngine::on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) {
+void WtHftEngine::on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) {
     thread_local static char key[64] = {0};
     fmtutil::format_to(key, "{}-{}-{}", stdCode, period, times);
 
@@ -356,15 +354,15 @@ HftContextPtr WtHftEngine::getContext(uint32_t id) {
     return it->second;
 }
 
-WTSOrdQueSlice* WtHftEngine::get_order_queue_slice(uint32_t sid, const char* code, uint32_t count) {
+std::unique_ptr<WTSOrdQueSlice> WtHftEngine::get_order_queue_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_order_queue_slice(code, count);
 }
 
-WTSOrdDtlSlice* WtHftEngine::get_order_detail_slice(uint32_t sid, const char* code, uint32_t count) {
+std::unique_ptr<WTSOrdDtlSlice> WtHftEngine::get_order_detail_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_order_detail_slice(code, count);
 }
 
-WTSTransSlice* WtHftEngine::get_transaction_slice(uint32_t sid, const char* code, uint32_t count) {
+std::unique_ptr<WTSTransSlice> WtHftEngine::get_transaction_slice(uint32_t sid, const char* code, uint32_t count) {
     return _data_mgr->get_transaction_slice(code, count);
 }
 void WtHftEngine::spsc_consumer_loop() {
@@ -382,28 +380,24 @@ void WtHftEngine::spsc_consumer_loop() {
             do {
                 switch (ev->type) {
                     case HftEventType::Quote: {
-                        QTTickData* tick = QTTickData::create(ev->tick);
-                        tick->setContractInfo(ev->contract);
-                        process_quote(tick);
-                        tick->release();
+                        QTTickData tick(ev->tick);
+                        tick.setContractInfo(ev->contract);
+                        process_quote(&tick);
                         break;
                     }
                     case HftEventType::OrderDetail: {
-                        WTSOrdDtlData* dtl = WTSOrdDtlData::create(ev->orddtl);
-                        process_order_detail(dtl);
-                        dtl->release();
+                        WTSOrdDtlData dtl(ev->orddtl);
+                        process_order_detail(&dtl);
                         break;
                     }
                     case HftEventType::OrderQueue: {
-                        WTSOrdQueData* que = WTSOrdQueData::create(ev->ordque);
-                        process_order_queue(que);
-                        que->release();
+                        WTSOrdQueData que(ev->ordque);
+                        process_order_queue(&que);
                         break;
                     }
                     case HftEventType::Transaction: {
-                        WTSTransData* tr = WTSTransData::create(ev->trans);
-                        process_transaction(tr);
-                        tr->release();
+                        WTSTransData tr(ev->trans);
+                        process_transaction(&tr);
                         break;
                     }
                 }

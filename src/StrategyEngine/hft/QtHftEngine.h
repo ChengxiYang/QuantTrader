@@ -11,8 +11,8 @@
 #pragma GCC diagnostic pop
 #endif
 #include "Includes/IHftStraCtx.h"
-
 #include "Includes/QtConfig.hpp"
+
 #include "StrategyEngine/QtCore/QtEngine.h"
 
 NS_QT_BEGIN
@@ -33,9 +33,9 @@ struct alignas(64) HftMarketEvent {
     WTSContractInfo* contract;
     union {
         QTTickStruct tick;
-        WTSOrdDtlStruct orddtl;
-        WTSOrdQueStruct ordque;
-        WTSTransStruct trans;
+        QTSOrdertruct orddtl;
+        QTOrdQueStruct ordque;
+        QTTransStruct trans;
     };
 
     HftMarketEvent() noexcept : type(HftEventType::Quote), contract(nullptr), tick() {}
@@ -102,16 +102,16 @@ class WtHftEngine : public QtEngine {
 
     virtual void on_tick(const char* stdCode, QTTickData* curTick) override;
 
-    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) override;
 
     virtual void on_session_begin() override;
 
     virtual void on_session_end() override;
 
    public:
-    WTSOrdQueSlice* get_order_queue_slice(uint32_t sid, const char* stdCode, uint32_t count);
-    WTSOrdDtlSlice* get_order_detail_slice(uint32_t sid, const char* stdCode, uint32_t count);
-    WTSTransSlice* get_transaction_slice(uint32_t sid, const char* stdCode, uint32_t count);
+    std::unique_ptr<WTSOrdQueSlice> get_order_queue_slice(uint32_t sid, const char* stdCode, uint32_t count);
+    std::unique_ptr<WTSOrdDtlSlice> get_order_detail_slice(uint32_t sid, const char* stdCode, uint32_t count);
+    std::unique_ptr<WTSTransSlice> get_transaction_slice(uint32_t sid, const char* stdCode, uint32_t count);
 
    public:
     void on_minute_end(uint32_t curDate, uint32_t curTime);

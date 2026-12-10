@@ -40,14 +40,10 @@ bool ParserAdapter::initExt(const char* id, IParserApi* api, IParserStub* stub, 
 
         if (_parser_api->init(ParserConfig{})) {
             ContractSet contractSet;
-            WTSArray* ayContract = _bd_mgr->getContracts();
-            WTSArray::Iterator it = ayContract->begin();
-            for (; it != ayContract->end(); it++) {
-                WTSContractInfo* contract = STATIC_CONVERT(*it, WTSContractInfo*);
+            auto ayContract = _bd_mgr->getContracts();
+            for (WTSContractInfo* contract : ayContract) {
                 contractSet.insert(contract->getFullCode());
             }
-
-            ayContract->release();
 
             _parser_api->subscribe(contractSet);
             contractSet.clear();
@@ -167,24 +163,16 @@ bool ParserAdapter::init(const char* id, const ParserConfig& cfg, IParserStub* s
             } else if (!_exchg_filter.empty()) {
                 ExchgFilter::iterator it = _exchg_filter.begin();
                 for (; it != _exchg_filter.end(); it++) {
-                    WTSArray* ayContract = _bd_mgr->getContracts((*it).c_str());
-                    WTSArray::Iterator it = ayContract->begin();
-                    for (; it != ayContract->end(); it++) {
-                        WTSContractInfo* contract = STATIC_CONVERT(*it, WTSContractInfo*);
+                    auto ayContract = _bd_mgr->getContracts((*it).c_str());
+                    for (WTSContractInfo* contract : ayContract) {
                         contractSet.insert(contract->getFullCode());
                     }
-
-                    ayContract->release();
                 }
             } else {
-                WTSArray* ayContract = _bd_mgr->getContracts();
-                WTSArray::Iterator it = ayContract->begin();
-                for (; it != ayContract->end(); it++) {
-                    WTSContractInfo* contract = STATIC_CONVERT(*it, WTSContractInfo*);
+                auto ayContract = _bd_mgr->getContracts();
+                for (WTSContractInfo* contract : ayContract) {
                     contractSet.insert(contract->getFullCode());
                 }
-
-                ayContract->release();
             }
 
             _parser_api->subscribe(contractSet);

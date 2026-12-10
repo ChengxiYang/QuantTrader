@@ -1,13 +1,4 @@
-﻿/*!
- * \file HisDataReplayer.cpp
- * \project	WonderTrader
- *
- * \author Wesley
- * \date 2020/03/30
- *
- * \brief
- */
-#include "HisDataReplayer.h"
+﻿#include "HisDataReplayer.h"
 
 #include <filesystem>
 #include <fstream>
@@ -20,14 +11,14 @@
 #include "Includes/QtDataDef.hpp"
 #include "Includes/QtSessionInfo.hpp"
 
-#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/SysUtils/QtCmpHelper.hpp"
+#include "Common/SysUtils/QtConfigLoader.h"
 #include "Common/Tools/CsvHelper.h"
 #include "Common/Tools/QtDataFactory.h"
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "BtEventNotifier.h"
-#include "Common/Tools/QtHelper.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -75,8 +66,8 @@ bool proc_block_data(const char* tag, std::string& content, bool isBar, bool bKe
         if (isBar) {
             std::string bufV2;
             uint32_t barcnt = buffer.size() / sizeof(WTSBarStructOld);
-            bufV2.resize(barcnt * sizeof(WTSBarStruct));
-            WTSBarStruct* newBar = (WTSBarStruct*)bufV2.data();
+            bufV2.resize(barcnt * sizeof(QTBarStruct));
+            QTBarStruct* newBar = (QTBarStruct*)bufV2.data();
             WTSBarStructOld* oldBar = (WTSBarStructOld*)buffer.data();
             for (uint32_t idx = 0; idx < barcnt; idx++) {
                 newBar[idx] = oldBar[idx];
@@ -260,8 +251,8 @@ bool HisDataReplayer::loadStkAdjFactorsFromFile(const char* adjfile) {
     uint32_t fct_cnt = 0;
     for (const auto& item : contracts) {
         bool bHasPID = (item.code.find('.') != std::string::npos);
-        std::string key = bHasPID ? fmt::format("{}.{}", item.exchg, item.code)
-                                  : fmt::format("{}.STK.{}", item.exchg, item.code);
+        std::string key =
+            bHasPID ? fmt::format("{}.{}", item.exchg, item.code) : fmt::format("{}.STK.{}", item.exchg, item.code);
         stk_cnt++;
 
         AdjFactorList& fctrLst = _adj_factors[key];
@@ -345,17 +336,17 @@ void HisDataReplayer::reset() {
     }
 
     for (auto& m : _orddtl_cache) {
-        HftDataList<WTSOrdDtlStruct>& cacheItem = (HftDataList<WTSOrdDtlStruct>&)m.second;
+        HftDataList<QTSOrdertruct>& cacheItem = (HftDataList<QTSOrdertruct>&)m.second;
         cacheItem._cursor = UINT_MAX;
     }
 
     for (auto& m : _ordque_cache) {
-        HftDataList<WTSOrdQueStruct>& cacheItem = (HftDataList<WTSOrdQueStruct>&)m.second;
+        HftDataList<QTOrdQueStruct>& cacheItem = (HftDataList<QTOrdQueStruct>&)m.second;
         cacheItem._cursor = UINT_MAX;
     }
 
     for (auto& m : _trans_cache) {
-        HftDataList<WTSTransStruct>& cacheItem = (HftDataList<WTSTransStruct>&)m.second;
+        HftDataList<QTTransStruct>& cacheItem = (HftDataList<QTTransStruct>&)m.second;
         cacheItem._cursor = UINT_MAX;
     }
 
@@ -474,11 +465,11 @@ uint32_t HisDataReplayer::locate_barindex(const std::string& key, uint64_t now, 
 
     bool isDay = (barsList->_period == KP_DAY);
 
-    WTSBarStruct bar;
+    QTBarStruct bar;
     bar.date = curDate;
     bar.time = (curDate - 19900000) * 10000 + curTime;
     auto it = std::lower_bound(barsList->_bars.begin(), barsList->_bars.end(), bar,
-                               [isDay](const WTSBarStruct& a, const WTSBarStruct& b) {
+                               [isDay](const QTBarStruct& a, const QTBarStruct& b) {
                                    if (isDay)
                                        return a.date < b.date;
                                    else
@@ -999,7 +990,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
         if (barsList->_period != KP_DAY) {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     /*
                      *	By Wesley @ 2023.05.05
@@ -1040,9 +1031,8 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                                 curTS.low = min(curTS.price, curTS.low);
 
                             update_price(barsList->_code.c_str(), curTS.price);
-                            QTTickData* curTick = QTTickData::create(curTS);
-                            _listener->handle_tick(barsList->_code.c_str(), curTick, pxType);
-                            curTick->release();
+                            QTTickData curTick(curTS);
+                            _listener->handle_tick(barsList->_code.c_str(), &curTick, pxType);
                         }
 
                         break;
@@ -1060,7 +1050,7 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
         } else {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     if (nextBar.date == endTDate) {
                         const std::string& ticker = _ticker_keys[barsList->_code];
@@ -1092,9 +1082,8 @@ void HisDataReplayer::simTicks(uint32_t uDate, uint32_t uTime, uint32_t endTDate
                             curTS.price = newPx;
                             curTS.volume = nextBar.vol;
                             update_price(barsList->_code.c_str(), curTS.price);
-                            QTTickData* curTick = QTTickData::create(curTS);
-                            _listener->handle_tick(realCode.c_str(), curTick, pxType);
-                            curTick->release();
+                            QTTickData curTick(curTS);
+                            _listener->handle_tick(realCode.c_str(), &curTick, pxType);
                         }
 
                         break;
@@ -1122,7 +1111,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
             // 如果历史数据指标不在尾部, 说明是回测模式, 要继续回放历史数据
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     /*
                      *	By Wesley @ 2023.05.05
@@ -1158,9 +1147,8 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                         else
                             curTS.low = min(curTS.price, curTS.low);
 
-                        QTTickData* curTick = QTTickData::create(curTS);
-                        _listener->handle_tick(barsList->_code.c_str(), curTick, pxType);
-                        curTick->release();
+                        QTTickData curTick(curTS);
+                        _listener->handle_tick(barsList->_code.c_str(), &curTick, pxType);
                         break;
                     } else if (barTime < nowTime) {
                         barsList->_cursor++;
@@ -1176,7 +1164,7 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
         } else {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     if (nextBar.date == endTDate) {
                         CodeHelper::CodeInfo cInfo = CodeHelper::extractStdCode(barsList->_code.c_str(), &_hot_mgr);
@@ -1214,9 +1202,8 @@ void HisDataReplayer::simTickWithUnsubBars(uint64_t stime, uint64_t nowTime, uin
                         else
                             curTS.low = min(curTS.price, curTS.low);
 
-                        QTTickData* curTick = QTTickData::create(curTS);
-                        _listener->handle_tick(realCode.c_str(), curTick, pxType);
-                        curTick->release();
+                        QTTickData curTick(curTS);
+                        _listener->handle_tick(realCode.c_str(), &curTick, pxType);
 
                         break;
                     } else if (nextBar.date < endTDate) {
@@ -1325,12 +1312,12 @@ uint64_t HisDataReplayer::getNextTransTime(uint32_t curTDate, uint64_t stime /* 
                 uint32_t uDate = (uint32_t)(stime / 10000);
                 uint32_t uTime = (uint32_t)(stime % 10000);
 
-                WTSTransStruct curItem;
+                QTTransStruct curItem;
                 curItem.action_date = uDate;
                 curItem.action_time = uTime * 100000;
 
                 auto tit = std::lower_bound(itemList._items.begin(), itemList._items.end(), curItem,
-                                            [](const WTSTransStruct& a, const WTSTransStruct& b) {
+                                            [](const QTTransStruct& a, const QTTransStruct& b) {
                                                 if (a.action_date != b.action_date)
                                                     return a.action_date < b.action_date;
                                                 else
@@ -1367,12 +1354,12 @@ uint64_t HisDataReplayer::getNextOrdDtlTime(uint32_t curTDate, uint64_t stime /*
                 uint32_t uDate = (uint32_t)(stime / 10000);
                 uint32_t uTime = (uint32_t)(stime % 10000);
 
-                WTSOrdDtlStruct curItem;
+                QTSOrdertruct curItem;
                 curItem.action_date = uDate;
                 curItem.action_time = uTime * 100000;
 
                 auto tit = std::lower_bound(itemList._items.begin(), itemList._items.end(), curItem,
-                                            [](const WTSOrdDtlStruct& a, const WTSOrdDtlStruct& b) {
+                                            [](const QTSOrdertruct& a, const QTSOrdertruct& b) {
                                                 if (a.action_date != b.action_date)
                                                     return a.action_date < b.action_date;
                                                 else
@@ -1409,12 +1396,12 @@ uint64_t HisDataReplayer::getNextOrdQueTime(uint32_t curTDate, uint64_t stime /*
                 uint32_t uDate = (uint32_t)(stime / 10000);
                 uint32_t uTime = (uint32_t)(stime % 10000);
 
-                WTSOrdQueStruct curItem;
+                QTOrdQueStruct curItem;
                 curItem.action_date = uDate;
                 curItem.action_time = uTime * 100000;
 
                 auto tit = std::lower_bound(itemList._items.begin(), itemList._items.end(), curItem,
-                                            [](const WTSOrdQueStruct& a, const WTSOrdQueStruct& b) {
+                                            [](const QTOrdQueStruct& a, const QTOrdQueStruct& b) {
                                                 if (a.action_date != b.action_date)
                                                     return a.action_date < b.action_date;
                                                 else
@@ -1473,10 +1460,9 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
             if (lastTime <= nextTime) {
                 itemList._cursor++;
 
-                WTSOrdDtlData* newData = WTSOrdDtlData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_order_detail(stdCode, newData);
-                newData->release();
+                WTSOrdDtlData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_order_detail(stdCode, &newData);
 
                 total_ticks++;
             }
@@ -1496,10 +1482,9 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
             if (lastTime <= nextTime) {
                 itemList._cursor++;
 
-                WTSTransData* newData = WTSTransData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_transaction(stdCode, newData);
-                newData->release();
+                WTSTransData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_transaction(stdCode, &newData);
 
                 total_ticks++;
             }
@@ -1521,10 +1506,9 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
                 tickList._cursor++;
 
                 update_price(stdCode, nextTick.price);
-                QTTickData* newTick = QTTickData::create(nextTick);
-                newTick->setCode(stdCode);
-                _listener->handle_tick(stdCode, newTick, 0);
-                newTick->release();
+                QTTickData newTick(nextTick);
+                newTick.setCode(stdCode);
+                _listener->handle_tick(stdCode, &newTick, 0);
 
                 total_ticks++;
             }
@@ -1544,10 +1528,9 @@ uint64_t HisDataReplayer::replayHftDatasByDay(uint32_t curTDate) {
             if (lastTime <= nextTime) {
                 itemList._cursor++;
 
-                WTSOrdQueData* newData = WTSOrdQueData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_order_queue(stdCode, newData);
-                newData->release();
+                WTSOrdQueData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_order_queue(stdCode, &newData);
 
                 total_ticks++;
             }
@@ -1582,10 +1565,9 @@ bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
             auto& nextItem = itemList._items[itemList._cursor - 1];
             uint64_t lastTime = (uint64_t)nextItem.action_date * 1000000000 + nextItem.action_time;
             if (lastTime <= nextTime) {
-                WTSOrdDtlData* newData = WTSOrdDtlData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_order_detail(stdCode, newData);
-                newData->release();
+                WTSOrdDtlData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_order_detail(stdCode, &newData);
 
                 itemList._cursor++;
             }
@@ -1600,10 +1582,9 @@ bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
             auto& nextItem = itemList._items[itemList._cursor - 1];
             uint64_t lastTime = (uint64_t)nextItem.action_date * 1000000000 + nextItem.action_time;
             if (lastTime <= nextTime) {
-                WTSTransData* newData = WTSTransData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_transaction(stdCode, newData);
-                newData->release();
+                WTSTransData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_transaction(stdCode, &newData);
 
                 itemList._cursor++;
             }
@@ -1619,10 +1600,9 @@ bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
             uint64_t lastTime = (uint64_t)nextItem.action_date * 1000000000 + nextItem.action_time;
             if (lastTime <= nextTime) {
                 update_price(stdCode, nextItem.price);
-                QTTickData* newData = QTTickData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_tick(stdCode, newData, 0);
-                newData->release();
+                QTTickData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_tick(stdCode, &newData, 0);
 
                 itemList._cursor++;
             }
@@ -1637,10 +1617,9 @@ bool HisDataReplayer::replayHftDatas(uint64_t stime, uint64_t etime) {
             auto& nextItem = itemList._items[itemList._cursor - 1];
             uint64_t lastTime = (uint64_t)nextItem.action_date * 1000000000 + nextItem.action_time;
             if (lastTime <= nextTime) {
-                WTSOrdQueData* newData = WTSOrdQueData::create(nextItem);
-                newData->setCode(stdCode);
-                _listener->handle_order_queue(stdCode, newData);
-                newData->release();
+                WTSOrdQueData newData(nextItem);
+                newData.setCode(stdCode);
+                _listener->handle_order_queue(stdCode, &newData);
 
                 itemList._cursor++;
             }
@@ -1662,7 +1641,7 @@ void HisDataReplayer::onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTD
         if (barsList->_period != KP_DAY) {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     uint64_t barTime = 199000000000 + nextBar.time;
                     if (barTime <= nowTime) {
@@ -1681,7 +1660,7 @@ void HisDataReplayer::onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTD
         } else {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     if (nextBar.date <= endTDate) {
                         _listener->handle_bar_close(barsList->_code.c_str(), "d", barsList->_times, &nextBar);
@@ -1703,7 +1682,7 @@ void HisDataReplayer::onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTD
         if (barsList->_period != KP_DAY) {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     uint64_t barTime = 199000000000 + nextBar.time;
                     if (barTime > nowTime) break;
@@ -1716,7 +1695,7 @@ void HisDataReplayer::onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTD
         } else {
             if (barsList->_bars.size() > barsList->_cursor) {
                 for (;;) {
-                    WTSBarStruct& nextBar = barsList->_bars[barsList->_cursor];
+                    QTBarStruct& nextBar = barsList->_bars[barsList->_cursor];
 
                     if (nextBar.date > endTDate) break;
 
@@ -1731,8 +1710,8 @@ void HisDataReplayer::onMinuteEnd(uint32_t uDate, uint32_t uTime, uint32_t endTD
     if (_listener) _listener->handle_schedule(uDate, uTime);
 }
 
-WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char* period, uint32_t count,
-                                                uint32_t times /* = 1 */, bool isMain /* = false */) {
+std::unique_ptr<WTSKlineSlice> HisDataReplayer::get_kline_slice(const char* stdCode, const char* period, uint32_t count,
+                                                                uint32_t times /* = 1 */, bool isMain /* = false */) {
     thread_local static char key[64] = {0};
     fmtutil::format_to(key, "{}#{}#{}", stdCode, period, times);
 
@@ -1840,13 +1819,11 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
     if (realTimes != 1 && !bHasCache) {
         std::string rawKey = StrUtil::printf("%s#%s#%u", stdCode, period, baseTimes);
         BarsListPtr& rawBars = _bars_cache[rawKey];
-        WTSKlineSlice* rawKline =
-            WTSKlineSlice::create(stdCode, kp, realTimes, &rawBars->_bars[0], rawBars->_bars.size());
+        auto rawKline = WTSKlineSlice::create(stdCode, kp, realTimes, &rawBars->_bars[0], rawBars->_bars.size());
         rawKline->setCode(stdCode);
 
         static WTSDataFactory dataFact;
-        WTSKlineData* kData = dataFact.extractKlineData(rawKline, kp, realTimes, sInfo, true, _align_by_section);
-        rawKline->release();
+        auto kData = dataFact.extractKlineData(rawKline.get(), kp, realTimes, sInfo, true, _align_by_section);
 
         if (kData) {
             _bars_cache[key].reset(new BarsList());
@@ -1856,7 +1833,6 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
             barsList->_times = realTimes;
             barsList->_count = kData->size();
             barsList->_bars.swap(kData->getDataRef());
-            kData->release();
             WTSLogger::info("{} resampled {}{} back kline of {} ready", barsList->_bars.size(), period, times, stdCode);
         } else {
             WTSLogger::error("Resampling {}{} back kline of {} failed", period, times, stdCode);
@@ -1873,12 +1849,12 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
 
     if (kBlkPair->_cursor == UINT_MAX) {
         // 还没有经过初始定位
-        WTSBarStruct bar;
+        QTBarStruct bar;
         bar.date = _cur_tdate;
         if (kp != KP_DAY) bar.time = (_cur_date - 19900000) * 10000 + _cur_time;
 
         auto it = std::lower_bound(kBlkPair->_bars.begin(), kBlkPair->_bars.end(), bar,
-                                   [isDay, isClosed](const WTSBarStruct& a, const WTSBarStruct& b) {
+                                   [isDay, isClosed](const QTBarStruct& a, const QTBarStruct& b) {
                                        if (isDay)
                                            if (!isClosed)
                                                return a.date < b.date;
@@ -1891,7 +1867,7 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
         std::size_t eIdx = it - kBlkPair->_bars.begin();
 
         if (it != kBlkPair->_bars.end()) {
-            WTSBarStruct& curBar = *it;
+            QTBarStruct& curBar = *it;
             if (isDay) {
                 if (curBar.date >= _cur_tdate && !isClosed) {
                     if (eIdx > 0) {
@@ -1966,11 +1942,10 @@ WTSKlineSlice* HisDataReplayer::get_kline_slice(const char* stdCode, const char*
     if (kBlkPair->_cursor > count) sIdx = kBlkPair->_cursor - count;
 
     uint32_t realCnt = kBlkPair->_cursor - sIdx;
-    WTSKlineSlice* kline = WTSKlineSlice::create(stdCode, kp, 1, kBlkPair->_bars.data() + sIdx, realCnt);
-    return kline;
+    return WTSKlineSlice::create(stdCode, kp, 1, kBlkPair->_bars.data() + sIdx, realCnt);
 }
 
-WTSTickSlice* HisDataReplayer::get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime) {
+std::unique_ptr<WTSTickSlice> HisDataReplayer::get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime) {
     if (!_tick_enabled) return NULL;
 
     if (!checkTicks(stdCode, _cur_tdate)) return NULL;
@@ -2027,11 +2002,11 @@ WTSTickSlice* HisDataReplayer::get_tick_slice(const char* stdCode, uint32_t coun
     uint32_t realCnt = eIdx - sIdx + 1;
     if (realCnt == 0) return NULL;
 
-    WTSTickSlice* ticks = WTSTickSlice::create(stdCode, tickList._items.data() + sIdx, realCnt);
-    return ticks;
+    return WTSTickSlice::create(stdCode, tickList._items.data() + sIdx, realCnt);
 }
 
-WTSOrdDtlSlice* HisDataReplayer::get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
+std::unique_ptr<WTSOrdDtlSlice> HisDataReplayer::get_order_detail_slice(const char* stdCode, uint32_t count,
+                                                                        uint64_t etime /* = 0 */) {
     if (!checkOrderDetails(stdCode, _cur_tdate)) return NULL;
 
     auto& dataList = _orddtl_cache[stdCode];
@@ -2046,12 +2021,12 @@ WTSOrdDtlSlice* HisDataReplayer::get_order_detail_slice(const char* stdCode, uin
             uTime = (uint32_t)(etime % 10000 * 100000);
         }
 
-        WTSOrdDtlStruct curItem;
+        QTSOrdertruct curItem;
         curItem.action_date = uDate;
         curItem.action_time = uTime;
 
         auto tit = std::lower_bound(dataList._items.begin(), dataList._items.end(), curItem,
-                                    [](const WTSOrdDtlStruct& a, const WTSOrdDtlStruct& b) {
+                                    [](const QTSOrdertruct& a, const QTSOrdertruct& b) {
                                         if (a.action_date != b.action_date)
                                             return a.action_date < b.action_date;
                                         else
@@ -2069,11 +2044,11 @@ WTSOrdDtlSlice* HisDataReplayer::get_order_detail_slice(const char* stdCode, uin
     uint32_t realCnt = eIdx - sIdx + 1;
     if (realCnt == 0) return NULL;
 
-    WTSOrdDtlSlice* ticks = WTSOrdDtlSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
-    return ticks;
+    return WTSOrdDtlSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
 }
 
-WTSOrdQueSlice* HisDataReplayer::get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
+std::unique_ptr<WTSOrdQueSlice> HisDataReplayer::get_order_queue_slice(const char* stdCode, uint32_t count,
+                                                                       uint64_t etime /* = 0 */) {
     if (!checkOrderQueues(stdCode, _cur_tdate)) return NULL;
 
     auto& dataList = _ordque_cache[stdCode];
@@ -2088,12 +2063,12 @@ WTSOrdQueSlice* HisDataReplayer::get_order_queue_slice(const char* stdCode, uint
             uTime = (uint32_t)(etime % 10000 * 100000);
         }
 
-        WTSOrdQueStruct curItem;
+        QTOrdQueStruct curItem;
         curItem.action_date = uDate;
         curItem.action_time = uTime;
 
         auto tit = std::lower_bound(dataList._items.begin(), dataList._items.end(), curItem,
-                                    [](const WTSOrdQueStruct& a, const WTSOrdQueStruct& b) {
+                                    [](const QTOrdQueStruct& a, const QTOrdQueStruct& b) {
                                         if (a.action_date != b.action_date)
                                             return a.action_date < b.action_date;
                                         else
@@ -2111,11 +2086,11 @@ WTSOrdQueSlice* HisDataReplayer::get_order_queue_slice(const char* stdCode, uint
     uint32_t realCnt = eIdx - sIdx + 1;
     if (realCnt == 0) return NULL;
 
-    WTSOrdQueSlice* ticks = WTSOrdQueSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
-    return ticks;
+    return WTSOrdQueSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
 }
 
-WTSTransSlice* HisDataReplayer::get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime /* = 0 */) {
+std::unique_ptr<WTSTransSlice> HisDataReplayer::get_transaction_slice(const char* stdCode, uint32_t count,
+                                                                      uint64_t etime /* = 0 */) {
     if (!checkTransactions(stdCode, _cur_tdate)) return NULL;
 
     auto& dataList = _trans_cache[stdCode];
@@ -2130,12 +2105,12 @@ WTSTransSlice* HisDataReplayer::get_transaction_slice(const char* stdCode, uint3
             uTime = (uint32_t)(etime % 10000 * 100000);
         }
 
-        WTSTransStruct curItem;
+        QTTransStruct curItem;
         curItem.action_date = uDate;
         curItem.action_time = uTime;
 
         auto tit = std::lower_bound(dataList._items.begin(), dataList._items.end(), curItem,
-                                    [](const WTSTransStruct& a, const WTSTransStruct& b) {
+                                    [](const QTTransStruct& a, const QTTransStruct& b) {
                                         if (a.action_date != b.action_date)
                                             return a.action_date < b.action_date;
                                         else
@@ -2153,8 +2128,7 @@ WTSTransSlice* HisDataReplayer::get_transaction_slice(const char* stdCode, uint3
     std::size_t realCnt = eIdx - sIdx + 1;
     if (realCnt == 0) return NULL;
 
-    WTSTransSlice* ticks = WTSTransSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
-    return ticks;
+    return WTSTransSlice::create(stdCode, dataList._items.data() + sIdx, realCnt);
 }
 
 bool HisDataReplayer::checkAllTicks(uint32_t uDate) {
@@ -2305,7 +2279,7 @@ bool HisDataReplayer::checkTicks(const char* stdCode, uint32_t uDate) {
     return true;
 }
 
-QTTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
+std::unique_ptr<QTTickData> HisDataReplayer::get_last_tick(const char* stdCode) {
     if (!checkTicks(stdCode, _cur_tdate)) return NULL;
 
     auto& tickList = _ticks_cache[stdCode];
@@ -2332,7 +2306,7 @@ QTTickData* HisDataReplayer::get_last_tick(const char* stdCode) {
     } else if (tickList._cursor > tickList._count)
         return NULL;
 
-    return QTTickData::create(tickList._items[tickList._cursor - 1]);
+    return std::make_unique<QTTickData>(tickList._items[tickList._cursor - 1]);
 }
 
 WTSCommodityInfo* HisDataReplayer::get_commodity_info(const char* stdCode) {
@@ -2441,8 +2415,8 @@ double HisDataReplayer::get_cur_price(const char* stdCode) {
 
 double HisDataReplayer::get_day_price(const char* stdCode, int flag /* = 0 */) {
     if (_tick_enabled) {
-        QTTickData* lastTick = get_last_tick(stdCode);
-        if (lastTick != NULL) {
+        auto lastTick = get_last_tick(stdCode);
+        if (lastTick) {
             const QTTickStruct& curTs = lastTick->getTickStruct();
 
             double price = 0.0;
@@ -2462,8 +2436,6 @@ double HisDataReplayer::get_day_price(const char* stdCode, int flag /* = 0 */) {
                 default:
                     break;
             }
-
-            lastTick->release();
 
             return price;
         }
@@ -2604,17 +2576,17 @@ void HisDataReplayer::checkUnbars() {
         _codes_in_unsubbed.insert(stdCode);
 
         // 还没有经过初始定位
-        WTSBarStruct bar;
+        QTBarStruct bar;
         bar.date = _cur_tdate;
         bar.time = (_cur_date - 19900000) * 10000 + _cur_time;
 
         auto it = std::lower_bound(kBlkPair->_bars.begin(), kBlkPair->_bars.end(), bar,
-                                   [](const WTSBarStruct& a, const WTSBarStruct& b) { return a.time < b.time; });
+                                   [](const QTBarStruct& a, const QTBarStruct& b) { return a.time < b.time; });
 
         std::size_t eIdx = it - kBlkPair->_bars.begin();
 
         if (it != kBlkPair->_bars.end()) {
-            WTSBarStruct& curBar = *it;
+            QTBarStruct& curBar = *it;
             if (curBar.time > bar.time) {
                 if (eIdx > 0) {
                     it--;
@@ -2720,7 +2692,7 @@ bool HisDataReplayer::cacheRawOrdDtlFromBin(const std::string& key, const char* 
 
     auto& dataList = _orddtl_cache[key];
     uint32_t dataCnt = 0;
-    dataCnt = content.size() / sizeof(WTSOrdDtlStruct);
+    dataCnt = content.size() / sizeof(QTSOrdertruct);
     dataList._items.resize(dataCnt);
     memcpy(dataList._items.data(), content.data(), content.size());
 
@@ -2746,7 +2718,7 @@ bool HisDataReplayer::cacheRawOrdQueFromBin(const std::string& key, const char* 
 
     auto& dataList = _ordque_cache[key];
     uint32_t dataCnt = 0;
-    dataCnt = content.size() / sizeof(WTSOrdQueStruct);
+    dataCnt = content.size() / sizeof(QTOrdQueStruct);
     dataList._items.resize(dataCnt);
     memcpy(dataList._items.data(), content.data(), content.size());
 
@@ -2772,7 +2744,7 @@ bool HisDataReplayer::cacheRawTransFromBin(const std::string& key, const char* s
 
     auto& dataList = _trans_cache[key];
     uint32_t dataCnt = 0;
-    dataCnt = content.size() / sizeof(WTSTransStruct);
+    dataCnt = content.size() / sizeof(QTTransStruct);
     dataList._items.resize(dataCnt);
     memcpy(dataList._items.data(), content.data(), content.size());
 
@@ -2980,7 +2952,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
         } else {
             HisKlineBlockV2* kBlock = (HisKlineBlockV2*)content.c_str();
             std::string rawData = WTSCmpHelper::uncompress_data(kBlock->_data, kBlock->_size);
-            uint32_t barcnt = rawData.size() / sizeof(WTSBarStruct);
+            uint32_t barcnt = rawData.size() / sizeof(QTBarStruct);
 
             if (bSubbed)
                 _bars_cache[key].reset(new BarsList);
@@ -3021,11 +2993,11 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
 
         std::string buffer;
         bool bSucc = _bt_loader->loadFinalHisBars(
-            barsList.get(), stdCode, period, [](void* obj, WTSBarStruct* firstBar, uint32_t count) {
+            barsList.get(), stdCode, period, [](void* obj, QTBarStruct* firstBar, uint32_t count) {
                 BarsList* bars = (BarsList*)obj;
                 bars->_count = count;
                 bars->_bars.resize(count);
-                memcpy((void*)bars->_bars.data(), firstBar, sizeof(WTSBarStruct) * count);
+                memcpy((void*)bars->_bars.data(), firstBar, sizeof(QTBarStruct) * count);
             });
 
         if (!bSucc) return false;
@@ -3065,7 +3037,7 @@ bool HisDataReplayer::cacheFinalBarsFromLoader(const std::string& key, const cha
             kBlock->_version = BLOCK_VERSION_CMP_V2;
 
             std::string cmpData =
-                WTSCmpHelper::compress_data(barsList->_bars.data(), sizeof(WTSBarStruct) * barsList->_count);
+                WTSCmpHelper::compress_data(barsList->_bars.data(), sizeof(QTBarStruct) * barsList->_count);
             kBlock->_size = cmpData.size();
             content.append(cmpData);
 
@@ -3133,7 +3105,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         // By Wesley @ 2021.12.30
         // 转储的数据不做检查，直接重新生成即可
         proc_block_data(filename.c_str(), content, true, false);
-        uint32_t barcnt = content.size() / sizeof(WTSBarStruct);
+        uint32_t barcnt = content.size() / sizeof(QTBarStruct);
 
         if (bSubbed)
             _bars_cache[key].reset(new BarsList);
@@ -3179,7 +3151,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         barsList->_period = period;
         while (reader.next_row()) {
             // 逐行读取
-            WTSBarStruct bs;
+            QTBarStruct bs;
             bs.date = strToDate(reader.get_string("date"));
             if (period != KP_DAY) bs.time = TimeUtils::timeToMinBar(bs.date, strToTime(reader.get_string("time")));
             bs.open = reader.get_double("open");
@@ -3231,7 +3203,7 @@ bool HisDataReplayer::cacheRawBarsFromCSV(const std::string& key, const char* st
         kBlock->_version = BLOCK_VERSION_CMP_V2;
 
         std::string cmpData =
-            WTSCmpHelper::compress_data(barsList->_bars.data(), sizeof(WTSBarStruct) * barsList->_count);
+            WTSCmpHelper::compress_data(barsList->_bars.data(), sizeof(QTBarStruct) * barsList->_count);
         kBlock->_size = cmpData.size();
         content.append(cmpData);
 
@@ -3273,7 +3245,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
     barsList->_code = stdCode;
     barsList->_period = period;
 
-    std::vector<std::vector<WTSBarStruct>*> barsSections;
+    std::vector<std::vector<QTBarStruct>*> barsSections;
 
     uint32_t realCnt = 0;
     bool isDay = (period == KP_DAY);
@@ -3281,7 +3253,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
     // const char* hot_flag = cInfo.isHot() ? FILE_SUF_HOT : FILE_SUF_2ND;
     const char* ruleTag = cInfo->_ruletag;
 
-    std::vector<WTSBarStruct>* hotAy = NULL;
+    std::vector<QTBarStruct>* hotAy = NULL;
     uint64_t lastHotTime = 0;
     do {
         /*
@@ -3303,10 +3275,10 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
             break;
         }
 
-        uint32_t barcnt = content.size() / sizeof(WTSBarStruct);
+        uint32_t barcnt = content.size() / sizeof(QTBarStruct);
         if (barcnt <= 0) break;
 
-        hotAy = new std::vector<WTSBarStruct>();
+        hotAy = new std::vector<QTBarStruct>();
         hotAy->resize(barcnt);
         memcpy(hotAy->data(), content.data(), content.size());
 
@@ -3354,7 +3326,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
         uint32_t leftDt = hotSec._s_date;
 
         // 要先将日期转换为边界时间
-        WTSBarStruct sBar, eBar;
+        QTBarStruct sBar, eBar;
         if (period != KP_DAY) {
             uint64_t sTime = _bd_mgr.getBoundaryTime(stdPID, leftDt, false, true);
             uint64_t eTime = _bd_mgr.getBoundaryTime(stdPID, rightDt, false, false);
@@ -3398,10 +3370,10 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
             std::string wCode =
                 StrUtil::printf("%s.%s.%s", cInfo->_exchg, cInfo->_product, (char*)curCode + strlen(cInfo->_product));
             bLoaded = _bt_loader->loadRawHisBars(&buffer, wCode.c_str(), period,
-                                                 [](void* obj, WTSBarStruct* bars, uint32_t count) {
+                                                 [](void* obj, QTBarStruct* bars, uint32_t count) {
                                                      std::string* buff = (std::string*)obj;
-                                                     buff->resize(sizeof(WTSBarStruct) * count);
-                                                     memcpy((void*)buff->c_str(), bars, sizeof(WTSBarStruct) * count);
+                                                     buff->resize(sizeof(QTBarStruct) * count);
+                                                     memcpy((void*)buff->c_str(), bars, sizeof(QTBarStruct) * count);
                                                  });
         }
 
@@ -3417,18 +3389,18 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
 
         if (buffer.empty()) break;
 
-        uint32_t barcnt = buffer.size() / sizeof(WTSBarStruct);
+        uint32_t barcnt = buffer.size() / sizeof(QTBarStruct);
 
-        WTSBarStruct* firstBar = (WTSBarStruct*)buffer.data();
+        QTBarStruct* firstBar = (QTBarStruct*)buffer.data();
 
-        WTSBarStruct* pBar = std::lower_bound(firstBar, firstBar + (barcnt - 1), sBar,
-                                              [period](const WTSBarStruct& a, const WTSBarStruct& b) {
-                                                  if (period == KP_DAY) {
-                                                      return a.date < b.date;
-                                                  } else {
-                                                      return a.time < b.time;
-                                                  }
-                                              });
+        QTBarStruct* pBar = std::lower_bound(firstBar, firstBar + (barcnt - 1), sBar,
+                                             [period](const QTBarStruct& a, const QTBarStruct& b) {
+                                                 if (period == KP_DAY) {
+                                                     return a.date < b.date;
+                                                 } else {
+                                                     return a.time < b.time;
+                                                 }
+                                             });
 
         std::size_t sIdx = pBar - firstBar;
         if ((period == KP_DAY && pBar->date < sBar.date) ||
@@ -3439,7 +3411,7 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
         }
 
         pBar = std::lower_bound(firstBar + sIdx, firstBar + (barcnt - 1), eBar,
-                                [period](const WTSBarStruct& a, const WTSBarStruct& b) {
+                                [period](const QTBarStruct& a, const QTBarStruct& b) {
                                     if (period == KP_DAY) {
                                         return a.date < b.date;
                                     } else {
@@ -3476,9 +3448,9 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
             }
         }
 
-        std::vector<WTSBarStruct>* tempAy = new std::vector<WTSBarStruct>();
+        std::vector<QTBarStruct>* tempAy = new std::vector<QTBarStruct>();
         tempAy->resize(curCnt);
-        memcpy(tempAy->data(), &firstBar[sIdx], sizeof(WTSBarStruct) * curCnt);
+        memcpy(tempAy->data(), &firstBar[sIdx], sizeof(QTBarStruct) * curCnt);
         realCnt += curCnt;
 
         barsSections.emplace_back(tempAy);
@@ -3496,8 +3468,8 @@ bool HisDataReplayer::cacheIntegratedFutBarsFromBin(void* codeInfo, const std::s
 
         uint32_t curIdx = 0;
         for (auto it = barsSections.rbegin(); it != barsSections.rend(); it++) {
-            std::vector<WTSBarStruct>* tempAy = *it;
-            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(WTSBarStruct));
+            std::vector<QTBarStruct>* tempAy = *it;
+            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(QTBarStruct));
             curIdx += tempAy->size();
             delete tempAy;
         }
@@ -3565,11 +3537,11 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
     barsList->_code = stdCode;
     barsList->_period = period;
 
-    std::vector<std::vector<WTSBarStruct>*> barsSections;
+    std::vector<std::vector<QTBarStruct>*> barsSections;
 
     uint32_t realCnt = 0;
 
-    std::vector<WTSBarStruct>* adjustedBars = NULL;
+    std::vector<QTBarStruct>* adjustedBars = NULL;
     uint64_t lastQTime = 0;
 
     WTSLogger::info("Loading adjusted bars of {}...", stdCode);
@@ -3594,10 +3566,10 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
             break;
         }
 
-        uint32_t barcnt = content.size() / sizeof(WTSBarStruct);
+        uint32_t barcnt = content.size() / sizeof(QTBarStruct);
         if (barcnt <= 0) break;
 
-        adjustedBars = new std::vector<WTSBarStruct>();
+        adjustedBars = new std::vector<QTBarStruct>();
         adjustedBars->resize(barcnt);
         memcpy(adjustedBars->data(), content.data(), content.size());
 
@@ -3615,7 +3587,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
         const char* curCode = cInfo->_code;
 
         // 要先将日期转换为边界时间
-        WTSBarStruct sBar;
+        QTBarStruct sBar;
         if (period != KP_DAY) {
             sBar.date = TimeUtils::minBarToDate(lastQTime);
 
@@ -3634,10 +3606,10 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
         if (NULL != _bt_loader) {
             std::string wCode = StrUtil::printf("%s.%s.%s", cInfo->_exchg, cInfo->_product, curCode);
             bLoaded = _bt_loader->loadRawHisBars(&buffer, wCode.c_str(), period,
-                                                 [](void* obj, WTSBarStruct* bars, uint32_t count) {
+                                                 [](void* obj, QTBarStruct* bars, uint32_t count) {
                                                      std::string* buff = (std::string*)obj;
-                                                     buff->resize(sizeof(WTSBarStruct) * count);
-                                                     memcpy((void*)buff->c_str(), bars, sizeof(WTSBarStruct) * count);
+                                                     buff->resize(sizeof(QTBarStruct) * count);
+                                                     memcpy((void*)buff->c_str(), bars, sizeof(QTBarStruct) * count);
                                                  });
 
             if (bLoaded) WTSLogger::debug("Raw bars of {} loaded via extended loader", stdCode);
@@ -3659,25 +3631,25 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
 
         if (buffer.empty()) break;
 
-        std::size_t barcnt = buffer.size() / sizeof(WTSBarStruct);
+        std::size_t barcnt = buffer.size() / sizeof(QTBarStruct);
 
-        WTSBarStruct* firstBar = (WTSBarStruct*)buffer.data();
+        QTBarStruct* firstBar = (QTBarStruct*)buffer.data();
 
-        WTSBarStruct* pBar = std::lower_bound(firstBar, firstBar + (barcnt - 1), sBar,
-                                              [period](const WTSBarStruct& a, const WTSBarStruct& b) {
-                                                  if (period == KP_DAY) {
-                                                      return a.date < b.date;
-                                                  } else {
-                                                      return a.time < b.time;
-                                                  }
-                                              });
+        QTBarStruct* pBar = std::lower_bound(firstBar, firstBar + (barcnt - 1), sBar,
+                                             [period](const QTBarStruct& a, const QTBarStruct& b) {
+                                                 if (period == KP_DAY) {
+                                                     return a.date < b.date;
+                                                 } else {
+                                                     return a.time < b.time;
+                                                 }
+                                             });
 
         if (pBar != NULL) {
             std::size_t sIdx = pBar - firstBar;
             std::size_t curCnt = barcnt - sIdx;
-            std::vector<WTSBarStruct>* tempAy = new std::vector<WTSBarStruct>();
+            std::vector<QTBarStruct>* tempAy = new std::vector<QTBarStruct>();
             tempAy->resize(curCnt);
-            memcpy(tempAy->data(), &firstBar[sIdx], sizeof(WTSBarStruct) * curCnt);
+            memcpy(tempAy->data(), &firstBar[sIdx], sizeof(QTBarStruct) * curCnt);
             realCnt += curCnt;
 
             auto& ayFactors = getAdjFactors(cInfo->_code, cInfo->_exchg, cInfo->_product);
@@ -3685,7 +3657,7 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                 WTSLogger::info("Adjusting bars of {} with adjusting factors...", stdCode);
                 // 做复权处理
                 std::size_t lastIdx = curCnt;
-                WTSBarStruct bar;
+                QTBarStruct bar;
                 firstBar = tempAy->data();
 
                 // 根据复权类型确定基础因子
@@ -3704,14 +3676,14 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
                     // 调整因子
                     double factor = adjFact._factor / baseFactor;
 
-                    WTSBarStruct* pBar = NULL;
+                    QTBarStruct* pBar = NULL;
                     pBar = std::lower_bound(
                         firstBar, firstBar + lastIdx - 1, bar,
-                        [period](const WTSBarStruct& a, const WTSBarStruct& b) { return a.date < b.date; });
+                        [period](const QTBarStruct& a, const QTBarStruct& b) { return a.date < b.date; });
 
                     if (pBar->date < bar.date) continue;
 
-                    WTSBarStruct* endBar = pBar;
+                    QTBarStruct* endBar = pBar;
                     if (pBar != NULL) {
                         std::size_t curIdx = pBar - firstBar;
                         while (pBar && curIdx < lastIdx) {
@@ -3755,8 +3727,8 @@ bool HisDataReplayer::cacheAdjustedStkBarsFromBin(void* codeInfo, const std::str
 
         uint32_t curIdx = 0;
         for (auto it = barsSections.rbegin(); it != barsSections.rend(); it++) {
-            std::vector<WTSBarStruct>* tempAy = *it;
-            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(WTSBarStruct));
+            std::vector<QTBarStruct>* tempAy = *it;
+            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(QTBarStruct));
             curIdx += tempAy->size();
             delete tempAy;
         }
@@ -3790,7 +3762,7 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
     barsList->_code = stdCode;
     barsList->_period = period;
 
-    std::vector<std::vector<WTSBarStruct>*> barsSections;
+    std::vector<std::vector<QTBarStruct>*> barsSections;
 
     uint32_t realCnt = 0;
     const char* ruleTag = cInfo._ruletag;
@@ -3811,10 +3783,10 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
     std::string buffer;
     if (NULL != _bt_loader) {
         bLoaded =
-            _bt_loader->loadRawHisBars(&buffer, stdCode, period, [](void* obj, WTSBarStruct* bars, uint32_t count) {
+            _bt_loader->loadRawHisBars(&buffer, stdCode, period, [](void* obj, QTBarStruct* bars, uint32_t count) {
                 std::string* buff = (std::string*)obj;
-                buff->resize(sizeof(WTSBarStruct) * count);
-                memcpy((void*)buff->c_str(), bars, sizeof(WTSBarStruct) * count);
+                buff->resize(sizeof(QTBarStruct) * count);
+                memcpy((void*)buff->c_str(), bars, sizeof(QTBarStruct) * count);
             });
     }
 
@@ -3847,17 +3819,17 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
 
     if (buffer.empty()) return false;
 
-    uint32_t barcnt = buffer.size() / sizeof(WTSBarStruct);
+    uint32_t barcnt = buffer.size() / sizeof(QTBarStruct);
 
-    WTSBarStruct* firstBar = (WTSBarStruct*)buffer.data();
+    QTBarStruct* firstBar = (QTBarStruct*)buffer.data();
     if (barcnt > 0) {
         uint32_t sIdx = 0;
         uint32_t idx = barcnt - 1;
         uint32_t curCnt = (idx - sIdx + 1);
 
-        std::vector<WTSBarStruct>* tempAy = new std::vector<WTSBarStruct>();
+        std::vector<QTBarStruct>* tempAy = new std::vector<QTBarStruct>();
         tempAy->resize(curCnt);
-        memcpy(tempAy->data(), &firstBar[sIdx], sizeof(WTSBarStruct) * curCnt);
+        memcpy(tempAy->data(), &firstBar[sIdx], sizeof(QTBarStruct) * curCnt);
         realCnt += curCnt;
 
         barsSections.emplace_back(tempAy);
@@ -3868,8 +3840,8 @@ bool HisDataReplayer::cacheRawBarsFromBin(const std::string& key, const char* st
 
         uint32_t curIdx = 0;
         for (auto it = barsSections.rbegin(); it != barsSections.rend(); it++) {
-            std::vector<WTSBarStruct>* tempAy = *it;
-            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(WTSBarStruct));
+            std::vector<QTBarStruct>* tempAy = *it;
+            memcpy(barsList->_bars.data() + curIdx, tempAy->data(), tempAy->size() * sizeof(QTBarStruct));
             curIdx += tempAy->size();
             delete tempAy;
         }

@@ -8,6 +8,7 @@
  * \brief
  */
 #pragma once
+#include <atomic>
 #include <queue>
 #include <sstream>
 
@@ -16,8 +17,8 @@
 #include "Common/Base/fmtlib.h"
 #include "Includes/FasterDefs.h"
 #include "Includes/HftStrategyDefs.h"
-#include "Includes/QtConfig.hpp"
 #include "Includes/IHftStraCtx.h"
+#include "Includes/QtConfig.hpp"
 
 #include "HisDataReplayer.h"
 
@@ -56,7 +57,7 @@ class HftMocker : public IDataSink, public IHftStraCtx {
     virtual void handle_transaction(const char* stdCode, WTSTransData* curTrans) override;
 
     virtual void handle_bar_close(const char* stdCode, const char* period, uint32_t times,
-                                  WTSBarStruct* newBar) override;
+                                  QTBarStruct* newBar) override;
     virtual void handle_schedule(uint32_t uDate, uint32_t uTime) override;
 
     virtual void handle_init() override;
@@ -84,7 +85,7 @@ class HftMocker : public IDataSink, public IHftStraCtx {
 
     virtual void on_init() override;
 
-    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) override;
 
     virtual void on_session_begin(uint32_t curTDate) override;
 
@@ -102,17 +103,18 @@ class HftMocker : public IDataSink, public IHftStraCtx {
 
     virtual WTSCommodityInfo* stra_get_comminfo(const char* stdCode) override;
 
-    virtual WTSKlineSlice* stra_get_bars(const char* stdCode, const char* period, uint32_t count) override;
+    virtual std::unique_ptr<WTSKlineSlice> stra_get_bars(const char* stdCode, const char* period,
+                                                         uint32_t count) override;
 
-    virtual WTSTickSlice* stra_get_ticks(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSTickSlice> stra_get_ticks(const char* stdCode, uint32_t count) override;
 
-    virtual WTSOrdDtlSlice* stra_get_order_detail(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSOrdDtlSlice> stra_get_order_detail(const char* stdCode, uint32_t count) override;
 
-    virtual WTSOrdQueSlice* stra_get_order_queue(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSOrdQueSlice> stra_get_order_queue(const char* stdCode, uint32_t count) override;
 
-    virtual WTSTransSlice* stra_get_transaction(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSTransSlice> stra_get_transaction(const char* stdCode, uint32_t count) override;
 
-    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual std::unique_ptr<QTTickData> stra_get_last_tick(const char* stdCode) override;
 
     /*
      *	获取分月合约代码
@@ -249,8 +251,8 @@ class HftMocker : public IDataSink, public IHftStraCtx {
     StdRecurMutex _mtx_ords;
     Orders _orders;
 
-    typedef WTSHashMap<std::string> CommodityMap;
-    CommodityMap* _commodities;
+    typedef wt_hashmap<std::string, WTSCommodityInfo*> CommodityMap;
+    CommodityMap _commodities;
 
     // 用户数据
     typedef wt_hashmap<std::string, std::string> StringHashMap;
@@ -319,6 +321,6 @@ class HftMocker : public IDataSink, public IHftStraCtx {
     // tick订阅列表
     wt_hashset<std::string> _tick_subs;
 
-    typedef WTSHashMap<std::string> TickCache;
-    TickCache* _ticks;
+    typedef wt_hashmap<std::string, QTTickData> TickCache;
+    TickCache _ticks;
 };

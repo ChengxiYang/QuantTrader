@@ -108,8 +108,8 @@ class TraderMock : public ITraderApi {
     void handleOrderCancel(WTSEntrustAction* action);
     void executeFill(const std::string& orderId, double fillQty);
 
-    WTSOrderInfo* buildOrderInfo(const OrderRecord& rec);
-    WTSTradeInfo* buildTradeInfo(const TradeRecord& rec);
+    WTSOrderInfo buildOrderInfo(const OrderRecord& rec);
+    WTSTradeInfo buildTradeInfo(const TradeRecord& rec);
     std::string makePosKey(const std::string& exchg, const std::string& code) const;
 
    private:

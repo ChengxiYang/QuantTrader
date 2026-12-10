@@ -37,7 +37,7 @@ class HftStraContext : public HftStraBaseCtx {
 
     virtual void on_transaction(const char* stdCode, WTSTransData* newTrans) override;
 
-    virtual void on_bar(const char* code, const char* period, uint32_t times, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* code, const char* period, uint32_t times, QTBarStruct* newBar) override;
 
     virtual void on_trade(uint32_t localid, const char* stdCode, bool isBuy, double vol, double price) override;
 

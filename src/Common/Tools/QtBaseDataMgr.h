@@ -8,20 +8,24 @@
  * \brief 基础数据管理器实现
  */
 #pragma once
+#include <memory>
+#include <vector>
+
 #include "Includes/FasterDefs.h"
 #include "Includes/IBaseDataMgr.h"
-#include "Includes/QtCollection.hpp"
+#include "Includes/QtContractInfo.hpp"
+#include "Includes/QtSessionInfo.hpp"
 
 USING_NS_QT;
 
 typedef wt_hashmap<std::string, TradingDayTpl> TradingDayTplMap;
 
-typedef WTSHashMap<std::string> WTSContractList;
-typedef WTSHashMap<std::string> WTSExchgContract;
-typedef WTSHashMap<std::string> WTSContractMap;
+typedef wt_hashmap<std::string, std::unique_ptr<WTSContractInfo>> WTSContractList;
+typedef wt_hashmap<std::string, WTSContractList> WTSExchgContract;
+typedef wt_hashmap<std::string, std::vector<WTSContractInfo*>> WTSContractMap;
 
-typedef WTSHashMap<std::string> WTSSessionMap;
-typedef WTSHashMap<std::string> WTSCommodityMap;
+typedef wt_hashmap<std::string, std::unique_ptr<WTSSessionInfo>> WTSSessionMap;
+typedef wt_hashmap<std::string, std::unique_ptr<WTSCommodityInfo>> WTSCommodityMap;
 
 typedef wt_hashmap<std::string, CodeSet> SessionCodeMap;
 
@@ -35,11 +39,11 @@ class WTSBaseDataMgr : public IBaseDataMgr {
     virtual WTSCommodityInfo* getCommodity(const char* exchg, const char* pid) override;
 
     virtual WTSContractInfo* getContract(const char* code, const char* exchg = "", uint32_t uDate = 0) override;
-    virtual WTSArray* getContracts(const char* exchg = "", uint32_t uDate = 0) override;
+    virtual std::vector<WTSContractInfo*> getContracts(const char* exchg = "", uint32_t uDate = 0) override;
 
     virtual WTSSessionInfo* getSession(const char* sid) override;
     virtual WTSSessionInfo* getSessionByCode(const char* code, const char* exchg = "") override;
-    virtual WTSArray* getAllSessions() override;
+    virtual std::vector<WTSSessionInfo*> getAllSessions() override;
     virtual bool isHoliday(const char* stdPID, uint32_t uDate, bool isTpl = false) override;
 
     virtual uint32_t calcTradingDate(const char* stdPID, uint32_t uDate, uint32_t uTime,
@@ -73,8 +77,8 @@ class WTSBaseDataMgr : public IBaseDataMgr {
 
     SessionCodeMap m_mapSessionCode;
 
-    WTSExchgContract* m_mapExchgContract;
-    WTSSessionMap* m_mapSessions;
-    WTSCommodityMap* m_mapCommodities;
-    WTSContractMap* m_mapContracts;
+    WTSExchgContract m_mapExchgContract;
+    WTSSessionMap m_mapSessions;
+    WTSCommodityMap m_mapCommodities;
+    WTSContractMap m_mapContracts;
 };

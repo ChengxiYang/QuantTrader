@@ -45,7 +45,7 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
 
     virtual void on_transaction(const char* stdCode, WTSTransData* newTrans) override;
 
-    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) override;
 
     virtual void on_session_begin(uint32_t uTDate) override;
 
@@ -125,17 +125,18 @@ class HftStraBaseCtx : public IHftStraCtx, public ITrdNotifySink {
 
     virtual WTSCommodityInfo* stra_get_comminfo(const char* stdCode) override;
 
-    virtual WTSKlineSlice* stra_get_bars(const char* stdCode, const char* period, uint32_t count) override;
+    virtual std::unique_ptr<WTSKlineSlice> stra_get_bars(const char* stdCode, const char* period,
+                                                         uint32_t count) override;
 
-    virtual WTSTickSlice* stra_get_ticks(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSTickSlice> stra_get_ticks(const char* stdCode, uint32_t count) override;
 
-    virtual WTSOrdDtlSlice* stra_get_order_detail(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSOrdDtlSlice> stra_get_order_detail(const char* stdCode, uint32_t count) override;
 
-    virtual WTSOrdQueSlice* stra_get_order_queue(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSOrdQueSlice> stra_get_order_queue(const char* stdCode, uint32_t count) override;
 
-    virtual WTSTransSlice* stra_get_transaction(const char* stdCode, uint32_t count) override;
+    virtual std::unique_ptr<WTSTransSlice> stra_get_transaction(const char* stdCode, uint32_t count) override;
 
-    virtual QTTickData* stra_get_last_tick(const char* stdCode) override;
+    virtual std::unique_ptr<QTTickData> stra_get_last_tick(const char* stdCode) override;
 
     /*
      *	获取分月合约代码

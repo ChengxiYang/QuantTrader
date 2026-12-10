@@ -16,7 +16,6 @@
 #include <thread>
 
 #include "Common/Base/fmtlib.h"
-#include "Includes/QtCollection.hpp"
 #include "Includes/QtTypes.h"
 
 // By Wesley @ 2022.01.05

@@ -180,8 +180,8 @@ void MatchEngine::update_lob(QTTickData* curTick) {
 }
 
 OrderIDs MatchEngine::buy(const char* stdCode, double price, double qty, uint64_t curTime) {
-    QTTickData* lastTick = grab_last_tick(stdCode);
-    if (lastTick == NULL) return OrderIDs();
+    auto lastTick = grab_last_tick(stdCode);
+    if (!lastTick) return OrderIDs();
 
     uint32_t localid = makeLocalOrderID();
     OrderInfo& ordInfo = _orders[localid];
@@ -207,16 +207,14 @@ OrderIDs MatchEngine::buy(const char* stdCode, double price, double qty, uint64_
     ordInfo._queue -= (uint32_t)round(ordInfo._queue * _cancelrate);
     ordInfo._time = curTime;
 
-    lastTick->release();
-
     OrderIDs ret;
     ret.emplace_back(localid);
     return ret;
 }
 
 OrderIDs MatchEngine::sell(const char* stdCode, double price, double qty, uint64_t curTime) {
-    QTTickData* lastTick = grab_last_tick(stdCode);
-    if (lastTick == NULL) return OrderIDs();
+    auto lastTick = grab_last_tick(stdCode);
+    if (!lastTick) return OrderIDs();
 
     uint32_t localid = makeLocalOrderID();
     OrderInfo& ordInfo = _orders[localid];
@@ -240,8 +238,6 @@ OrderIDs MatchEngine::sell(const char* stdCode, double price, double qty, uint64
 
     ordInfo._queue -= (uint32_t)round(ordInfo._queue * _cancelrate);
     ordInfo._time = curTime;
-
-    lastTick->release();
 
     OrderIDs ret;
     ret.emplace_back(localid);
@@ -285,9 +281,7 @@ double MatchEngine::cancel(uint32_t localid) {
 void MatchEngine::handle_tick(const char* stdCode, QTTickData* curTick) {
     if (NULL == curTick) return;
 
-    if (NULL == _tick_cache) _tick_cache = WTSTickCache::create();
-
-    _tick_cache->add(stdCode, curTick, true);
+    _tick_cache[stdCode] = *curTick;
 
     update_lob(curTick);
 
@@ -304,8 +298,9 @@ void MatchEngine::handle_tick(const char* stdCode, QTTickData* curTick) {
     }
 }
 
-QTTickData* MatchEngine::grab_last_tick(const char* stdCode) {
-    if (NULL == _tick_cache) return NULL;
+std::unique_ptr<QTTickData> MatchEngine::grab_last_tick(const char* stdCode) {
+    auto it = _tick_cache.find(stdCode);
+    if (it == _tick_cache.end()) return nullptr;
 
-    return (QTTickData*)_tick_cache->grab(stdCode);
+    return std::make_unique<QTTickData>(it->second);
 }

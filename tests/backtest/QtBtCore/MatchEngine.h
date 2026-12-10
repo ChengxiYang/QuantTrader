@@ -1,12 +1,13 @@
 ﻿#pragma once
 #include <functional>
 #include <map>
+#include <memory>
 #include <stdint.h>
 #include <string.h>
 #include <vector>
 
 #include "Includes/FasterDefs.h"
-#include "Includes/QtCollection.hpp"
+#include "Includes/QtDataDef.hpp"
 #include "Includes/QtMarcos.h"
 
 NS_QT_BEGIN
@@ -18,7 +19,7 @@ USING_NS_QT;
 
 typedef std::vector<uint32_t> OrderIDs;
 
-typedef WTSHashMap<std::string> WTSTickCache;
+typedef wt_hashmap<std::string, QTTickData> WTSTickCache;
 
 class IMatchSink {
    public:
@@ -55,14 +56,14 @@ typedef std::function<void(double)> FuncCancelCallback;
 
 class MatchEngine {
    public:
-    MatchEngine() : _tick_cache(NULL), _cancelrate(0), _sink(NULL) {}
+    MatchEngine() : _sink(NULL), _cancelrate(0) {}
 
    private:
     void fire_orders(const char* stdCode, OrderIDs& to_erase);
     void match_orders(QTTickData* curTick, OrderIDs& to_erase);
     void update_lob(QTTickData* curTick);
 
-    inline QTTickData* grab_last_tick(const char* stdCode);
+    inline std::unique_ptr<QTTickData> grab_last_tick(const char* stdCode);
 
    public:
     void init(const MatchEngineConfig& cfg);
@@ -125,5 +126,5 @@ class MatchEngine {
     IMatchSink* _sink;
 
     double _cancelrate;
-    WTSTickCache* _tick_cache;
+    WTSTickCache _tick_cache;
 };

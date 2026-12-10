@@ -5,11 +5,11 @@
 #include "Includes/IBaseDataMgr.h"
 #include "Includes/QtContractInfo.hpp"
 
+#include "Common/Tools/QtHelper.h"
 #include "Common/Tools/QtHotMgr.h"
 #include "Common/Tools/QtLogger.h"
 
 #include "QtHftEngine.h"
-#include "Common/Tools/QtHelper.h"
 #include "TradeExecution/TraderAdapter.h"
 
 #include <rapidjson/document.h>
@@ -126,7 +126,7 @@ void HftStraBaseCtx::on_transaction(const char* stdCode, WTSTransData* newTrans)
     }
 }
 
-void HftStraBaseCtx::on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) {
+void HftStraBaseCtx::on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) {
     if (_ud_modified) {
         save_userdata();
         _ud_modified = false;
@@ -344,48 +344,48 @@ WTSCommodityInfo* HftStraBaseCtx::stra_get_comminfo(const char* stdCode) {
 
 std::string HftStraBaseCtx::stra_get_rawcode(const char* stdCode) { return _engine->get_rawcode(stdCode); }
 
-WTSKlineSlice* HftStraBaseCtx::stra_get_bars(const char* stdCode, const char* period, uint32_t count) {
+std::unique_ptr<WTSKlineSlice> HftStraBaseCtx::stra_get_bars(const char* stdCode, const char* period, uint32_t count) {
     thread_local static char basePeriod[2] = {0};
     basePeriod[0] = period[0];
     uint32_t times = 1;
     if (strlen(period) > 1) times = strtoul(period + 1, NULL, 10);
 
-    WTSKlineSlice* ret = _engine->get_kline_slice(_context_id, stdCode, basePeriod, count, times);
+    auto ret = _engine->get_kline_slice(_context_id, stdCode, basePeriod, count, times);
 
     if (ret) _engine->sub_tick(id(), stdCode);
 
     return ret;
 }
 
-WTSTickSlice* HftStraBaseCtx::stra_get_ticks(const char* stdCode, uint32_t count) {
-    WTSTickSlice* ticks = _engine->get_tick_slice(_context_id, stdCode, count);
+std::unique_ptr<WTSTickSlice> HftStraBaseCtx::stra_get_ticks(const char* stdCode, uint32_t count) {
+    auto ticks = _engine->get_tick_slice(_context_id, stdCode, count);
 
     if (ticks) _engine->sub_tick(id(), stdCode);
     return ticks;
 }
 
-WTSOrdDtlSlice* HftStraBaseCtx::stra_get_order_detail(const char* stdCode, uint32_t count) {
-    WTSOrdDtlSlice* ret = _engine->get_order_detail_slice(_context_id, stdCode, count);
+std::unique_ptr<WTSOrdDtlSlice> HftStraBaseCtx::stra_get_order_detail(const char* stdCode, uint32_t count) {
+    auto ret = _engine->get_order_detail_slice(_context_id, stdCode, count);
 
     if (ret) _engine->sub_order_detail(id(), stdCode);
     return ret;
 }
 
-WTSOrdQueSlice* HftStraBaseCtx::stra_get_order_queue(const char* stdCode, uint32_t count) {
-    WTSOrdQueSlice* ret = _engine->get_order_queue_slice(_context_id, stdCode, count);
+std::unique_ptr<WTSOrdQueSlice> HftStraBaseCtx::stra_get_order_queue(const char* stdCode, uint32_t count) {
+    auto ret = _engine->get_order_queue_slice(_context_id, stdCode, count);
 
     if (ret) _engine->sub_order_queue(id(), stdCode);
     return ret;
 }
 
-WTSTransSlice* HftStraBaseCtx::stra_get_transaction(const char* stdCode, uint32_t count) {
-    WTSTransSlice* ret = _engine->get_transaction_slice(_context_id, stdCode, count);
+std::unique_ptr<WTSTransSlice> HftStraBaseCtx::stra_get_transaction(const char* stdCode, uint32_t count) {
+    auto ret = _engine->get_transaction_slice(_context_id, stdCode, count);
 
     if (ret) _engine->sub_transaction(id(), stdCode);
     return ret;
 }
 
-QTTickData* HftStraBaseCtx::stra_get_last_tick(const char* stdCode) {
+std::unique_ptr<QTTickData> HftStraBaseCtx::stra_get_last_tick(const char* stdCode) {
     return _engine->get_last_tick(_context_id, stdCode);
 }
 

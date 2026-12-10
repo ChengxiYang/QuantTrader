@@ -9,20 +9,18 @@
  */
 #include "HftMocker.h"
 
-#include <stdarg.h>
-
 #include <filesystem>
+#include <stdarg.h>
 
 #include "Common/Base/StdUtils.hpp"
 #include "Common/Base/StrUtil.hpp"
 #include "Common/Base/TimeUtils.hpp"
 #include "Common/Base/decimal.h"
-#include "Includes/QtContractInfo.hpp"
 #include "Includes/QtConfig.hpp"
-
-#include "Common/Tools/QtLogger.h"
+#include "Includes/QtContractInfo.hpp"
 
 #include "Common/Tools/QtHelper.h"
+#include "Common/Tools/QtLogger.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -108,22 +106,13 @@ HftMocker::HftMocker(HisDataReplayer* replayer, const char* name)
       _has_hook(false),
       _hook_valid(true),
       _resumed(false) {
-    _commodities = CommodityMap::create();
-
     _context_id = makeHftCtxId();
-
-    _ticks = TickCache::create();
 }
 
 HftMocker::~HftMocker() {
     if (_strategy) {
         _factory._fact->deleteStrategy(_strategy);
     }
-
-    _commodities->release();
-
-    _ticks->release();
-    _ticks = NULL;
 }
 
 void HftMocker::procTask() {
@@ -232,7 +221,7 @@ void HftMocker::handle_order_queue(const char* stdCode, WTSOrdQueData* curOrdQue
 
 void HftMocker::handle_transaction(const char* stdCode, WTSTransData* curTrans) { on_transaction(stdCode, curTrans); }
 
-void HftMocker::handle_bar_close(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) {
+void HftMocker::handle_bar_close(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) {
     on_bar(stdCode, period, times, newBar);
 }
 
@@ -255,7 +244,7 @@ void HftMocker::handle_replay_done() {
     this->on_bactest_end();
 }
 
-void HftMocker::on_bar(const char* stdCode, const char* period, uint32_t times, WTSBarStruct* newBar) {
+void HftMocker::on_bar(const char* stdCode, const char* period, uint32_t times, QTBarStruct* newBar) {
     if (_strategy) _strategy->on_bar(this, stdCode, period, times, newBar);
 }
 
@@ -594,7 +583,7 @@ bool HftMocker::procOrder(uint32_t localid) {
         ordInfo->_proced_after_placed = true;
     }
 
-    QTTickData* curTick = stra_get_last_tick(ordInfo->_code);
+    auto curTick = stra_get_last_tick(ordInfo->_code);
     if (curTick == NULL) return false;
 
     double curPx = curTick->price();
@@ -605,11 +594,9 @@ bool HftMocker::procOrder(uint32_t localid) {
         curPx = ordInfo->_isBuy ? curTick->askprice(0) : curTick->bidprice(0);
         // if (curPx == 0.0)
         if (decimal::eq(curPx, 0.0)) {
-            curTick->release();
             return false;
         }
     }
-    curTick->release();
 
     // 如果没有成交条件,则退出逻辑
     if (!decimal::eq(ordInfo->_price, 0.0)) {
@@ -702,7 +689,7 @@ WTSCommodityInfo* HftMocker::stra_get_comminfo(const char* stdCode) { return _re
 
 std::string HftMocker::stra_get_rawcode(const char* stdCode) { return _replayer->get_rawcode(stdCode); }
 
-WTSKlineSlice* HftMocker::stra_get_bars(const char* stdCode, const char* period, uint32_t count) {
+std::unique_ptr<WTSKlineSlice> HftMocker::stra_get_bars(const char* stdCode, const char* period, uint32_t count) {
     thread_local static char basePeriod[2] = {0};
     basePeriod[0] = period[0];
     uint32_t times = 1;
@@ -711,30 +698,26 @@ WTSKlineSlice* HftMocker::stra_get_bars(const char* stdCode, const char* period,
     return _replayer->get_kline_slice(stdCode, basePeriod, count, times);
 }
 
-WTSTickSlice* HftMocker::stra_get_ticks(const char* stdCode, uint32_t count) {
+std::unique_ptr<WTSTickSlice> HftMocker::stra_get_ticks(const char* stdCode, uint32_t count) {
     return _replayer->get_tick_slice(stdCode, count);
 }
 
-WTSOrdQueSlice* HftMocker::stra_get_order_queue(const char* stdCode, uint32_t count) {
+std::unique_ptr<WTSOrdQueSlice> HftMocker::stra_get_order_queue(const char* stdCode, uint32_t count) {
     return _replayer->get_order_queue_slice(stdCode, count);
 }
 
-WTSOrdDtlSlice* HftMocker::stra_get_order_detail(const char* stdCode, uint32_t count) {
+std::unique_ptr<WTSOrdDtlSlice> HftMocker::stra_get_order_detail(const char* stdCode, uint32_t count) {
     return _replayer->get_order_detail_slice(stdCode, count);
 }
 
-WTSTransSlice* HftMocker::stra_get_transaction(const char* stdCode, uint32_t count) {
+std::unique_ptr<WTSTransSlice> HftMocker::stra_get_transaction(const char* stdCode, uint32_t count) {
     return _replayer->get_transaction_slice(stdCode, count);
 }
 
-QTTickData* HftMocker::stra_get_last_tick(const char* stdCode) {
-    if (_ticks != NULL) {
-        auto it = _ticks->find(stdCode);
-        if (it != _ticks->end()) {
-            QTTickData* lastTick = (QTTickData*)it->second;
-            if (lastTick) lastTick->retain();
-            return lastTick;
-        }
+std::unique_ptr<QTTickData> HftMocker::stra_get_last_tick(const char* stdCode) {
+    auto it = _ticks.find(stdCode);
+    if (it != _ticks.end()) {
+        return std::make_unique<QTTickData>(it->second);
     }
 
     return _replayer->get_last_tick(stdCode);

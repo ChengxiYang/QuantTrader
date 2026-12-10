@@ -8,10 +8,12 @@
  * \brief
  */
 #pragma once
+#include <memory>
 #include <stdint.h>
 
 #include "../Includes/QtMarcos.h"
 #include "../Includes/QtTypes.h"
+#include "QtDataDef.hpp"
 
 NS_QT_BEGIN
 class WTSKlineData;
@@ -20,7 +22,7 @@ class WTSTickSlice;
 class WTSOrdQueSlice;
 class WTSOrdDtlSlice;
 class WTSTransSlice;
-struct WTSBarStruct;
+struct QTBarStruct;
 struct DataStoreConfig;
 class IBaseDataMgr;
 class IHotMgr;
@@ -38,7 +40,7 @@ class IDataReaderSink {
      *	@param period	K线周期
      *	@param newBar	闭合的K线结构指针
      */
-    virtual void on_bar(const char* stdCode, QTKlinePeriod period, WTSBarStruct* newBar) = 0;
+    virtual void on_bar(const char* stdCode, QTKlinePeriod period, QTBarStruct* newBar) = 0;
 
     /*
      *	@brief	所有缓存的K线全部更新的事件回调
@@ -87,7 +89,7 @@ class IDataReaderSink {
  *	@count	K线条数
  *	@factor	复权因子，最新的复权因子，如果是后复权，则factor不为1.0，如果是前复权，则factor必须为1.0
  */
-typedef void (*FuncReadBars)(void* obj, WTSBarStruct* bars, uint32_t count);
+typedef void (*FuncReadBars)(void* obj, QTBarStruct* bars, uint32_t count);
 
 /*
  *	加载复权因子回调
@@ -177,7 +179,7 @@ class IDataReader {
      *	@param count	要读取的tick条数
      *	@param etime	结束时间,精确到毫秒,格式如yyyyMMddhhmmssmmm,如果要读取到最后一条,etime为0,默认为0
      */
-    virtual WTSTickSlice* readTickSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) = 0;
+    virtual std::unique_ptr<WTSTickSlice> readTickSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) = 0;
 
     /*
      *	@brief	读取逐笔委托数据切片
@@ -187,7 +189,9 @@ class IDataReader {
      *	@param count	要读取的tick条数
      *	@param etime	结束时间,精确到毫秒,格式如yyyyMMddhhmmssmmm,如果要读取到最后一条,etime为0,默认为0
      */
-    virtual WTSOrdDtlSlice* readOrdDtlSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) { return NULL; }
+    virtual std::unique_ptr<WTSOrdDtlSlice> readOrdDtlSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) {
+        return nullptr;
+    }
     /*
      *	@brief	读取委托队列数据切片
      *	@details 切片不会复制数据,只把缓存中的数据指针传递出来,所以叫做切片
@@ -196,7 +200,9 @@ class IDataReader {
      *	@param count	要读取的tick条数
      *	@param etime	结束时间,精确到毫秒,格式如yyyyMMddhhmmssmmm,如果要读取到最后一条,etime为0,默认为0
      */
-    virtual WTSOrdQueSlice* readOrdQueSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) { return NULL; }
+    virtual std::unique_ptr<WTSOrdQueSlice> readOrdQueSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) {
+        return nullptr;
+    }
 
     /*
      *	@brief	读取逐笔成交数据切片
@@ -206,7 +212,9 @@ class IDataReader {
      *	@param count	要读取的tick条数
      *	@param etime	结束时间,精确到毫秒,格式如yyyyMMddhhmmssmmm,如果要读取到最后一条,etime为0,默认为0
      */
-    virtual WTSTransSlice* readTransSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) { return NULL; }
+    virtual std::unique_ptr<WTSTransSlice> readTransSlice(const char* stdCode, uint32_t count, uint64_t etime = 0) {
+        return nullptr;
+    }
 
     /*
      *	@brief 读取K线序列,并返回一个存储容器类
@@ -217,8 +225,8 @@ class IDataReader {
      *	@param	count	要读取的K线条数
      *	@param	etime	结束时间,格式yyyyMMddhhmm
      */
-    virtual WTSKlineSlice* readKlineSlice(const char* stdCode, QTKlinePeriod period, uint32_t count,
-                                          uint64_t etime = 0) = 0;
+    virtual std::unique_ptr<WTSKlineSlice> readKlineSlice(const char* stdCode, QTKlinePeriod period, uint32_t count,
+                                                          uint64_t etime = 0) = 0;
 
     /*
      *	@brief 获取个股指定日期的复权因子

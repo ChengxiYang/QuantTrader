@@ -8,27 +8,22 @@
  * \brief 主力合约管理器实现
  */
 #pragma once
+#include <map>
+#include <memory>
 #include <string>
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IHotMgr.h"
-#include "Includes/QtCollection.hpp"
-
-NS_QT_BEGIN
-class WTSSwitchItem;
-NS_QT_END
+#include "Includes/QtSwitchItem.hpp"
 
 USING_NS_QT;
 
 // 换月主力映射
-typedef WTSMap<uint32_t> WTSDateHotMap;
+typedef std::map<uint32_t, std::unique_ptr<WTSSwitchItem>> WTSDateHotMap;
 // 品种主力映射
-typedef WTSHashMap<std::string> WTSProductHotMap;
-// 分市场主力映射
-typedef WTSHashMap<std::string> WTSExchgHotMap;
-
+typedef wt_hashmap<std::string, WTSDateHotMap> WTSProductHotMap;
 // 自定义切换规则映射
-typedef WTSHashMap<std::string> WTSCustomSwitchMap;
+typedef wt_hashmap<std::string, WTSProductHotMap> WTSCustomSwitchMap;
 
 class WTSHotMgr : public IHotMgr {
    public:
@@ -89,7 +84,7 @@ class WTSHotMgr : public IHotMgr {
     // wt_hashset<std::string>	m_curSecCodes;
     bool m_bInitialized;
 
-    WTSCustomSwitchMap* m_mapCustRules;
+    WTSCustomSwitchMap m_mapCustRules;
     typedef wt_hashmap<std::string, wt_hashset<std::string>> CustomSwitchCodes;
     CustomSwitchCodes m_mapCustCodes;
 };

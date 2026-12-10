@@ -10,13 +10,12 @@
 #pragma once
 #include <chrono>
 #include <deque>
+#include <memory>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
 
-#include "QtCollection.hpp"
 #include "QtMarcos.h"
-#include "QtObject.hpp"
 #include "QtStruct.h"
 #include "QtTypes.h"
 
@@ -27,151 +26,16 @@ using namespace std;
 NS_QT_BEGIN
 class WTSContractInfo;
 /*
- *	数值数组的内部封装
- *	采用std::vector实现
- *	包含数据格式化字符串
- *	数值的数据类型为double
- */
-class WTSValueArray : public QTObject {
-   protected:
-    vector<double> m_vecData;
-
-   public:
-    /*
-     *	创建一个数值数组对象
-     *	@decimal 保留的小数点位数
-     */
-    static WTSValueArray* create() {
-        WTSValueArray* pRet = new WTSValueArray;
-        pRet->m_vecData.clear();
-        return pRet;
-    }
-
-    /*
-     *	读取数组的长度
-     */
-    inline uint32_t size() const { return m_vecData.size(); }
-    inline bool empty() const { return m_vecData.empty(); }
-
-    /*
-     *	读取指定位置的数据
-     *	如果超出范围,则返回INVALID_VALUE
-     */
-    inline double at(uint32_t idx) const {
-        idx = translateIdx(idx);
-
-        if (idx < 0 || idx >= m_vecData.size()) return INVALID_DOUBLE;
-
-        return m_vecData[idx];
-    }
-
-    inline int32_t translateIdx(int32_t idx) const {
-        if (idx < 0) {
-            return m_vecData.size() + idx;
-        }
-
-        return idx;
-    }
-
-    /*
-     *	找到指定范围内的最大值
-     *	如果超出范围,则返回INVALID_VALUE
-     */
-    double maxvalue(int32_t head, int32_t tail, bool isAbs = false) const {
-        head = translateIdx(head);
-        tail = translateIdx(tail);
-
-        uint32_t begin = min(head, tail);
-        uint32_t end = max(head, tail);
-
-        if (begin < 0 || begin >= m_vecData.size() || end < 0 || end > m_vecData.size()) return INVALID_DOUBLE;
-
-        double maxValue = INVALID_DOUBLE;
-        for (uint32_t i = begin; i <= end; i++) {
-            if (m_vecData[i] == INVALID_DOUBLE) continue;
-
-            if (maxValue == INVALID_DOUBLE)
-                maxValue = isAbs ? abs(m_vecData[i]) : m_vecData[i];
-            else
-                maxValue = max(maxValue, isAbs ? abs(m_vecData[i]) : m_vecData[i]);
-        }
-
-        // if (maxValue == INVALID_DOUBLE)
-        //	maxValue = 0.0;
-
-        return maxValue;
-    }
-
-    /*
-     *	找到指定范围内的最小值
-     *	如果超出范围,则返回INVALID_VALUE
-     */
-    double minvalue(int32_t head, int32_t tail, bool isAbs = false) const {
-        head = translateIdx(head);
-        tail = translateIdx(tail);
-
-        uint32_t begin = min(head, tail);
-        uint32_t end = max(head, tail);
-
-        if (begin < 0 || begin >= m_vecData.size() || end < 0 || end > m_vecData.size()) return INVALID_DOUBLE;
-
-        double minValue = INVALID_DOUBLE;
-        for (uint32_t i = begin; i <= end; i++) {
-            if (m_vecData[i] == INVALID_DOUBLE) continue;
-
-            if (minValue == INVALID_DOUBLE)
-                minValue = isAbs ? abs(m_vecData[i]) : m_vecData[i];
-            else
-                minValue = min(minValue, isAbs ? abs(m_vecData[i]) : m_vecData[i]);
-        }
-
-        // if (minValue == INVALID_DOUBLE)
-        //	minValue = 0.0;
-
-        return minValue;
-    }
-
-    /*
-     *	在数组末尾添加数据
-     */
-    inline void append(double val) { m_vecData.emplace_back(val); }
-
-    /*
-     *	设置指定位置的数据
-     */
-    inline void set(uint32_t idx, double val) {
-        if (idx < 0 || idx >= m_vecData.size()) return;
-
-        m_vecData[idx] = val;
-    }
-
-    /*
-     *	重新分配数组大小,并设置默认值
-     */
-    inline void resize(uint32_t uSize, double val = INVALID_DOUBLE) { m_vecData.resize(uSize, val); }
-
-    /*
-     *	重载操作符[]
-     *	用法同getValue接口
-     */
-    inline double& operator[](uint32_t idx) { return m_vecData[idx]; }
-
-    inline double operator[](uint32_t idx) const { return m_vecData[idx]; }
-
-    inline std::vector<double>& getDataRef() { return m_vecData; }
-};
-
-/*
  *	K线数据切片
  *	这个比较特殊,因为要拼接当日和历史的
  *	所以有两个开始地址
  */
-class WTSKlineSlice : public QTObject {
+class WTSKlineSlice {
    private:
     char _code[MAX_INSTRUMENT_LENGTH];
     QTKlinePeriod _period;
     uint32_t _times;
-    typedef std::pair<WTSBarStruct*, uint32_t> BarBlock;
+    typedef std::pair<QTBarStruct*, uint32_t> BarBlock;
     std::vector<BarBlock> _blocks;
     uint32_t _count;
 
@@ -188,9 +52,9 @@ class WTSKlineSlice : public QTObject {
     }
 
    public:
-    static WTSKlineSlice* create(const char* code, QTKlinePeriod period, uint32_t times, WTSBarStruct* bars = NULL,
-                                 int32_t count = 0) {
-        WTSKlineSlice* pRet = new WTSKlineSlice;
+    static std::unique_ptr<WTSKlineSlice> create(const char* code, QTKlinePeriod period, uint32_t times,
+                                                 QTBarStruct* bars = NULL, int32_t count = 0) {
+        auto pRet = std::unique_ptr<WTSKlineSlice>(new WTSKlineSlice);
         qt_strcpy(pRet->_code, code);
         pRet->_period = period;
         pRet->_times = times;
@@ -200,7 +64,7 @@ class WTSKlineSlice : public QTObject {
         return pRet;
     }
 
-    inline bool appendBlock(WTSBarStruct* bars, uint32_t count) {
+    inline bool appendBlock(QTBarStruct* bars, uint32_t count) {
         if (bars == NULL || count == 0) return false;
 
         _count += count;
@@ -210,7 +74,7 @@ class WTSKlineSlice : public QTObject {
 
     inline std::size_t get_block_counts() const { return _blocks.size(); }
 
-    inline WTSBarStruct* get_block_addr(std::size_t blkIdx) {
+    inline QTBarStruct* get_block_addr(std::size_t blkIdx) {
         if (blkIdx >= _blocks.size()) return NULL;
 
         return _blocks[blkIdx].first;
@@ -222,7 +86,7 @@ class WTSKlineSlice : public QTObject {
         return _blocks[blkIdx].second;
     }
 
-    inline WTSBarStruct* at(int32_t idx) {
+    inline QTBarStruct* at(int32_t idx) {
         if (_count == 0) return NULL;
 
         idx = translateIdx(idx);
@@ -238,7 +102,7 @@ class WTSKlineSlice : public QTObject {
         return NULL;
     }
 
-    inline const WTSBarStruct* at(int32_t idx) const {
+    inline const QTBarStruct* at(int32_t idx) const {
         if (_count == 0) return NULL;
 
         idx = translateIdx(idx);
@@ -312,53 +176,6 @@ class WTSKlineSlice : public QTObject {
      *	如果超出范围,则返回NULL
      *	@type 支持的类型有KT_OPEN、KT_HIGH、KT_LOW、KT_CLOSE,KFT_VOLUME、KT_DATE
      */
-    WTSValueArray* extractData(QTKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
-        if (_count == 0) return NULL;
-
-        head = translateIdx(head);
-        tail = translateIdx(tail);
-
-        int32_t begin = max(0, min(head, tail));
-        int32_t end = min(max(head, tail), size() - 1);
-
-        WTSValueArray* vArray = NULL;
-
-        vArray = WTSValueArray::create();
-
-        for (int32_t i = begin; i <= end; i++) {
-            const WTSBarStruct& day = *at(i);
-            switch (type) {
-                case KFT_OPEN:
-                    vArray->append(day.open);
-                    break;
-                case KFT_HIGH:
-                    vArray->append(day.high);
-                    break;
-                case KFT_LOW:
-                    vArray->append(day.low);
-                    break;
-                case KFT_CLOSE:
-                    vArray->append(day.close);
-                    break;
-                case KFT_VOLUME:
-                    vArray->append(day.vol);
-                    break;
-                case KFT_SVOLUME:
-                    if (day.vol > INT_MAX)
-                        vArray->append(1 * ((day.close > day.open) ? 1 : -1));
-                    else
-                        vArray->append((int32_t)day.vol * ((day.close > day.open) ? 1 : -1));
-                    break;
-                case KFT_DATE:
-                    vArray->append(day.date);
-                    break;
-                case KFT_TIME:
-                    vArray->append((double)day.time);
-            }
-        }
-
-        return vArray;
-    }
 };
 
 /*
@@ -368,9 +185,9 @@ class WTSKlineSlice : public QTObject {
  *	因为K线数据单独使用的可能性较低
  *	所以不做WTSObject派生类的封装
  */
-class WTSKlineData : public QTObject {
+class WTSKlineData {
    public:
-    typedef std::vector<WTSBarStruct> WTSBarList;
+    typedef std::vector<QTBarStruct> WTSBarList;
 
    protected:
     char m_strCode[32];
@@ -397,8 +214,8 @@ class WTSKlineData : public QTObject {
      *	@code 要创建的合约代码
      *	@size 初始分配的数据长度
      */
-    static WTSKlineData* create(const char* code, uint32_t size) {
-        WTSKlineData* pRet = new WTSKlineData;
+    static std::unique_ptr<WTSKlineData> create(const char* code, uint32_t size) {
+        auto pRet = std::unique_ptr<WTSKlineData>(new WTSKlineData);
         pRet->m_vecBarData.resize(size);
         qt_strcpy(pRet->m_strCode, code);
 
@@ -632,61 +449,13 @@ class WTSKlineData : public QTObject {
      *	如果超出范围,则返回NULL
      *	@type 支持的类型有KT_OPEN、KT_HIGH、KT_LOW、KT_CLOSE,KFT_VOLUME、KT_DATE
      */
-    WTSValueArray* extractData(QTKlineFieldType type, int32_t head = 0, int32_t tail = -1) const {
-        head = translateIdx(head);
-        tail = translateIdx(tail);
-
-        uint32_t begin = min(head, tail);
-        uint32_t end = max(head, tail);
-
-        if (begin >= m_vecBarData.size() || end >= (int32_t)m_vecBarData.size()) return NULL;
-
-        WTSValueArray* vArray = NULL;
-
-        vArray = WTSValueArray::create();
-
-        for (uint32_t i = 0; i < m_vecBarData.size(); i++) {
-            const WTSBarStruct& day = m_vecBarData.at(i);
-            switch (type) {
-                case KFT_OPEN:
-                    vArray->append(day.open);
-                    break;
-                case KFT_HIGH:
-                    vArray->append(day.high);
-                    break;
-                case KFT_LOW:
-                    vArray->append(day.low);
-                    break;
-                case KFT_CLOSE:
-                    vArray->append(day.close);
-                    break;
-                case KFT_VOLUME:
-                    vArray->append(day.vol);
-                    break;
-                case KFT_SVOLUME:
-                    if (day.vol > INT_MAX)
-                        vArray->append(1 * ((day.close > day.open) ? 1 : -1));
-                    else
-                        vArray->append((int32_t)day.vol * ((day.close > day.open) ? 1 : -1));
-                    break;
-                case KFT_DATE:
-                    vArray->append(day.date);
-                    break;
-                case KFT_TIME:
-                    vArray->append((double)day.time);
-            }
-        }
-
-        return vArray;
-    }
-
    public:
     /*
      *	获取K线内部vector的引用
      */
     inline WTSBarList& getDataRef() { return m_vecBarData; }
 
-    inline WTSBarStruct* at(int32_t idx) {
+    inline QTBarStruct* at(int32_t idx) {
         idx = translateIdx(idx);
 
         if (idx < 0 || idx >= (int32_t)m_vecBarData.size()) return NULL;
@@ -697,24 +466,16 @@ class WTSKlineData : public QTObject {
      *	释放K线数据
      *	并delete所有的日线数据,清空vector
      */
-    virtual void release() {
-        if (isSingleRefs()) {
-            m_vecBarData.clear();
-        }
-
-        QTObject::release();
-    }
-
     /*
      *	追加一条K线
      */
-    inline void appendBar(const WTSBarStruct& bar) {
+    inline void appendBar(const QTBarStruct& bar) {
         if (m_vecBarData.empty()) {
             m_vecBarData.emplace_back(bar);
         } else {
-            WTSBarStruct* lastBar = at(-1);
+            QTBarStruct* lastBar = at(-1);
             if (lastBar->date == bar.date && lastBar->time == bar.time) {
-                memcpy(lastBar, &bar, sizeof(WTSBarStruct));
+                memcpy(lastBar, &bar, sizeof(QTBarStruct));
             } else {
                 m_vecBarData.emplace_back(bar);
             }
@@ -727,33 +488,21 @@ class WTSKlineData : public QTObject {
  *	内部封装WTSTickStruct
  *	封装的主要目的是出于跨语言的考虑
  */
-class QTTickData : public QTPoolObject<QTTickData> {
+class QTTickData {
    public:
     QTTickData() : m_pContract(NULL) {}
 
-    /*
-     *	创建一个tick数据对象
-     *	@stdCode 合约代码
-     */
-    static inline QTTickData* create(const char* stdCode) {
-        QTTickData* pRet = QTTickData::allocate();
+    explicit QTTickData(const char* stdCode) : m_pContract(NULL) {
         auto len = strlen(stdCode);
-        memcpy(pRet->m_tickStruct.code, stdCode, len);
-        pRet->m_tickStruct.code[len] = 0;
-
-        return pRet;
+        memcpy(m_tickStruct.code, stdCode, len);
+        m_tickStruct.code[len] = 0;
     }
 
-    /*
-     *	根据tick结构体创建一个tick数据对象
-     *	@tickData tick结构体
-     */
-    static inline QTTickData* create(QTTickStruct& tickData) {
-        QTTickData* pRet = allocate();
-        memcpy(&pRet->m_tickStruct, &tickData, sizeof(QTTickStruct));
+    explicit QTTickData(const QTTickStruct& tickData) : m_tickStruct(tickData), m_pContract(NULL) {}
 
-        return pRet;
-    }
+    static inline QTTickData create(const char* stdCode) { return QTTickData(stdCode); }
+
+    static inline QTTickData create(const QTTickStruct& tickData) { return QTTickData(tickData); }
 
     inline void setCode(const char* code, std::size_t len = 0) {
         len = (len == 0) ? strlen(code) : len;
@@ -878,22 +627,16 @@ class QTTickData : public QTPoolObject<QTTickData> {
     WTSContractInfo* m_pContract;
 };
 
-class WTSOrdQueData : public QTObject {
+class WTSOrdQueData {
    public:
-    static inline WTSOrdQueData* create(const char* code) {
-        WTSOrdQueData* pRet = new WTSOrdQueData;
-        qt_strcpy(pRet->m_oqStruct.code, code);
-        return pRet;
-    }
+    WTSOrdQueData() : m_pContract(NULL) {}
+    explicit WTSOrdQueData(const char* code) : m_pContract(NULL) { qt_strcpy(m_oqStruct.code, code); }
+    explicit WTSOrdQueData(const QTOrdQueStruct& ordQueData) : m_oqStruct(ordQueData), m_pContract(NULL) {}
 
-    static inline WTSOrdQueData* create(WTSOrdQueStruct& ordQueData) {
-        WTSOrdQueData* pRet = new WTSOrdQueData;
-        memcpy(&pRet->m_oqStruct, &ordQueData, sizeof(WTSOrdQueStruct));
+    static inline WTSOrdQueData create(const char* code) { return WTSOrdQueData(code); }
+    static inline WTSOrdQueData create(const QTOrdQueStruct& ordQueData) { return WTSOrdQueData(ordQueData); }
 
-        return pRet;
-    }
-
-    inline WTSOrdQueStruct& getOrdQueStruct() { return m_oqStruct; }
+    inline QTOrdQueStruct& getOrdQueStruct() { return m_oqStruct; }
 
     inline const char* exchg() const { return m_oqStruct.exchg; }
     inline const char* code() const { return m_oqStruct.code; }
@@ -907,26 +650,20 @@ class WTSOrdQueData : public QTObject {
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
-    WTSOrdQueStruct m_oqStruct;
+    QTOrdQueStruct m_oqStruct;
     WTSContractInfo* m_pContract;
 };
 
-class WTSOrdDtlData : public QTObject {
+class WTSOrdDtlData {
    public:
-    static inline WTSOrdDtlData* create(const char* code) {
-        WTSOrdDtlData* pRet = new WTSOrdDtlData;
-        qt_strcpy(pRet->m_odStruct.code, code);
-        return pRet;
-    }
+    WTSOrdDtlData() : m_pContract(NULL) {}
+    explicit WTSOrdDtlData(const char* code) : m_pContract(NULL) { qt_strcpy(m_odStruct.code, code); }
+    explicit WTSOrdDtlData(const QTSOrdertruct& odData) : m_odStruct(odData), m_pContract(NULL) {}
 
-    static inline WTSOrdDtlData* create(WTSOrdDtlStruct& odData) {
-        WTSOrdDtlData* pRet = new WTSOrdDtlData;
-        memcpy(&pRet->m_odStruct, &odData, sizeof(WTSOrdDtlStruct));
+    static inline WTSOrdDtlData create(const char* code) { return WTSOrdDtlData(code); }
+    static inline WTSOrdDtlData create(const QTSOrdertruct& odData) { return WTSOrdDtlData(odData); }
 
-        return pRet;
-    }
-
-    inline WTSOrdDtlStruct& getOrdDtlStruct() { return m_odStruct; }
+    inline QTSOrdertruct& getOrdDtlStruct() { return m_odStruct; }
 
     inline const char* exchg() const { return m_odStruct.exchg; }
     inline const char* code() const { return m_odStruct.code; }
@@ -940,24 +677,18 @@ class WTSOrdDtlData : public QTObject {
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
-    WTSOrdDtlStruct m_odStruct;
+    QTSOrdertruct m_odStruct;
     WTSContractInfo* m_pContract;
 };
 
-class WTSTransData : public QTObject {
+class WTSTransData {
    public:
-    static inline WTSTransData* create(const char* code) {
-        WTSTransData* pRet = new WTSTransData;
-        qt_strcpy(pRet->m_tsStruct.code, code);
-        return pRet;
-    }
+    WTSTransData() : m_pContract(NULL) {}
+    explicit WTSTransData(const char* code) : m_pContract(NULL) { qt_strcpy(m_tsStruct.code, code); }
+    explicit WTSTransData(const QTTransStruct& transData) : m_tsStruct(transData), m_pContract(NULL) {}
 
-    static inline WTSTransData* create(WTSTransStruct& transData) {
-        WTSTransData* pRet = new WTSTransData;
-        memcpy(&pRet->m_tsStruct, &transData, sizeof(WTSTransStruct));
-
-        return pRet;
-    }
+    static inline WTSTransData create(const char* code) { return WTSTransData(code); }
+    static inline WTSTransData create(const QTTransStruct& transData) { return WTSTransData(transData); }
 
     inline const char* exchg() const { return m_tsStruct.exchg; }
     inline const char* code() const { return m_tsStruct.code; }
@@ -965,7 +696,7 @@ class WTSTransData : public QTObject {
     inline uint32_t actiondate() const { return m_tsStruct.action_date; }
     inline uint32_t actiontime() const { return m_tsStruct.action_time; }
 
-    inline WTSTransStruct& getTransStruct() { return m_tsStruct; }
+    inline QTTransStruct& getTransStruct() { return m_tsStruct; }
 
     inline void setCode(const char* code) { qt_strcpy(m_tsStruct.code, code); }
 
@@ -973,98 +704,16 @@ class WTSTransData : public QTObject {
     inline WTSContractInfo* getContractInfo() const { return m_pContract; }
 
    private:
-    WTSTransStruct m_tsStruct;
+    QTTransStruct m_tsStruct;
     WTSContractInfo* m_pContract;
 };
 
-/*
- *	@brief 历史Tick数据数组
- *	@details 内部使用WTSArray作为容器
- */
-class WTSHisTickData : public QTObject {
-   protected:
-    char m_strCode[32];
-    std::vector<QTTickStruct> m_ayTicks;
-    bool m_bValidOnly;
-    double m_dFactor;
-
-    WTSHisTickData() : m_bValidOnly(false), m_dFactor(1.0) {}
-
-   public:
-    /*
-     *	@brief 创建指定大小的tick数组对象
-     *	@details 内部的数组预先分配大小
-     *
-     *	@param stdCode 合约代码
-     *	@param nSize 预先分配的大小
-     */
-    static inline WTSHisTickData* create(const char* stdCode, unsigned int nSize = 0, bool bValidOnly = false,
-                                         double factor = 1.0) {
-        WTSHisTickData* pRet = new WTSHisTickData;
-        qt_strcpy(pRet->m_strCode, stdCode);
-        pRet->m_ayTicks.resize(nSize);
-        pRet->m_bValidOnly = bValidOnly;
-        pRet->m_dFactor = factor;
-
-        return pRet;
-    }
-
-    /*
-     *	@brief 根据tick数组对象创建历史tick数据对象
-     *	@details 内部的tick数组不用再分配了
-
-     *	@param ayTicks tick数组对象指针
-     */
-    static inline WTSHisTickData* create(const char* stdCode, bool bValidOnly = false, double factor = 1.0) {
-        WTSHisTickData* pRet = new WTSHisTickData;
-        qt_strcpy(pRet->m_strCode, stdCode);
-        pRet->m_bValidOnly = bValidOnly;
-        pRet->m_dFactor = factor;
-
-        return pRet;
-    }
-
-    // 读取tick数据的条数
-    inline uint32_t size() const { return m_ayTicks.size(); }
-    inline bool empty() const { return m_ayTicks.empty(); }
-
-    // 读取该数据对应的合约代码
-    inline const char* code() const { return m_strCode; }
-
-    /*
-     *	获取指定位置的tick数据
-     *
-     */
-    inline QTTickStruct* at(uint32_t idx) {
-        if (m_ayTicks.empty() || idx >= m_ayTicks.size()) return NULL;
-
-        return &m_ayTicks[idx];
-    }
-
-    inline std::vector<QTTickStruct>& getDataRef() { return m_ayTicks; }
-
-    inline bool isValidOnly() const { return m_bValidOnly; }
-
-    /*
-     *	追加一条Tick
-     */
-    inline void appendTick(const QTTickStruct& ts) {
-        m_ayTicks.emplace_back(ts);
-        // 复权修正
-        m_ayTicks.back().price *= m_dFactor;
-        m_ayTicks.back().open *= m_dFactor;
-        m_ayTicks.back().high *= m_dFactor;
-        m_ayTicks.back().low *= m_dFactor;
-    }
-};
-
-//////////////////////////////////////////////////////////////////////////
 /*
  *	@brief Tick数据切片,从连续的tick缓存中做的切片
  *	@details 切片并没有真实的复制内存,而只是取了开始和结尾的下标
  *	这样使用虽然更快,但是使用场景要非常小心,因为他依赖于基础数据对象
  */
-class WTSTickSlice : public QTObject {
+class WTSTickSlice {
    private:
     char _code[MAX_INSTRUMENT_LENGTH];
     typedef std::pair<QTTickStruct*, uint32_t> TickBlock;
@@ -1082,11 +731,9 @@ class WTSTickSlice : public QTObject {
     }
 
    public:
-    static inline WTSTickSlice* create(const char* code, QTTickStruct* ticks = NULL, uint32_t count = 0) {
-        // if (ticks == NULL || count == 0)
-        //	return NULL;
-
-        WTSTickSlice* slice = new WTSTickSlice();
+    static inline std::unique_ptr<WTSTickSlice> create(const char* code, QTTickStruct* ticks = NULL,
+                                                       uint32_t count = 0) {
+        auto slice = std::unique_ptr<WTSTickSlice>(new WTSTickSlice());
         qt_strcpy(slice->_code, code);
         if (ticks != NULL) {
             slice->_blocks.emplace_back(TickBlock(ticks, count));
@@ -1152,10 +799,10 @@ class WTSTickSlice : public QTObject {
  *	@details 切片并没有真实的复制内存,而只是取了开始和结尾的下标
  *	这样使用虽然更快,但是使用场景要非常小心,因为他依赖于基础数据对象
  */
-class WTSOrdDtlSlice : public QTObject {
+class WTSOrdDtlSlice {
    private:
     char m_strCode[MAX_INSTRUMENT_LENGTH];
-    WTSOrdDtlStruct* m_ptrBegin;
+    QTSOrdertruct* m_ptrBegin;
     uint32_t m_uCount;
 
    protected:
@@ -1169,10 +816,10 @@ class WTSOrdDtlSlice : public QTObject {
     }
 
    public:
-    static inline WTSOrdDtlSlice* create(const char* code, WTSOrdDtlStruct* firstItem, uint32_t count) {
-        if (count == 0 || firstItem == NULL) return NULL;
+    static inline std::unique_ptr<WTSOrdDtlSlice> create(const char* code, QTSOrdertruct* firstItem, uint32_t count) {
+        if (count == 0 || firstItem == NULL) return nullptr;
 
-        WTSOrdDtlSlice* slice = new WTSOrdDtlSlice();
+        auto slice = std::unique_ptr<WTSOrdDtlSlice>(new WTSOrdDtlSlice());
         qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
@@ -1184,7 +831,7 @@ class WTSOrdDtlSlice : public QTObject {
 
     inline bool empty() const { return (m_uCount == 0) || (m_ptrBegin == NULL); }
 
-    inline const WTSOrdDtlStruct* at(int32_t idx) {
+    inline const QTSOrdertruct* at(int32_t idx) {
         if (m_ptrBegin == NULL) return NULL;
         idx = translateIdx(idx);
         return m_ptrBegin + idx;
@@ -1197,10 +844,10 @@ class WTSOrdDtlSlice : public QTObject {
  *	@details 切片并没有真实的复制内存,而只是取了开始和结尾的下标
  *	这样使用虽然更快,但是使用场景要非常小心,因为他依赖于基础数据对象
  */
-class WTSOrdQueSlice : public QTObject {
+class WTSOrdQueSlice {
    private:
     char m_strCode[MAX_INSTRUMENT_LENGTH];
-    WTSOrdQueStruct* m_ptrBegin;
+    QTOrdQueStruct* m_ptrBegin;
     uint32_t m_uCount;
 
    protected:
@@ -1214,10 +861,10 @@ class WTSOrdQueSlice : public QTObject {
     }
 
    public:
-    static inline WTSOrdQueSlice* create(const char* code, WTSOrdQueStruct* firstItem, uint32_t count) {
-        if (count == 0 || firstItem == NULL) return NULL;
+    static inline std::unique_ptr<WTSOrdQueSlice> create(const char* code, QTOrdQueStruct* firstItem, uint32_t count) {
+        if (count == 0 || firstItem == NULL) return nullptr;
 
-        WTSOrdQueSlice* slice = new WTSOrdQueSlice();
+        auto slice = std::unique_ptr<WTSOrdQueSlice>(new WTSOrdQueSlice());
         qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
@@ -1229,7 +876,7 @@ class WTSOrdQueSlice : public QTObject {
 
     inline bool empty() const { return (m_uCount == 0) || (m_ptrBegin == NULL); }
 
-    inline const WTSOrdQueStruct* at(int32_t idx) {
+    inline const QTOrdQueStruct* at(int32_t idx) {
         if (m_ptrBegin == NULL) return NULL;
         idx = translateIdx(idx);
         return m_ptrBegin + idx;
@@ -1242,10 +889,10 @@ class WTSOrdQueSlice : public QTObject {
  *	@details 切片并没有真实的复制内存,而只是取了开始和结尾的下标
  *	这样使用虽然更快,但是使用场景要非常小心,因为他依赖于基础数据对象
  */
-class WTSTransSlice : public QTObject {
+class WTSTransSlice {
    private:
     char m_strCode[MAX_INSTRUMENT_LENGTH];
-    WTSTransStruct* m_ptrBegin;
+    QTTransStruct* m_ptrBegin;
     uint32_t m_uCount;
 
    protected:
@@ -1259,10 +906,10 @@ class WTSTransSlice : public QTObject {
     }
 
    public:
-    static inline WTSTransSlice* create(const char* code, WTSTransStruct* firstItem, uint32_t count) {
-        if (count == 0 || firstItem == NULL) return NULL;
+    static inline std::unique_ptr<WTSTransSlice> create(const char* code, QTTransStruct* firstItem, uint32_t count) {
+        if (count == 0 || firstItem == NULL) return nullptr;
 
-        WTSTransSlice* slice = new WTSTransSlice();
+        auto slice = std::unique_ptr<WTSTransSlice>(new WTSTransSlice());
         qt_strcpy(slice->m_strCode, code);
         slice->m_ptrBegin = firstItem;
         slice->m_uCount = count;
@@ -1274,7 +921,7 @@ class WTSTransSlice : public QTObject {
 
     inline bool empty() const { return (m_uCount == 0) || (m_ptrBegin == NULL); }
 
-    inline const WTSTransStruct* at(int32_t idx) {
+    inline const QTTransStruct* at(int32_t idx) {
         if (m_ptrBegin == NULL) return NULL;
         idx = translateIdx(idx);
         return m_ptrBegin + idx;

@@ -11,7 +11,6 @@
 
 #include "Common/Base/DLLHelper.hpp"
 #include "Common/Base/TimeUtils.hpp"
-#include "Includes/QtCollection.hpp"
 #include "Includes/QtTradeDef.hpp"
 #include "Includes/QtConfig.hpp"
 
@@ -156,12 +155,12 @@ void EventNotifier::notify(const char* trader, uint32_t localid, const char* std
 
     std::string strTrader = trader;
     std::string strCode = stdCode;
-    trdInfo->retain();
-    _worker.post([this, strTrader, strCode, localid, trdInfo]() {
+    WTSTradeInfo trdCopy = *trdInfo;
+    _worker.post([this, strTrader = std::move(strTrader), strCode = std::move(strCode), localid,
+                  trdCopy = std::move(trdCopy)]() mutable {
         std::string data;
-        tradeToJson(strTrader.c_str(), localid, strCode.c_str(), trdInfo, data);
+        tradeToJson(strTrader.c_str(), localid, strCode.c_str(), &trdCopy, data);
         if (_publisher) _publisher(_mq_sid, "TRD_TRADE", data.c_str(), (unsigned long)data.size());
-        trdInfo->release();
     });
 }
 
@@ -170,10 +169,11 @@ void EventNotifier::notify(const char* trader, uint32_t localid, const char* std
 
     std::string strTrader = trader;
     std::string strCode = stdCode;
-    ordInfo->retain();
-    _worker.post([this, strTrader, strCode, localid, ordInfo]() {
+    WTSOrderInfo ordCopy = *ordInfo;
+    _worker.post([this, strTrader = std::move(strTrader), strCode = std::move(strCode), localid,
+                  ordCopy = std::move(ordCopy)]() mutable {
         std::string data;
-        orderToJson(strTrader.c_str(), localid, strCode.c_str(), ordInfo, data);
+        orderToJson(strTrader.c_str(), localid, strCode.c_str(), &ordCopy, data);
         if (_publisher) _publisher(_mq_sid, "TRD_ORDER", data.c_str(), (unsigned long)data.size());
     });
 }

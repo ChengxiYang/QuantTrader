@@ -4,6 +4,7 @@
 #pragma once
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 #include "FasterDefs.h"
 #include "QtTypes.h"
@@ -14,7 +15,7 @@ class WTSOrdDtlData;
 class WTSOrdQueData;
 class WTSTransData;
 struct ParserConfig;
-class WTSArray;
+class WTSContractInfo;
 class IBaseDataMgr;
 
 /*
@@ -31,9 +32,9 @@ class IParserSpi {
 
     /*
      *	处理合约列表
-     *	@aySymbols	合约列表,基础元素为WTSContractInfo,WTSArray的用法请参考定义
+     *	@aySymbols	合约列表,基础元素为WTSContractInfo*
      */
-    virtual void handleSymbolList(const WTSArray* aySymbols) = 0;
+    virtual void handleSymbolList(const std::vector<WTSContractInfo*>& aySymbols) = 0;
 
     /*
      *	处理实时行情

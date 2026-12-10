@@ -52,8 +52,8 @@ bool proc_block_data(std::string& content, bool isBar, bool bKeepHead = true) {
         if (isBar) {
             std::string bufV2;
             uint32_t barcnt = buffer.size() / sizeof(WTSBarStructOld);
-            bufV2.resize(barcnt * sizeof(WTSBarStruct));
-            WTSBarStruct* newBar = (WTSBarStruct*)bufV2.data();
+            bufV2.resize(barcnt * sizeof(QTBarStruct));
+            QTBarStruct* newBar = (QTBarStruct*)bufV2.data();
             WTSBarStructOld* oldBar = (WTSBarStructOld*)buffer.data();
             for (uint32_t idx = 0; idx < barcnt; idx++) {
                 newBar[idx] = oldBar[idx];

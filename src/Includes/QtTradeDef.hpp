@@ -13,8 +13,11 @@
 #include <string>
 #include <time.h>
 
+#include <cstdint>
+#include <cstring>
+#include <string>
+
 #include "QtMarcos.h"
-#include "QtObject.hpp"
 #include "QtTypes.h"
 
 NS_QT_BEGIN
@@ -22,7 +25,7 @@ class WTSContractInfo;
 
 //////////////////////////////////////////////////////////////////////////
 // 委托数据结构,用户客户端向服务端发起
-class WTSEntrust : public QTPoolObject<WTSEntrust> {
+class WTSEntrust {
    public:
     WTSEntrust()
         : m_iPrice(0),
@@ -36,31 +39,22 @@ class WTSEntrust : public QTPoolObject<WTSEntrust> {
           m_bIsBuy(true),
           m_pContract(NULL) {}
 
-    virtual ~WTSEntrust() {}
-
    public:
-    static inline WTSEntrust* create(const char* code, double vol, double price, const char* exchg = "",
-                                     QTBusinessType bType = BT_CASH) noexcept {
-        WTSEntrust* pRet = WTSEntrust::allocate();
-        if (pRet) {
-            // qt_strcpy(pRet->m_strExchg, exchg);
-            // qt_strcpy(pRet->m_strCode, code);
+    static inline WTSEntrust create(const char* code, double vol, double price, const char* exchg = "",
+                                    QTBusinessType bType = BT_CASH) noexcept {
+        WTSEntrust ret;
+        auto len = strlen(exchg);
+        memcpy(ret.m_strExchg, exchg, len);
+        ret.m_strExchg[len] = 0;
 
-            auto len = strlen(exchg);
-            memcpy(pRet->m_strExchg, exchg, len);
-            pRet->m_strExchg[len] = 0;
+        len = strlen(code);
+        memcpy(ret.m_strCode, code, len);
+        ret.m_strCode[len] = 0;
 
-            len = strlen(code);
-            memcpy(pRet->m_strCode, code, len);
-            pRet->m_strCode[len] = 0;
-
-            pRet->m_dVolume = vol;
-            pRet->m_iPrice = price;
-            pRet->m_businessType = bType;
-            return pRet;
-        }
-
-        return NULL;
+        ret.m_dVolume = vol;
+        ret.m_iPrice = price;
+        ret.m_businessType = bType;
+        return ret;
     }
 
    public:
@@ -131,24 +125,18 @@ class WTSEntrust : public QTPoolObject<WTSEntrust> {
 
 //////////////////////////////////////////////////////////////////////////
 // 委托操作: 撤单、改单
-class WTSEntrustAction : public QTPoolObject<WTSEntrustAction> {
+class WTSEntrustAction {
    public:
-    WTSEntrustAction() : m_actionFlag(WAF_CANCEL), m_businessType(BT_CASH) {}
-
-    virtual ~WTSEntrustAction() {}
+    WTSEntrustAction() : m_actionFlag(WAF_CANCEL), m_businessType(BT_CASH), m_pContract(NULL) {}
 
    public:
-    static inline WTSEntrustAction* create(const char* code, const char* exchg = "",
-                                           QTBusinessType bType = BT_CASH) noexcept {
-        WTSEntrustAction* pRet = WTSEntrustAction::allocate();
-        if (pRet) {
-            qt_strcpy(pRet->m_strExchg, exchg);
-            qt_strcpy(pRet->m_strCode, code);
-            pRet->m_businessType = bType;
-            return pRet;
-        }
-
-        return NULL;
+    static inline WTSEntrustAction create(const char* code, const char* exchg = "",
+                                          QTBusinessType bType = BT_CASH) noexcept {
+        WTSEntrustAction ret;
+        qt_strcpy(ret.m_strExchg, exchg);
+        qt_strcpy(ret.m_strCode, code);
+        ret.m_businessType = bType;
+        return ret;
     }
 
     static inline WTSEntrustAction* createCancelAction(const char* eid, const char* oid) noexcept {
@@ -215,41 +203,49 @@ class WTSEntrustAction : public QTPoolObject<WTSEntrustAction> {
 
 //////////////////////////////////////////////////////////////////////////
 // 订单信息,查看订单状态变化等
-class WTSOrderInfo : public QTPoolObject<WTSOrderInfo> {
+class WTSOrderInfo {
    public:
     WTSOrderInfo()
-        : m_orderState(WOS_Submitting),
-          m_orderType(WORT_Normal),
+        : m_iPrice(0),
+          m_dVolume(0),
+          m_direction(WDT_LONG),
+          m_priceType(WPT_ANYPRICE),
+          m_orderFlag(WOF_NOR),
+          m_offsetType(WOT_OPEN),
+          m_bIsNet(false),
+          m_bIsBuy(true),
+          m_businessType(BT_CASH),
+          m_pContract(NULL),
           m_uInsertDate(0),
           m_uInsertTime(0),
           m_dVolTraded(0),
           m_dVolLeft(0),
-          m_bIsError(false) {}
-
-    virtual ~WTSOrderInfo() {}
+          m_bIsError(false),
+          m_orderState(WOS_Submitting),
+          m_orderType(WORT_Normal) {}
 
    public:
-    static inline WTSOrderInfo* create(WTSEntrust* entrust = NULL) noexcept {
-        WTSOrderInfo* pRet = WTSOrderInfo::allocate();
+    static inline WTSOrderInfo create(const WTSEntrust* entrust = NULL) noexcept {
+        WTSOrderInfo ret;
 
         if (entrust != NULL) {
-            qt_strcpy(pRet->m_strCode, entrust->getCode());
-            qt_strcpy(pRet->m_strExchg, entrust->getExchg());
-            pRet->m_iPrice = entrust->getPrice();
-            pRet->m_dVolume = entrust->getVolume();
+            qt_strcpy(ret.m_strCode, entrust->getCode());
+            qt_strcpy(ret.m_strExchg, entrust->getExchg());
+            ret.m_iPrice = entrust->getPrice();
+            ret.m_dVolume = entrust->getVolume();
 
-            pRet->m_direction = entrust->getDirection();
-            pRet->m_offsetType = entrust->getOffsetType();
-            pRet->m_orderFlag = entrust->getOrderFlag();
-            pRet->m_priceType = entrust->getPriceType();
-            qt_strcpy(pRet->m_strEntrustID, entrust->getEntrustID());
-            qt_strcpy(pRet->m_strUserTag, entrust->getUserTag());
+            ret.m_direction = entrust->getDirection();
+            ret.m_offsetType = entrust->getOffsetType();
+            ret.m_orderFlag = entrust->getOrderFlag();
+            ret.m_priceType = entrust->getPriceType();
+            qt_strcpy(ret.m_strEntrustID, entrust->getEntrustID());
+            qt_strcpy(ret.m_strUserTag, entrust->getUserTag());
 
-            pRet->m_dVolLeft = entrust->getVolume();
-            pRet->m_businessType = entrust->getBusinessType();
+            ret.m_dVolLeft = entrust->getVolume();
+            ret.m_businessType = entrust->getBusinessType();
         }
 
-        return pRet;
+        return ret;
     }
 
    public:
@@ -380,25 +376,31 @@ class WTSOrderInfo : public QTPoolObject<WTSOrderInfo> {
 };
 
 //////////////////////////////////////////////////////////////////////////
-class WTSTradeInfo : public QTPoolObject<WTSTradeInfo> {
+class WTSTradeInfo {
    public:
     WTSTradeInfo()
-        : m_orderType(WORT_Normal),
-          m_tradeType(WTT_Common),
-          m_uAmount(0),
+        : m_dVolume(0),
           m_dPrice(0),
+          m_uAmount(0),
+          m_uTradeDate(0),
+          m_uTradeTime(0),
+          m_direction(WDT_LONG),
+          m_offsetType(WOT_OPEN),
+          m_orderType(WORT_Normal),
+          m_tradeType(WTT_Common),
+          m_bIsNet(false),
+          m_bIsBuy(true),
           m_businessType(BT_CASH),
           m_pContract(NULL) {}
-    virtual ~WTSTradeInfo() {}
 
    public:
-    static inline WTSTradeInfo* create(const char* code, const char* exchg = "", QTBusinessType bType = BT_CASH) {
-        WTSTradeInfo* pRet = WTSTradeInfo::allocate();
-        qt_strcpy(pRet->m_strExchg, exchg);
-        qt_strcpy(pRet->m_strCode, code);
-        pRet->m_businessType = bType;
+    static inline WTSTradeInfo create(const char* code, const char* exchg = "", QTBusinessType bType = BT_CASH) {
+        WTSTradeInfo ret;
+        qt_strcpy(ret.m_strExchg, exchg);
+        qt_strcpy(ret.m_strCode, code);
+        ret.m_businessType = bType;
 
-        return pRet;
+        return ret;
     }
 
     inline void setTradeID(const char* tradeid) noexcept { qt_strcpy(m_strTradeID, tradeid); }
@@ -482,17 +484,17 @@ class WTSTradeInfo : public QTPoolObject<WTSTradeInfo> {
 
 //////////////////////////////////////////////////////////////////////////
 // 持仓信息
-class WTSPositionItem : public QTPoolObject<WTSPositionItem> {
+class WTSPositionItem {
    public:
-    static inline WTSPositionItem* create(const char* code, const char* currency = "CNY", const char* exchg = "",
-                                          QTBusinessType bType = BT_CASH) {
-        WTSPositionItem* pRet = WTSPositionItem::allocate();
-        qt_strcpy(pRet->m_strExchg, exchg);
-        qt_strcpy(pRet->m_strCode, code);
-        qt_strcpy(pRet->m_strCurrency, currency);
-        pRet->m_businessType = bType;
+    static inline WTSPositionItem create(const char* code, const char* currency = "CNY", const char* exchg = "",
+                                         QTBusinessType bType = BT_CASH) {
+        WTSPositionItem ret;
+        qt_strcpy(ret.m_strExchg, exchg);
+        qt_strcpy(ret.m_strCode, code);
+        qt_strcpy(ret.m_strCurrency, currency);
+        ret.m_businessType = bType;
 
-        return pRet;
+        return ret;
     }
 
     inline void setDirection(QTDirectionType dType) { m_direction = dType; }
@@ -569,12 +571,13 @@ class WTSPositionItem : public QTPoolObject<WTSPositionItem> {
 
 //////////////////////////////////////////////////////////////////////////
 // 账户信息
-class WTSAccountInfo : public QTPoolObject<WTSAccountInfo> {
+class WTSAccountInfo {
    public:
     WTSAccountInfo()
         : m_strCurrency("CNY"),
           m_dBalance(0),
           m_dPreBalance(0),
+          m_uMargin(0),
           m_dCommission(0),
           m_dFrozenMargin(0),
           m_dFrozenCommission(0),
@@ -583,10 +586,9 @@ class WTSAccountInfo : public QTPoolObject<WTSAccountInfo> {
           m_dDeposit(0),
           m_dWithdraw(0),
           m_dAvailable(0) {}
-    virtual ~WTSAccountInfo() {}
 
    public:
-    static inline WTSAccountInfo* create() { return WTSAccountInfo::allocate(); }
+    static inline WTSAccountInfo create() { return WTSAccountInfo(); }
 
     inline void setCurrency(const char* currency) { m_strCurrency = currency; }
 

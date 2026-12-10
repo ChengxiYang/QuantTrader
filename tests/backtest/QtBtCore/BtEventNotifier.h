@@ -13,7 +13,6 @@
 
 #include "Common/Base/StdUtils.hpp"
 #include "Includes/QtMarcos.h"
-#include "Includes/QtObject.hpp"
 
 typedef unsigned long (*FuncBtCreateMQServer)(const char*, bool);
 typedef void (*FuncBtDestroyMQServer)(unsigned long);

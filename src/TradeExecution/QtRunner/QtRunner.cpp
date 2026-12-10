@@ -66,9 +66,8 @@ bool QtRunner::config(const std::string& filename) {
 
     if (!cfgBF.second.empty()) _hot_mgr.loadSeconds(cfgBF.second.c_str());
 
-    WTSArray* ayContracts = _bd_mgr.getContracts();
-    for (auto it = ayContracts->begin(); it != ayContracts->end(); it++) {
-        WTSContractInfo* cInfo = (WTSContractInfo*)(*it);
+    auto ayContracts = _bd_mgr.getContracts();
+    for (WTSContractInfo* cInfo : ayContracts) {
         bool isHot = _hot_mgr.isHot(cInfo->getExchg(), cInfo->getCode());
         bool isSecond = _hot_mgr.isSecond(cInfo->getExchg(), cInfo->getCode());
 
@@ -82,7 +81,6 @@ bool QtRunner::config(const std::string& filename) {
 
         cInfo->setHotFlag(isHot ? 1 : (isSecond ? 2 : 0), hotCode.c_str());
     }
-    ayContracts->release();
 
     for (const auto& kv : cfgBF.rules) {
         _hot_mgr.loadCustomRules(kv.first.c_str(), kv.second.c_str());

@@ -10,6 +10,7 @@
 #pragma once
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 #include "FasterDefs.h"
 #include "QtMarcos.h"
@@ -18,7 +19,7 @@ NS_QT_BEGIN
 typedef CodeSet ContractSet;
 
 class WTSContractInfo;
-class WTSArray;
+
 class WTSSessionInfo;
 class WTSCommodityInfo;
 
@@ -36,11 +37,11 @@ class IBaseDataMgr {
     virtual WTSCommodityInfo* getCommodity(const char* exchg, const char* pid) = 0;
 
     virtual WTSContractInfo* getContract(const char* code, const char* exchg = "", uint32_t uDate = 0) = 0;
-    virtual WTSArray* getContracts(const char* exchg = "", uint32_t uDate = 0) = 0;
+    virtual std::vector<WTSContractInfo*> getContracts(const char* exchg = "", uint32_t uDate = 0) = 0;
 
     virtual WTSSessionInfo* getSession(const char* sid) = 0;
     virtual WTSSessionInfo* getSessionByCode(const char* code, const char* exchg = "") = 0;
-    virtual WTSArray* getAllSessions() = 0;
+    virtual std::vector<WTSSessionInfo*> getAllSessions() = 0;
 
     virtual bool isHoliday(const char* pid, uint32_t uDate, bool isTpl = false) = 0;
 

@@ -16,8 +16,8 @@
 
 using namespace std;
 
-WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
-                                              bool bAlignSec /* = false*/) {
+QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickData* tick, WTSSessionInfo* sInfo,
+                                             bool bAlignSec /* = false*/) {
     if (klineData == NULL || tick == NULL) return NULL;
 
     if (strcmp(klineData->code(), tick->code()) != 0) return NULL;
@@ -42,8 +42,8 @@ WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTTickDat
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, WTSBarStruct* newBasicBar, WTSSessionInfo* sInfo,
-                                              bool bAlignSec /* = false*/) {
+QTBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, QTBarStruct* newBasicBar, WTSSessionInfo* sInfo,
+                                             bool bAlignSec /* = false*/) {
     if (klineData == NULL || newBasicBar == NULL) return NULL;
 
     if (sInfo == NULL) return NULL;
@@ -59,8 +59,8 @@ WTSBarStruct* WTSDataFactory::updateKlineData(WTSKlineData* klineData, WTSBarStr
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSBarStruct* newBasicBar,
-                                             bool bAlignSec /* = false*/) {
+QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+                                            bool bAlignSec /* = false*/) {
     if (sInfo == NULL) return NULL;
 
     auto secMins = sInfo->getSecMinList();
@@ -74,7 +74,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     // 计算时间步长
     uint32_t steplen = klineData->times();
 
-    const WTSBarStruct& curBar = *newBasicBar;
+    const QTBarStruct& curBar = *newBasicBar;
 
     uint32_t uTradingDate = curBar.date;
     uint32_t uDate = TimeUtils::minBarToDate(curBar.time);
@@ -112,7 +112,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     if (uBarTime < uTime) uDate = TimeUtils::getNextDate(uDate, 1);
     uBarTime = TimeUtils::timeToMinBar(uDate, (uint32_t)uBarTime);
 
-    WTSBarStruct* lastBar = NULL;
+    QTBarStruct* lastBar = NULL;
     if (klineData->size() > 0) {
         lastBar = klineData->at(klineData->size() - 1);
     }
@@ -120,10 +120,10 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     bool bNewBar = false;
     if (lastBar == NULL || lastBar->date != uDate || lastBar->time != uBarTime) {
         // 只要日期和时间都不符,则认为已经是一条新的bar了
-        lastBar = new WTSBarStruct();
+        lastBar = new QTBarStruct();
         bNewBar = true;
 
-        memcpy(lastBar, &curBar, sizeof(WTSBarStruct));
+        memcpy(lastBar, &curBar, sizeof(QTBarStruct));
         lastBar->date = uDate;
         lastBar->time = uBarTime;
     } else {
@@ -156,8 +156,8 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     return NULL;
 }
 
-WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
-                                             bool bAlignSec /* = false */) {
+QTBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+                                            bool bAlignSec /* = false */) {
     // uint32_t curTime = tick->actiontime()/100000;
 
     uint32_t steplen = klineData->times();
@@ -169,7 +169,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     uint32_t uMinute = sInfo->timeToMinutes(uTime);
     if (uMinute == INVALID_UINT32) {
         if (tick->volume() != 0) {
-            WTSBarStruct* bar = klineData->at(klineData->size() - 1);
+            QTBarStruct* bar = klineData->at(klineData->size() - 1);
             bar->close = tick->price();
             bar->high = max(bar->high, tick->price());
             bar->low = min(bar->low, tick->price());
@@ -221,7 +221,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     uint32_t lastDate = klineData->date(-1);
     if (lastTime == INVALID_UINT32 || uBarTime > lastTime || tick->tradingdate() > lastDate) {
         // 如果时间不一致,则新增一条K线
-        WTSBarStruct* day = new WTSBarStruct;
+        QTBarStruct* day = new QTBarStruct;
         day->date = tick->tradingdate();
         day->time = uBarTime;
         day->open = tick->price();
@@ -241,7 +241,7 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
         // 这种情况主要为了防止日期反复出现
         return NULL;
     } else {
-        WTSBarStruct* bar = klineData->at(klineData->size() - 1);
+        QTBarStruct* bar = klineData->at(klineData->size() - 1);
         bar->close = tick->price();
         bar->high = max(bar->high, tick->price());
         bar->low = min(bar->low, tick->price());
@@ -254,8 +254,8 @@ WTSBarStruct* WTSDataFactory::updateMin1Data(WTSSessionInfo* sInfo, WTSKlineData
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, WTSBarStruct* newBasicBar,
-                                             bool bAlignSec /* = false*/) {
+QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTBarStruct* newBasicBar,
+                                            bool bAlignSec /* = false*/) {
     if (sInfo == NULL) return NULL;
 
     auto secMins = sInfo->getSecMinList();
@@ -268,7 +268,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     // 计算时间步长
     uint32_t steplen = 5 * klineData->times();
 
-    const WTSBarStruct& curBar = *newBasicBar;
+    const QTBarStruct& curBar = *newBasicBar;
 
     uint32_t uTradingDate = curBar.date;
     uint32_t uDate = TimeUtils::minBarToDate(curBar.time);
@@ -305,7 +305,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     if (uBarTime < uTime) uDate = TimeUtils::getNextDate(uDate, 1);
     uBarTime = TimeUtils::timeToMinBar(uDate, (uint32_t)uBarTime);
 
-    WTSBarStruct* lastBar = NULL;
+    QTBarStruct* lastBar = NULL;
     if (klineData->size() > 0) {
         lastBar = klineData->at(klineData->size() - 1);
     }
@@ -313,10 +313,10 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     bool bNewBar = false;
     if (lastBar == NULL || lastBar->date != uDate || lastBar->time != uBarTime) {
         // 只要日期和时间都不符,则认为已经是一条新的bar了
-        lastBar = new WTSBarStruct();
+        lastBar = new QTBarStruct();
         bNewBar = true;
 
-        memcpy(lastBar, &curBar, sizeof(WTSBarStruct));
+        memcpy(lastBar, &curBar, sizeof(QTBarStruct));
         lastBar->date = uTradingDate;
         lastBar->time = uBarTime;
     } else {
@@ -349,8 +349,8 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     return NULL;
 }
 
-WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
-                                             bool bAlignSec /* = false */) {
+QTBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick,
+                                            bool bAlignSec /* = false */) {
     auto secMins = sInfo->getSecMinList();
 
     uint32_t steplen = 5 * klineData->times();
@@ -395,7 +395,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     uint64_t lastTime = klineData->time(klineData->size() - 1);
     if (lastTime == INVALID_UINT32 || uBarTime != lastTime) {
         // 如果时间不一致,则新增一条K线
-        WTSBarStruct* day = new WTSBarStruct;
+        QTBarStruct* day = new QTBarStruct;
         day->date = tick->tradingdate();
         day->time = uBarTime;
         day->open = tick->price();
@@ -412,7 +412,7 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
 
         return klineData->at(-1);
     } else {
-        WTSBarStruct* bar = klineData->at(klineData->size() - 1);
+        QTBarStruct* bar = klineData->at(klineData->size() - 1);
         bar->close = tick->price();
         bar->high = max(bar->high, tick->price());
         bar->low = min(bar->low, tick->price());
@@ -425,13 +425,13 @@ WTSBarStruct* WTSDataFactory::updateMin5Data(WTSSessionInfo* sInfo, WTSKlineData
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
+QTBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t curDate = tick->tradingdate();
     uint32_t lastDate = klineData->date(klineData->size() - 1);
 
     if (lastDate == INVALID_UINT32 || curDate != lastDate) {
         // 如果时间不一致,则新增一条K线
-        WTSBarStruct* day = new WTSBarStruct;
+        QTBarStruct* day = new QTBarStruct;
         day->date = curDate;
         day->time = 0;
         day->open = tick->price();
@@ -445,7 +445,7 @@ WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData*
 
         return day;
     } else {
-        WTSBarStruct* bar = klineData->at(klineData->size() - 1);
+        QTBarStruct* bar = klineData->at(klineData->size() - 1);
         bar->close = tick->price();
         bar->high = max(bar->high, tick->price());
         bar->low = min(bar->low, tick->price());
@@ -458,7 +458,7 @@ WTSBarStruct* WTSDataFactory::updateDayData(WTSSessionInfo* sInfo, WTSKlineData*
     }
 }
 
-WTSBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
+QTBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData* klineData, QTTickData* tick) {
     uint32_t seconds = klineData->times();
     uint32_t curSeconds = sInfo->timeToSeconds(tick->actiontime() / 1000);
     uint32_t barSeconds = (curSeconds / seconds) * seconds + seconds;
@@ -472,7 +472,7 @@ WTSBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData*
 
     uint64_t lastTime = klineData->time(klineData->size() - 1);
     if (lastTime == INVALID_UINT32 || lastTime != barTime) {
-        WTSBarStruct* day = new WTSBarStruct;
+        QTBarStruct* day = new QTBarStruct;
         day->date = tick->tradingdate();
         day->time = barTime;
         day->open = tick->price();
@@ -486,7 +486,7 @@ WTSBarStruct* WTSDataFactory::updateSecData(WTSSessionInfo* sInfo, WTSKlineData*
 
         return day;
     } else {
-        WTSBarStruct* bar = klineData->at(klineData->size() - 1);
+        QTBarStruct* bar = klineData->at(klineData->size() - 1);
         bar->close = tick->price();
         bar->high = max(bar->high, tick->price());
         bar->low = min(bar->low, tick->price());
@@ -512,9 +512,10 @@ uint32_t WTSDataFactory::getPrevMinute(uint32_t curMinute, int period /* = 1 */)
     }
 }
 
-WTSKlineData* WTSDataFactory::extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period, uint32_t times,
-                                               WTSSessionInfo* sInfo, bool bIncludeOpen /* = true */,
-                                               bool bAlignSec /* = false */) {
+std::unique_ptr<WTSKlineData> WTSDataFactory::extractKlineData(WTSKlineSlice* baseKline, QTKlinePeriod period,
+                                                               uint32_t times, WTSSessionInfo* sInfo,
+                                                               bool bIncludeOpen /* = true */,
+                                                               bool bAlignSec /* = false */) {
     if (baseKline == NULL || baseKline->size() == 0) return NULL;
 
     // 一倍,则不需要转换
@@ -533,8 +534,9 @@ WTSKlineData* WTSDataFactory::extractKlineData(WTSKlineSlice* baseKline, QTKline
     return NULL;
 }
 
-WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t times, WTSSessionInfo* sInfo,
-                                              bool bIncludeOpen /* = true */, bool bAlignSec /* = false */) {
+std::unique_ptr<WTSKlineData> WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t times,
+                                                              WTSSessionInfo* sInfo, bool bIncludeOpen /* = true */,
+                                                              bool bAlignSec /* = false */) {
     // 根据合约代码获取市场信息
     if (sInfo == NULL) return NULL;
 
@@ -548,11 +550,11 @@ WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t
      */
     auto secMins = sInfo->getSecMinList();
 
-    WTSKlineData* ret = WTSKlineData::create(baseKline->code(), 0);
+    auto ret = WTSKlineData::create(baseKline->code(), 0);
     ret->setPeriod(KP_Minute1, times);
 
     for (auto i = 0; i < baseKline->size(); i++) {
-        const WTSBarStruct& curBar = *baseKline->at(i);
+        const QTBarStruct& curBar = *baseKline->at(i);
 
         uint32_t uTradingDate = curBar.date;
         uint32_t uDate = TimeUtils::minBarToDate(curBar.time);
@@ -590,7 +592,7 @@ WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t
         if (uBarTime < uTime) uDate = TimeUtils::getNextDate(uDate, 1);
         uBarTime = TimeUtils::timeToMinBar(uDate, (uint32_t)uBarTime);
 
-        WTSBarStruct* lastBar = NULL;
+        QTBarStruct* lastBar = NULL;
         if (ret->size() > 0) {
             lastBar = ret->at(ret->size() - 1);
         }
@@ -598,10 +600,10 @@ WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t
         bool bNewBar = false;
         if (lastBar == NULL || lastBar->time != uBarTime) {
             // 只要日期和时间都不符,则认为已经是一条新的bar了
-            lastBar = new WTSBarStruct();
+            lastBar = new QTBarStruct();
             bNewBar = true;
 
-            memcpy(lastBar, &curBar, sizeof(WTSBarStruct));
+            memcpy(lastBar, &curBar, sizeof(QTBarStruct));
             lastBar->date = uDate;
             lastBar->time = uBarTime;
         } else {
@@ -626,8 +628,8 @@ WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t
 
     // 检查最后一条数据
     {
-        WTSBarStruct* lastRawBar = baseKline->at(-1);
-        WTSBarStruct* lastDesBar = ret->at(-1);
+        QTBarStruct* lastRawBar = baseKline->at(-1);
+        QTBarStruct* lastDesBar = ret->at(-1);
         // 如果目标K线的最后一条数据的日期或者时间大于原始K线最后一条的日期或时间
         if (lastDesBar->date > lastRawBar->date || lastDesBar->time > lastRawBar->time) {
             if (!bIncludeOpen)
@@ -640,8 +642,9 @@ WTSKlineData* WTSDataFactory::extractMin1Data(WTSKlineSlice* baseKline, uint32_t
     return ret;
 }
 
-WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t times, WTSSessionInfo* sInfo,
-                                              bool bIncludeOpen /* = true */, bool bAlignSec /* = false */) {
+std::unique_ptr<WTSKlineData> WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t times,
+                                                              WTSSessionInfo* sInfo, bool bIncludeOpen /* = true */,
+                                                              bool bAlignSec /* = false */) {
     if (sInfo == NULL) return NULL;
 
     // 计算时间步长
@@ -653,11 +656,11 @@ WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t
      */
     auto secMins = sInfo->getSecMinList();
 
-    WTSKlineData* ret = WTSKlineData::create(baseKline->code(), 0);
+    auto ret = WTSKlineData::create(baseKline->code(), 0);
     ret->setPeriod(KP_Minute5, times);
 
     for (auto i = 0; i < baseKline->size(); i++) {
-        const WTSBarStruct& curBar = *baseKline->at(i);
+        const QTBarStruct& curBar = *baseKline->at(i);
 
         uint32_t uTradingDate = curBar.date;
         uint32_t uDate = TimeUtils::minBarToDate(curBar.time);
@@ -694,7 +697,7 @@ WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t
         if (uBarTime < uTime) uDate = TimeUtils::getNextDate(uDate, 1);
         uBarTime = TimeUtils::timeToMinBar(uDate, (uint32_t)uBarTime);
 
-        WTSBarStruct* lastBar = NULL;
+        QTBarStruct* lastBar = NULL;
         if (ret->size() > 0) {
             lastBar = ret->at(ret->size() - 1);
         }
@@ -702,10 +705,10 @@ WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t
         bool bNewBar = false;
         if (lastBar == NULL || lastBar->time != uBarTime) {
             // 只要日期和时间都不符,则认为已经是一条新的bar了
-            lastBar = new WTSBarStruct();
+            lastBar = new QTBarStruct();
             bNewBar = true;
 
-            memcpy(lastBar, &curBar, sizeof(WTSBarStruct));
+            memcpy(lastBar, &curBar, sizeof(QTBarStruct));
             lastBar->date = uTradingDate;
             lastBar->time = uBarTime;
         } else {
@@ -730,8 +733,8 @@ WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t
 
     // 检查最后一条数据
     {
-        WTSBarStruct* lastRawBar = baseKline->at(-1);
-        WTSBarStruct* lastDesBar = ret->at(-1);
+        QTBarStruct* lastRawBar = baseKline->at(-1);
+        QTBarStruct* lastDesBar = ret->at(-1);
         // 如果目标K线的最后一条数据的日期或者时间大于原始K线最后一条的日期或时间
         if (lastDesBar->date > lastRawBar->date || lastDesBar->time > lastRawBar->time) {
             if (!bIncludeOpen)
@@ -744,11 +747,12 @@ WTSKlineData* WTSDataFactory::extractMin5Data(WTSKlineSlice* baseKline, uint32_t
     return ret;
 }
 
-WTSKlineData* WTSDataFactory::extractDayData(WTSKlineSlice* baseKline, uint32_t times, bool bIncludeOpen /* = true */) {
+std::unique_ptr<WTSKlineData> WTSDataFactory::extractDayData(WTSKlineSlice* baseKline, uint32_t times,
+                                                             bool bIncludeOpen /* = true */) {
     // 计算时间步长
     uint32_t steplen = times;
 
-    WTSKlineData* ret = WTSKlineData::create(baseKline->code(), 0);
+    auto ret = WTSKlineData::create(baseKline->code(), 0);
     ret->setPeriod(KP_DAY, times);
 
     uint32_t count = 0;
@@ -756,11 +760,11 @@ WTSKlineData* WTSDataFactory::extractDayData(WTSKlineSlice* baseKline, uint32_t 
     // WTSKlineData::WTSBarList::const_iterator it = bars.begin();
     // for(; it != bars.end(); it++,count++)
     for (auto i = 0; i < baseKline->size(); i++, count++) {
-        const WTSBarStruct& curBar = *baseKline->at(i);
+        const QTBarStruct& curBar = *baseKline->at(i);
 
         uint32_t uDate = curBar.date;
 
-        WTSBarStruct* lastBar = NULL;
+        QTBarStruct* lastBar = NULL;
         if (ret->size() > 0) {
             lastBar = ret->at(ret->size() - 1);
         }
@@ -768,10 +772,10 @@ WTSKlineData* WTSDataFactory::extractDayData(WTSKlineSlice* baseKline, uint32_t 
         bool bNewBar = false;
         if (lastBar == NULL || count == steplen) {
             // 只要日期和时间都不符,则认为已经是一条新的bar了
-            lastBar = new WTSBarStruct();
+            lastBar = new QTBarStruct();
             bNewBar = true;
 
-            memcpy(lastBar, &curBar, sizeof(WTSBarStruct));
+            memcpy(lastBar, &curBar, sizeof(QTBarStruct));
             lastBar->date = uDate;
             lastBar->time = 0;
             count = 0;
@@ -798,20 +802,21 @@ WTSKlineData* WTSDataFactory::extractDayData(WTSKlineSlice* baseKline, uint32_t 
     return ret;
 }
 
-WTSKlineData* WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds, WTSSessionInfo* sInfo,
-                                               bool bUnixTime /* = false */, bool bAlignSec /* = false */) {
+std::unique_ptr<WTSKlineData> WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t seconds,
+                                                               WTSSessionInfo* sInfo, bool bUnixTime /* = false */,
+                                                               bool bAlignSec /* = false */) {
     if (ayTicks == NULL || ayTicks->size() == 0) return NULL;
 
     const QTTickStruct& firstTick = *(ayTicks->at(0));
 
     if (sInfo == NULL) return NULL;
 
-    WTSKlineData* ret = WTSKlineData::create(firstTick.code, 0);
+    auto ret = WTSKlineData::create(firstTick.code, 0);
     ret->setPeriod(KP_Tick, seconds);
     ret->setUnixTime(bUnixTime);
 
     for (uint32_t i = 0; i < ayTicks->size(); i++) {
-        WTSBarStruct* lastBar = NULL;
+        QTBarStruct* lastBar = NULL;
         if (ret->size() > 0) {
             lastBar = ret->at(ret->size() - 1);
         }
@@ -836,7 +841,7 @@ WTSKlineData* WTSDataFactory::extractKlineData(WTSTickSlice* ayTicks, uint32_t s
 
         bool bNewBar = false;
         if (lastBar == NULL || uDate != lastBar->date || barTime != lastBar->time) {
-            lastBar = new WTSBarStruct();
+            lastBar = new QTBarStruct();
             bNewBar = true;
 
             lastBar->date = uDate;
@@ -895,7 +900,7 @@ bool WTSDataFactory::mergeKlineData(WTSKlineData* klineData, WTSKlineData* newKl
         WTSKlineData::WTSBarList tempHead, tempTail;
         uint32_t count = newKline->size();
         for (uint32_t i = 0; i < count; i++) {
-            WTSBarStruct& curBar = newBars[i];
+            QTBarStruct& curBar = newBars[i];
 
             uint64_t curTime;
             if (klineData->period() == KP_DAY)

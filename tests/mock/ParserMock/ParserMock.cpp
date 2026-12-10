@@ -235,11 +235,8 @@ void ParserMock::emitTick(QTTickStruct& tick) {
 
     if (tick.trading_date == 0) tick.trading_date = tick.action_date;
 
-    QTTickData* quote = QTTickData::create(tick);
-    if (quote != NULL) {
-        _sink->handleQuote(quote, 1);
-        quote->release();
-    }
+    QTTickData quote(tick);
+    _sink->handleQuote(&quote, 1);
 }
 
 void ParserMock::workerLoop() {

@@ -63,7 +63,7 @@ void HftStraContext::on_transaction(const char* stdCode, WTSTransData* newTrans)
     HftStraBaseCtx::on_transaction(stdCode, newTrans);
 }
 
-void HftStraContext::on_bar(const char* code, const char* period, uint32_t times, WTSBarStruct* newBar) {
+void HftStraContext::on_bar(const char* code, const char* period, uint32_t times, QTBarStruct* newBar) {
     if (_strategy) _strategy->on_bar(this, code, period, times, newBar);
 
     HftStraBaseCtx::on_bar(code, period, times, newBar);

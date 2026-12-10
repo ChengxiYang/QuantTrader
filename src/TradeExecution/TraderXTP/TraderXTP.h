@@ -10,6 +10,8 @@
 #pragma once
 
 #include <stdint.h>
+#include <optional>
+#include <vector>
 
 #include "xtp_trader_api.h"
 
@@ -18,7 +20,8 @@
 #include "Common/Base/QtKVCache.hpp"
 #include "Common/Base/StdUtils.hpp"
 #include "Includes/ITraderApi.h"
-#include "Includes/QtCollection.hpp"
+#include "Includes/FasterDefs.h"
+#include "Includes/QtTradeDef.hpp"
 
 USING_NS_QT;
 
@@ -98,9 +101,9 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
     inline uint32_t genRequestID();
     void doLogin();
 
-    inline WTSOrderInfo* makeOrderInfo(XTPQueryOrderRsp* orderField);
-    inline WTSEntrust* makeEntrust(XTPOrderInfo* entrustField);
-    inline WTSTradeInfo* makeTradeInfo(XTPQueryTradeRsp* tradeField);
+    inline std::optional<WTSOrderInfo> makeOrderInfo(XTPQueryOrderRsp* orderField);
+    inline std::optional<WTSEntrust> makeEntrust(XTPOrderInfo* entrustField);
+    inline std::optional<WTSTradeInfo> makeTradeInfo(XTPQueryTradeRsp* tradeField);
 
     inline bool extractEntrustID(const char* entrustid, uint32_t& orderRef);
     inline void genEntrustID(char* buffer, uint32_t orderRef);
@@ -109,10 +112,10 @@ class TraderXTP : public XTP::API::TraderSpi, public ITraderApi {
     XTP::API::TraderApi* _api;
     ITraderSpi* _sink;
 
-    typedef WTSHashMap<std::string> PositionMap;
-    PositionMap* _positions;
-    WTSArray* _trades;
-    WTSArray* _orders;
+    typedef wt_hashmap<std::string, WTSPositionItem> PositionMap;
+    PositionMap _positions;
+    std::vector<WTSTradeInfo> _trades;
+    std::vector<WTSOrderInfo> _orders;
 
     IBaseDataMgr* _bd_mgr;
 

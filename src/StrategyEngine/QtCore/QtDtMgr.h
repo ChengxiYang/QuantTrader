@@ -8,12 +8,13 @@
  * \brief
  */
 #pragma once
+#include <memory>
 #include <vector>
 
 #include "Includes/FasterDefs.h"
 #include "Includes/IDataManager.h"
 #include "Includes/IDataReader.h"
-#include "Includes/QtCollection.hpp"
+#include "Includes/QtDataDef.hpp"
 
 NS_QT_BEGIN
 struct DataStoreConfig;
@@ -42,20 +43,24 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
 
     //////////////////////////////////////////////////////////////////////////
     // IDataManager 接口
-    virtual WTSTickSlice* get_tick_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSOrdQueSlice* get_order_queue_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSOrdDtlSlice* get_order_detail_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSTransSlice* get_transaction_slice(const char* stdCode, uint32_t count, uint64_t etime = 0) override;
-    virtual WTSKlineSlice* get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times, uint32_t count,
-                                           uint64_t etime = 0) override;
-    virtual QTTickData* grab_last_tick(const char* stdCode) override;
+    virtual std::unique_ptr<WTSTickSlice> get_tick_slice(const char* stdCode, uint32_t count,
+                                                         uint64_t etime = 0) override;
+    virtual std::unique_ptr<WTSOrdQueSlice> get_order_queue_slice(const char* stdCode, uint32_t count,
+                                                                  uint64_t etime = 0) override;
+    virtual std::unique_ptr<WTSOrdDtlSlice> get_order_detail_slice(const char* stdCode, uint32_t count,
+                                                                   uint64_t etime = 0) override;
+    virtual std::unique_ptr<WTSTransSlice> get_transaction_slice(const char* stdCode, uint32_t count,
+                                                                 uint64_t etime = 0) override;
+    virtual std::unique_ptr<WTSKlineSlice> get_kline_slice(const char* stdCode, QTKlinePeriod period, uint32_t times,
+                                                           uint32_t count, uint64_t etime = 0) override;
+    virtual std::unique_ptr<QTTickData> grab_last_tick(const char* stdCode) override;
     virtual double get_adjusting_factor(const char* stdCode, uint32_t uDate) override;
 
     virtual uint32_t get_adjusting_flag() override;
 
     //////////////////////////////////////////////////////////////////////////
     // IDataReaderSink
-    virtual void on_bar(const char* code, QTKlinePeriod period, WTSBarStruct* newBar) override;
+    virtual void on_bar(const char* code, QTKlinePeriod period, QTBarStruct* newBar) override;
     virtual void on_all_bar_updated(uint32_t updateTime) override;
 
     virtual IBaseDataMgr* get_basedata_mgr() override;
@@ -78,21 +83,20 @@ class WtDtMgr : public IDataReaderSink, public IDataManager {
     bool _force_cache;       // 强制缓存K线
 
     wt_hashset<std::string> _subed_basic_bars;
-    typedef WTSHashMap<std::string> DataCacheMap;
-    DataCacheMap* _bars_cache;   // K线缓存
-    DataCacheMap* _rt_tick_map;  // 实时tick缓存
+    wt_hashmap<std::string, std::unique_ptr<WTSKlineData>> _bars_cache;  // K线缓存
+    wt_hashmap<std::string, QTTickData> _rt_tick_map;                    // 实时tick缓存
     // By Wesley @ 2022.02.11
     // 这个只有后复权tick数据
     // 因为前复权和不复权，都不需要缓存
-    DataCacheMap* _ticks_adjusted;  // 复权tick缓存
+    wt_hashmap<std::string, std::vector<QTTickStruct>> _ticks_adjusted;  // 复权tick缓存
 
     typedef struct _NotifyItem {
         char _code[MAX_INSTRUMENT_LENGTH];
         char _period[2] = {0};
         uint32_t _times;
-        WTSBarStruct* _newBar;
+        QTBarStruct* _newBar;
 
-        _NotifyItem(const char* code, char period, uint32_t times, WTSBarStruct* newBar)
+        _NotifyItem(const char* code, char period, uint32_t times, QTBarStruct* newBar)
             : _times(times), _newBar(newBar) {
             qt_strcpy(_code, code);
             _period[0] = period;

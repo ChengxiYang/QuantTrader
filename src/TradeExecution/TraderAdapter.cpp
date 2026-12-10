@@ -69,16 +69,12 @@ TraderAdapter::TraderAdapter(IEventNotifier* caster /* = NULL */)
     : _id(""),
       _state(AS_NOTLOGIN),
       _trader_api(NULL),
-      _orders(NULL),
-      _stat_map(NULL),
       _risk_mon_enabled(false),
       _save_data(false),
       _notifier(caster),
       _ignore_sefmatch(false) {}
 
-TraderAdapter::~TraderAdapter() {
-    if (_stat_map) _stat_map->release();
-}
+TraderAdapter::~TraderAdapter() = default;
 
 bool TraderAdapter::init(const char* id, const TraderConfig& params, IBaseDataMgr* bdMgr, ActionPolicyMgr* policyMgr) {
     _policy_mgr = policyMgr;
@@ -254,7 +250,7 @@ void TraderAdapter::logOrder(uint32_t localid, const char* stdCode, WTSOrderInfo
                     ordInfo->getOrderState() == WOS_Canceled ? "TRUE" : "FALSE", ordInfo->getStateMsg()));
 }
 
-void TraderAdapter::saveData(WTSArray* ayFunds /* = NULL */) {
+void TraderAdapter::saveData(const std::vector<WTSAccountInfo>* ayFunds /* = NULL */) {
     rj::Document root(rj::kObjectType);
     rj::Document::AllocatorType& allocator = root.GetAllocator();
 
@@ -304,22 +300,21 @@ void TraderAdapter::saveData(WTSArray* ayFunds /* = NULL */) {
     {  // 资金保存
         rj::Value jFunds(rj::kObjectType);
 
-        if (ayFunds && ayFunds->size() > 0) {
-            for (auto it = ayFunds->begin(); it != ayFunds->end(); it++) {
-                WTSAccountInfo* fundInfo = (WTSAccountInfo*)(*it);
+        if (ayFunds && !ayFunds->empty()) {
+            for (const WTSAccountInfo& fundInfo : *ayFunds) {
                 rj::Value fItem(rj::kObjectType);
-                fItem.AddMember("prebalance", fundInfo->getPreBalance(), allocator);
-                fItem.AddMember("balance", fundInfo->getBalance(), allocator);
-                fItem.AddMember("closeprofit", fundInfo->getCloseProfit(), allocator);
-                fItem.AddMember("dynprofit", fundInfo->getDynProfit(), allocator);
-                fItem.AddMember("margin", fundInfo->getMargin(), allocator);
-                fItem.AddMember("fee", fundInfo->getCommission(), allocator);
-                fItem.AddMember("available", fundInfo->getAvailable(), allocator);
+                fItem.AddMember("prebalance", fundInfo.getPreBalance(), allocator);
+                fItem.AddMember("balance", fundInfo.getBalance(), allocator);
+                fItem.AddMember("closeprofit", fundInfo.getCloseProfit(), allocator);
+                fItem.AddMember("dynprofit", fundInfo.getDynProfit(), allocator);
+                fItem.AddMember("margin", fundInfo.getMargin(), allocator);
+                fItem.AddMember("fee", fundInfo.getCommission(), allocator);
+                fItem.AddMember("available", fundInfo.getAvailable(), allocator);
 
-                fItem.AddMember("deposit", fundInfo->getDeposit(), allocator);
-                fItem.AddMember("withdraw", fundInfo->getWithdraw(), allocator);
+                fItem.AddMember("deposit", fundInfo.getDeposit(), allocator);
+                fItem.AddMember("withdraw", fundInfo.getWithdraw(), allocator);
 
-                jFunds.AddMember(rj::Value(fundInfo->getCurrency(), allocator), fItem, allocator);
+                jFunds.AddMember(rj::Value(fundInfo.getCurrency(), allocator), fItem, allocator);
             }
         }
 
@@ -350,8 +345,6 @@ const TraderAdapter::RiskParams* TraderAdapter::getRiskParams(const char* stdCod
 
 bool TraderAdapter::run() {
     if (_trader_api == NULL) return false;
-
-    if (_stat_map == NULL) _stat_map = TradeStatMap::create();
 
     _trader_api->registerSpi(this);
 
@@ -400,18 +393,16 @@ void TraderAdapter::enumPosition(FuncEnumChnlPosCallBack cb) {
     }
 }
 
-OrderMap* TraderAdapter::getOrders(const char* stdCode) {
-    if (_orders == NULL) return NULL;
-
+OrderMap TraderAdapter::getOrders(const char* stdCode) {
+    OrderMap ret;
     bool isAll = strlen(stdCode) == 0;
 
     SpinLock lock(_mtx_orders);
-    OrderMap* ret = OrderMap::create();
-    for (auto it = _orders->begin(); it != _orders->end(); it++) {
-        uint32_t localid = it->first;
-        WTSOrderInfo* ordInfo = (WTSOrderInfo*)it->second;
+    for (const auto& kv : _orders) {
+        uint32_t localid = kv.first;
+        const WTSOrderInfo& ordInfo = kv.second;
 
-        if (isAll || strcmp(ordInfo->getCode(), stdCode) == 0) ret->add(localid, ordInfo);
+        if (isAll || strcmp(ordInfo.getCode(), stdCode) == 0) ret.emplace(localid, ordInfo);
     }
     return ret;
 }
@@ -470,7 +461,7 @@ bool TraderAdapter::checkCancelLimits(const char* stdCode) {
     const RiskParams* riskPara = getRiskParams(stdCode);
     if (riskPara == NULL) return true;
 
-    WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode);
+    WTSTradeStateInfo* statInfo = getStatInfo(stdCode);
     if (statInfo && riskPara->_cancel_total_limits != 0 &&
         statInfo->total_cancels() >= riskPara->_cancel_total_limits) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
@@ -527,7 +518,7 @@ bool TraderAdapter::checkOrderLimits(const char* stdCode) {
     const RiskParams* riskPara = getRiskParams(stdCode);
     if (riskPara == NULL) return true;
 
-    WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode);
+    WTSTradeStateInfo* statInfo = getStatInfo(stdCode);
     if (statInfo && riskPara->_order_total_limits != 0 && statInfo->total_orders() >= riskPara->_order_total_limits) {
         WTSLogger::log_dyn("trader", _id.c_str(), LL_ERROR,
                            "[{}] {} entrust {} times totally, beyond boundary {} times, adding to excluding list",
@@ -593,11 +584,7 @@ OrderIDs TraderAdapter::buy(const char* stdCode, double price, double qty, int f
     updateUndone(stdCode, qty, true);
 
     const PosItem& pItem = _positions[stdCode];
-    WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode);
-    if (statInfo == NULL) {
-        statInfo = WTSTradeStateInfo::create(stdCode);
-        _stat_map->add(stdCode, statInfo, false);
-    }
+    WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
     TradeStatInfo& statItem = statInfo->statInfo();
 
     const ActionRuleGroup& ruleGP = _policy_mgr->getActionRules(commInfo->getFullPid());
@@ -860,11 +847,7 @@ OrderIDs TraderAdapter::sell(const char* stdCode, double price, double qty, int 
     updateUndone(stdCode, -qty, true);
 
     const PosItem& pItem = _positions[stdCode];
-    WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode);
-    if (statInfo == NULL) {
-        statInfo = WTSTradeStateInfo::create(stdCode);
-        _stat_map->add(stdCode, statInfo, false);
-    }
+    WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
     TradeStatInfo& statItem = statInfo->statInfo();
 
     const ActionRuleGroup& ruleGP = _policy_mgr->getActionRules(commInfo->getFullPid());
@@ -1106,30 +1089,25 @@ bool TraderAdapter::doCancel(WTSOrderInfo* ordInfo) {
     // 撤单频率检查
     if (!checkCancelLimits(stdCode.c_str())) return false;
 
-    WTSEntrustAction* action = WTSEntrustAction::create(ordInfo->getCode(), cInfo->getExchg());
-    action->setEntrustID(ordInfo->getEntrustID());
-    action->setOrderID(ordInfo->getOrderID());
-    int ret = _trader_api->orderAction(action);
-    bool isSent = (ret >= 0);
-    action->release();
-    return isSent;
+    WTSEntrustAction action = WTSEntrustAction::create(ordInfo->getCode(), cInfo->getExchg());
+    action.setEntrustID(ordInfo->getEntrustID());
+    action.setOrderID(ordInfo->getOrderID());
+    int ret = _trader_api->orderAction(&action);
+    return (ret >= 0);
 }
 
 bool TraderAdapter::cancel(uint32_t localid) {
-    if (_orders == NULL || _orders->size() == 0) return false;
-
-    WTSOrderInfo* ordInfo = NULL;
+    WTSOrderInfo ordInfo;
     {
         SpinLock lock(_mtx_orders);
-        ordInfo = (WTSOrderInfo*)_orders->grab(localid);
-        if (ordInfo == NULL) return false;
+        auto it = _orders.find(localid);
+        if (it == _orders.end()) return false;
+        ordInfo = it->second;
     }
 
-    bool bRet = doCancel(ordInfo);
+    bool bRet = doCancel(&ordInfo);
 
-    _cancel_time_cache[ordInfo->getCode()].emplace_back(TimeUtils::getLocalTimeNow());
-
-    ordInfo->release();
+    _cancel_time_cache[ordInfo.getCode()].emplace_back(TimeUtils::getLocalTimeNow());
 
     return bRet;
 }
@@ -1141,9 +1119,9 @@ OrderIDs TraderAdapter::cancel(const char* stdCode, bool isBuy, double qty /* = 
 
     double actQty = 0;
     bool isAll = strlen(stdCode) == 0;
-    if (_orders != NULL && _orders->size() > 0) {
-        for (auto it = _orders->begin(); it != _orders->end(); it++) {
-            WTSOrderInfo* orderInfo = (WTSOrderInfo*)it->second;
+    if (!_orders.empty()) {
+        for (auto it = _orders.begin(); it != _orders.end(); it++) {
+            WTSOrderInfo* orderInfo = &it->second;
             if (!orderInfo->isAlive()) continue;
 
             bool bBuy = (orderInfo->getDirection() == WDT_LONG && orderInfo->getOffsetType() == WOT_OPEN) ||
@@ -1167,74 +1145,66 @@ OrderIDs TraderAdapter::cancel(const char* stdCode, bool isBuy, double qty /* = 
 
 uint32_t TraderAdapter::openLong(const char* stdCode, double price, double qty, int flag,
                                  WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust* entrust = WTSEntrust::create(stdCode, qty, price);
-    entrust->setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
+    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+    entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
-        entrust->setPriceType(WPT_ANYPRICE);
+        entrust.setPriceType(WPT_ANYPRICE);
     else
-        entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
+        entrust.setPriceType(WPT_LIMITPRICE);
+    entrust.setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
-    entrust->setDirection(WDT_LONG);
-    entrust->setOffsetType(WOT_OPEN);
+    entrust.setDirection(WDT_LONG);
+    entrust.setOffsetType(WOT_OPEN);
 
-    uint32_t ret = doEntrust(entrust);
-    entrust->release();
-    return ret;
+    return doEntrust(&entrust);
 }
 
 uint32_t TraderAdapter::openShort(const char* stdCode, double price, double qty, int flag,
                                   WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust* entrust = WTSEntrust::create(stdCode, qty, price);
-    entrust->setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
+    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+    entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
-        entrust->setPriceType(WPT_ANYPRICE);
+        entrust.setPriceType(WPT_ANYPRICE);
     else
-        entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
+        entrust.setPriceType(WPT_LIMITPRICE);
+    entrust.setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
-    entrust->setDirection(WDT_SHORT);
-    entrust->setOffsetType(WOT_OPEN);
+    entrust.setDirection(WDT_SHORT);
+    entrust.setOffsetType(WOT_OPEN);
 
-    uint32_t ret = doEntrust(entrust);
-    entrust->release();
-    return ret;
+    return doEntrust(&entrust);
 }
 
 uint32_t TraderAdapter::closeLong(const char* stdCode, double price, double qty, bool isToday, int flag,
                                   WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust* entrust = WTSEntrust::create(stdCode, qty, price);
-    entrust->setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
+    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+    entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
-        entrust->setPriceType(WPT_ANYPRICE);
+        entrust.setPriceType(WPT_ANYPRICE);
     else
-        entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
+        entrust.setPriceType(WPT_LIMITPRICE);
+    entrust.setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
-    entrust->setDirection(WDT_LONG);
-    entrust->setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
+    entrust.setDirection(WDT_LONG);
+    entrust.setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
 
-    uint32_t ret = doEntrust(entrust);
-    entrust->release();
-    return ret;
+    return doEntrust(&entrust);
 }
 
 uint32_t TraderAdapter::closeShort(const char* stdCode, double price, double qty, bool isToday, int flag,
                                    WTSContractInfo* cInfo /* = NULL */) {
-    WTSEntrust* entrust = WTSEntrust::create(stdCode, qty, price);
-    entrust->setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
+    WTSEntrust entrust = WTSEntrust::create(stdCode, qty, price);
+    entrust.setContractInfo(cInfo == NULL ? getContract(stdCode) : cInfo);
     if (decimal::eq(price, 0.0))
-        entrust->setPriceType(WPT_ANYPRICE);
+        entrust.setPriceType(WPT_ANYPRICE);
     else
-        entrust->setPriceType(WPT_LIMITPRICE);
-    entrust->setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
+        entrust.setPriceType(WPT_LIMITPRICE);
+    entrust.setOrderFlag((QTOrderFlag)(WOF_NOR + flag));
 
-    entrust->setDirection(WDT_SHORT);
-    entrust->setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
+    entrust.setDirection(WDT_SHORT);
+    entrust.setOffsetType(isToday ? WOT_CLOSETODAY : WOT_CLOSE);
 
-    uint32_t ret = doEntrust(entrust);
-    entrust->release();
-    return ret;
+    return doEntrust(&entrust);
 }
 
 #pragma region "ITraderSpi接口"
@@ -1327,20 +1297,19 @@ void TraderAdapter::onRspEntrust(WTSEntrust* entrust, WTSError* err) {
     }
 }
 
-void TraderAdapter::onRspAccount(WTSArray* ayAccounts) {
+void TraderAdapter::onRspAccount(const std::vector<WTSAccountInfo>& ayAccounts) {
     if (_save_data) {
-        saveData(ayAccounts);
+        saveData(&ayAccounts);
     }
 
-    if (ayAccounts) {
+    if (!ayAccounts.empty()) {
         // 通知所有监听接口
         for (auto sink : _sinks) {
-            for (uint32_t idx = 0; idx < ayAccounts->size(); idx++) {
-                WTSAccountInfo* fundInfo = (WTSAccountInfo*)ayAccounts->at(idx);
-                sink->on_account(fundInfo->getCurrency(), fundInfo->getPreBalance(), fundInfo->getBalance(),
-                                 fundInfo->getBalance() + fundInfo->getDynProfit(), fundInfo->getAvailable(),
-                                 fundInfo->getCloseProfit(), fundInfo->getDynProfit(), fundInfo->getMargin(),
-                                 fundInfo->getCommission(), fundInfo->getDeposit(), fundInfo->getWithdraw());
+            for (const WTSAccountInfo& fundInfo : ayAccounts) {
+                sink->on_account(fundInfo.getCurrency(), fundInfo.getPreBalance(), fundInfo.getBalance(),
+                                 fundInfo.getBalance() + fundInfo.getDynProfit(), fundInfo.getAvailable(),
+                                 fundInfo.getCloseProfit(), fundInfo.getDynProfit(), fundInfo.getMargin(),
+                                 fundInfo.getCommission(), fundInfo.getDeposit(), fundInfo.getWithdraw());
             }
         }
     }
@@ -1353,11 +1322,10 @@ void TraderAdapter::onRspAccount(WTSArray* ayAccounts) {
     }
 }
 
-void TraderAdapter::onRspPosition(const WTSArray* ayPositions) {
-    if (ayPositions && ayPositions->size() > 0) {
-        for (auto it = ayPositions->begin(); it != ayPositions->end(); it++) {
-            WTSPositionItem* pItem = (WTSPositionItem*)(*it);
-            WTSContractInfo* cInfo = pItem->getContractInfo();
+void TraderAdapter::onRspPosition(const std::vector<WTSPositionItem>& ayPositions) {
+    if (!ayPositions.empty()) {
+        for (const WTSPositionItem& pItem : ayPositions) {
+            WTSContractInfo* cInfo = pItem.getContractInfo();
             if (cInfo == NULL) continue;
 
             WTSCommodityInfo* commInfo = cInfo->getCommInfo();
@@ -1369,16 +1337,16 @@ void TraderAdapter::onRspPosition(const WTSArray* ayPositions) {
             else
                 stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), cInfo->getProduct());
             PosItem& pos = _positions[stdCode];
-            if (pItem->getDirection() == WDT_LONG) {
-                pos.l_newavail = pItem->getAvailNewPos();
-                pos.l_newvol = pItem->getNewPosition();
-                pos.l_preavail = pItem->getAvailPrePos();
-                pos.l_prevol = pItem->getPrePosition();
+            if (pItem.getDirection() == WDT_LONG) {
+                pos.l_newavail = pItem.getAvailNewPos();
+                pos.l_newvol = pItem.getNewPosition();
+                pos.l_preavail = pItem.getAvailPrePos();
+                pos.l_prevol = pItem.getPrePosition();
             } else {
-                pos.s_newavail = pItem->getAvailNewPos();
-                pos.s_newvol = pItem->getNewPosition();
-                pos.s_preavail = pItem->getAvailPrePos();
-                pos.s_prevol = pItem->getPrePosition();
+                pos.s_newavail = pItem.getAvailNewPos();
+                pos.s_newvol = pItem.getNewPosition();
+                pos.s_preavail = pItem.getAvailPrePos();
+                pos.s_prevol = pItem.getPrePosition();
             }
         }
 
@@ -1404,21 +1372,16 @@ void TraderAdapter::onRspPosition(const WTSArray* ayPositions) {
     }
 }
 
-void TraderAdapter::onRspOrders(const WTSArray* ayOrders) {
-    if (ayOrders) {
-        if (_orders == NULL) _orders = OrderMap::create();
-
+void TraderAdapter::onRspOrders(const std::vector<WTSOrderInfo>& ayOrders) {
+    if (!ayOrders.empty()) {
         _undone_qty.clear();
 
-        for (auto it = ayOrders->begin(); it != ayOrders->end(); it++) {
-            WTSOrderInfo* orderInfo = (WTSOrderInfo*)(*it);
-            if (orderInfo == NULL) continue;
-
-            WTSContractInfo* cInfo = orderInfo->getContractInfo();
+        for (const WTSOrderInfo& orderInfo : ayOrders) {
+            WTSContractInfo* cInfo = orderInfo.getContractInfo();
             if (cInfo == NULL) continue;
 
-            bool isBuy = (orderInfo->getDirection() == WDT_LONG && orderInfo->getOffsetType() == WOT_OPEN) ||
-                         (orderInfo->getDirection() == WDT_SHORT && orderInfo->getOffsetType() != WOT_OPEN);
+            bool isBuy = (orderInfo.getDirection() == WDT_LONG && orderInfo.getOffsetType() == WOT_OPEN) ||
+                         (orderInfo.getDirection() == WDT_SHORT && orderInfo.getOffsetType() != WOT_OPEN);
 
             WTSCommodityInfo* commInfo = cInfo->getCommInfo();
             std::string stdCode;
@@ -1429,65 +1392,60 @@ void TraderAdapter::onRspOrders(const WTSArray* ayOrders) {
             else
                 stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), cInfo->getProduct());
 
-            _orderids.insert(orderInfo->getOrderID());
+            _orderids.insert(orderInfo.getOrderID());
 
-            WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode.c_str());
-            if (statInfo == NULL) {
-                statInfo = WTSTradeStateInfo::create(stdCode.c_str());
-                _stat_map->add(stdCode, statInfo, false);
-            }
+            WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
             TradeStatInfo& statItem = statInfo->statInfo();
             if (isBuy) {
                 statItem.b_orders++;
-                statItem.b_ordqty += orderInfo->getVolume();
+                statItem.b_ordqty += orderInfo.getVolume();
 
-                if (orderInfo->isError()) {
+                if (orderInfo.isError()) {
                     statItem.b_wrongs++;
-                    statItem.b_wrongqty += orderInfo->getVolume() - orderInfo->getVolTraded();
-                } else if (orderInfo->getOrderState() == WOS_Canceled) {
-                    if (orderInfo->getOrderFlag() == WOF_NOR) {
+                    statItem.b_wrongqty += orderInfo.getVolume() - orderInfo.getVolTraded();
+                } else if (orderInfo.getOrderState() == WOS_Canceled) {
+                    if (orderInfo.getOrderFlag() == WOF_NOR) {
                         statItem.b_cancels++;
-                        statItem.b_canclqty += orderInfo->getVolume() - orderInfo->getVolTraded();
+                        statItem.b_canclqty += orderInfo.getVolume() - orderInfo.getVolTraded();
                     } else {
                         statItem.b_auto_cancels++;
-                        statItem.b_auto_canclqty += orderInfo->getVolume() - orderInfo->getVolTraded();
+                        statItem.b_auto_canclqty += orderInfo.getVolume() - orderInfo.getVolTraded();
                     }
                 }
 
             } else {
                 statItem.s_orders++;
-                statItem.s_ordqty += orderInfo->getVolume();
+                statItem.s_ordqty += orderInfo.getVolume();
 
-                if (orderInfo->isError()) {
+                if (orderInfo.isError()) {
                     statItem.s_wrongs++;
-                    statItem.s_wrongqty += orderInfo->getVolume() - orderInfo->getVolTraded();
-                } else if (orderInfo->getOrderState() == WOS_Canceled) {
-                    if (orderInfo->getOrderFlag() == WOF_NOR) {
+                    statItem.s_wrongqty += orderInfo.getVolume() - orderInfo.getVolTraded();
+                } else if (orderInfo.getOrderState() == WOS_Canceled) {
+                    if (orderInfo.getOrderFlag() == WOF_NOR) {
                         statItem.s_cancels++;
-                        statItem.s_canclqty += orderInfo->getVolume() - orderInfo->getVolTraded();
+                        statItem.s_canclqty += orderInfo.getVolume() - orderInfo.getVolTraded();
                     } else {
                         statItem.s_auto_cancels++;
-                        statItem.s_auto_canclqty += orderInfo->getVolume() - orderInfo->getVolTraded();
+                        statItem.s_auto_canclqty += orderInfo.getVolume() - orderInfo.getVolTraded();
                     }
                 }
             }
 
-            if (!orderInfo->isAlive()) continue;
+            if (!orderInfo.isAlive()) continue;
 
-            if (!StrUtil::startsWith(orderInfo->getUserTag(), _order_pattern.c_str(), true)) continue;
-            ;
+            if (!StrUtil::startsWith(orderInfo.getUserTag(), _order_pattern.c_str(), true)) continue;
 
-            char* userTag = (char*)orderInfo->getUserTag();
+            const char* userTag = orderInfo.getUserTag();
             userTag += _order_pattern.size() + 1;
             uint32_t localid = strtoul(userTag, NULL, 10);
 
             {
                 SpinLock lock(_mtx_orders);
-                _orders->add(localid, orderInfo);
+                _orders[localid] = orderInfo;
             }
 
             double& curQty = _undone_qty[stdCode];
-            curQty += orderInfo->getVolLeft() * (isBuy ? 1 : -1);
+            curQty += orderInfo.getVolLeft() * (isBuy ? 1 : -1);
         }
 
         for (auto it = _undone_qty.begin(); it != _undone_qty.end(); it++) {
@@ -1513,29 +1471,23 @@ void TraderAdapter::printPosition(const char* code, const PosItem& pItem) {
                        pItem.s_preavail, pItem.s_newvol, pItem.s_newavail);
 }
 
-void TraderAdapter::onRspTrades(const WTSArray* ayTrades) {
-    if (ayTrades) {
-        for (auto it = ayTrades->begin(); it != ayTrades->end(); it++) {
-            WTSTradeInfo* tInfo = (WTSTradeInfo*)(*it);
-
-            WTSContractInfo* cInfo = tInfo->getContractInfo();
+void TraderAdapter::onRspTrades(const std::vector<WTSTradeInfo>& ayTrades) {
+    if (!ayTrades.empty()) {
+        for (const WTSTradeInfo& tInfo : ayTrades) {
+            WTSContractInfo* cInfo = tInfo.getContractInfo();
             if (cInfo == NULL) continue;
 
             WTSCommodityInfo* commInfo = cInfo->getCommInfo();
             std::string stdCode;
             stdCode = CodeHelper::rawFlatCodeToStdCode(cInfo->getCode(), cInfo->getExchg(), commInfo->getProduct());
 
-            WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode.c_str());
-            if (statInfo == NULL) {
-                statInfo = WTSTradeStateInfo::create(stdCode.c_str());
-                _stat_map->add(stdCode, statInfo, false);
-            }
+            WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
             TradeStatInfo& statItem = statInfo->statInfo();
 
-            bool isLong = (tInfo->getDirection() == WDT_LONG);
-            bool isOpen = (tInfo->getOffsetType() == WOT_OPEN);
-            bool isCloseT = (tInfo->getOffsetType() == WOT_CLOSETODAY);
-            double qty = tInfo->getVolume();
+            bool isLong = (tInfo.getDirection() == WDT_LONG);
+            bool isOpen = (tInfo.getOffsetType() == WOT_OPEN);
+            bool isCloseT = (tInfo.getOffsetType() == WOT_CLOSETODAY);
+            double qty = tInfo.getVolume();
 
             if (isLong) {
                 if (isOpen)
@@ -1553,12 +1505,12 @@ void TraderAdapter::onRspTrades(const WTSArray* ayTrades) {
                     statItem.s_closevol += qty;
             }
 
-            checkSelfMatch(stdCode.c_str(), tInfo);
+            checkSelfMatch(stdCode.c_str(), &tInfo);
         }
 
-        for (auto it = _stat_map->begin(); it != _stat_map->end(); it++) {
+        for (auto it = _stat_map.begin(); it != _stat_map.end(); it++) {
             const char* stdCode = it->first.c_str();
-            WTSTradeStateInfo* pItem = (WTSTradeStateInfo*)it->second;
+            WTSTradeStateInfo* pItem = it->second.get();
             WTSLogger::log_dyn("trader", _id.c_str(), LL_INFO,
                                "[{}] {} action stats updated, long opened: {}, long closed: {}, new long closed: {}, "
                                "short opened: {}, short closed: {}, new short closed: {}",
@@ -1575,7 +1527,7 @@ void TraderAdapter::onRspTrades(const WTSArray* ayTrades) {
     }
 }
 
-bool TraderAdapter::checkSelfMatch(const char* stdCode, WTSTradeInfo* tInfo) {
+bool TraderAdapter::checkSelfMatch(const char* stdCode, const WTSTradeInfo* tInfo) {
     if (tInfo == NULL) return false;
 
     const char* tid = tInfo->getTradeID();
@@ -1642,11 +1594,7 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
 
     // 撤销的话, 要更新统计数据
     if (orderInfo->getOrderState() == WOS_Canceled) {
-        WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode.c_str());
-        if (statInfo == NULL) {
-            statInfo = WTSTradeStateInfo::create(stdCode.c_str());
-            _stat_map->add(stdCode, statInfo, false);
-        }
+        WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
         TradeStatInfo& statItem = statInfo->statInfo();
         if (isBuy) {
             if (orderInfo->isError())  // 错单要和撤单区分开
@@ -1692,11 +1640,7 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
             // 先把订单号缓存起来, 防止重复处理
             _orderids.insert(orderInfo->getOrderID());
 
-            WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode.c_str());
-            if (statInfo == NULL) {
-                statInfo = WTSTradeStateInfo::create(stdCode.c_str());
-                _stat_map->add(stdCode, statInfo, false);
-            }
+            WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
             TradeStatInfo& statItem = statInfo->statInfo();
             if (isBuy) {
                 statItem.b_orders++;
@@ -1819,12 +1763,10 @@ void TraderAdapter::onPushOrder(WTSOrderInfo* orderInfo) {
     if (localid != 0) {
         {
             SpinLock lock(_mtx_orders);
-            if (!orderInfo->isAlive() && _orders) {
-                _orders->remove(localid);
+            if (!orderInfo->isAlive()) {
+                _orders.erase(localid);
             } else {
-                if (_orders == NULL) _orders = OrderMap::create();
-
-                _orders->add(localid, orderInfo);
+                _orders[localid] = *orderInfo;
             }
         }
 
@@ -1860,11 +1802,7 @@ void TraderAdapter::onPushTrade(WTSTradeInfo* tradeRecord) {
                        stdCode.c_str(), tradeRecord->getUserTag(), tradeRecord->getVolume(), tradeRecord->getPrice());
 
     PosItem& pItem = _positions[stdCode];
-    WTSTradeStateInfo* statInfo = (WTSTradeStateInfo*)_stat_map->get(stdCode.c_str());
-    if (statInfo == NULL) {
-        statInfo = WTSTradeStateInfo::create(stdCode.c_str());
-        _stat_map->add(stdCode, statInfo, false);
-    }
+    WTSTradeStateInfo* statInfo = getOrCreateStatInfo(stdCode);
 
     TradeStatInfo& statItem = statInfo->statInfo();
     double vol = tradeRecord->getVolume();
