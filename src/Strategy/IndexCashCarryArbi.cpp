@@ -49,9 +49,8 @@ bool IndexCashCarryArbi::on_init(IStrategyContext& ctx, const StrategyConfig& cf
 
     ctx.subscribe(fut_id_);
     ctx.subscribe(spot_id_);
-    QT_LOG_INFO("IARBI", "Initialized IndexCashCarryArbi fut={} spot={} open={:.2f} close={:.2f}",
-                fm->symbol.c_str(), sm->symbol.c_str(),
-                price_to_double(open_basis_), price_to_double(close_basis_));
+    QT_LOG_INFO("IARBI", "Initialized IndexCashCarryArbi fut={} spot={} open={:.2f} close={:.2f}", fm->symbol.c_str(),
+                sm->symbol.c_str(), price_to_double(open_basis_), price_to_double(close_basis_));
     return true;
 }
 
@@ -62,11 +61,19 @@ Qty IndexCashCarryArbi::calc_spot_qty(Price fut_px, Price spot_px) const noexcep
     if (fut_px <= 0 || spot_px <= 0) return 0;
     // Match notional: fut_lots * fut_vol_scale * fut_px / spot_px, rounded to spot_lot_step
     Int128 raw = (static_cast<Int128>(fut_lots_) * fut_vol_scale_ * fut_px) / spot_px;
+    // 按整手（100 股）四舍五入
     Qty q = static_cast<Qty>((raw + spot_lot_step_ / 2) / spot_lot_step_) * spot_lot_step_;
     return std::max(spot_lot_step_, q);
 }
 
+/**
+ * @brief 期现套利策略的行情驱动入口
+ *
+ * @param ctx
+ * @param tick
+ */
 void IndexCashCarryArbi::on_tick(IStrategyContext& ctx, const MarketTick& tick) {
+    // 1. 更新期货和现货行情数据到达时间戳
     const TimestampNs now_ns = ctx.now_ns();
     if (tick.inst_id == fut_id_) {
         fut_ts_ns_ = now_ns;
@@ -76,13 +83,17 @@ void IndexCashCarryArbi::on_tick(IStrategyContext& ctx, const MarketTick& tick) 
         return;
     }
 
+    // 2. 检查期货与现货对应的交易柜台是否全部就绪
     if (!ctx.is_gateway_ready(fut_id_) || !ctx.is_gateway_ready(spot_id_)) return;
+
+    // 3. 基差信号评估
     evaluate_signals(ctx, now_ns);
 }
 
 void IndexCashCarryArbi::evaluate_signals(IStrategyContext& ctx, TimestampNs now_ns) noexcept {
-    if (state_ == State::OpeningPos || state_ == State::ClosingPos ||
-        state_ == State::OpeningRev || state_ == State::ClosingRev) {
+    // 1. 如果当前状态为开仓或平仓过渡态，即双腿委托仍在途，则不再评估新的交易信号
+    if (state_ == State::OpeningPos || state_ == State::ClosingPos || state_ == State::OpeningRev ||
+        state_ == State::ClosingRev) {
         return;
     }
 
@@ -96,9 +107,9 @@ void IndexCashCarryArbi::evaluate_signals(IStrategyContext& ctx, TimestampNs now
     if (std::llabs(fut_ts_ns_ - spot_ts_ns_) > max_quote_lag_ns_) return;
 
     // Actionable basis in fixed-point Price units
-    const Price pos_open_basis  = ft->bid_price0 - st->ask_price0 * spot_scale_int_ - fair_basis_;
+    const Price pos_open_basis = ft->bid_price0 - st->ask_price0 * spot_scale_int_ - fair_basis_;
     const Price pos_close_basis = ft->ask_price0 - st->bid_price0 * spot_scale_int_ - fair_basis_;
-    const Price rev_open_basis  = ft->ask_price0 - st->bid_price0 * spot_scale_int_ - fair_basis_;
+    const Price rev_open_basis = ft->ask_price0 - st->bid_price0 * spot_scale_int_ - fair_basis_;
     const Price rev_close_basis = ft->bid_price0 - st->ask_price0 * spot_scale_int_ - fair_basis_;
 
     if (state_ == State::Idle || (state_ == State::HoldingPos && holding_groups_ < max_groups_)) {
@@ -140,15 +151,15 @@ void IndexCashCarryArbi::evaluate_signals(IStrategyContext& ctx, TimestampNs now
     }
 }
 
-void IndexCashCarryArbi::dispatch_pair(IStrategyContext& ctx, State target_state, Qty spot_qty, TimestampNs now_ns) noexcept {
+void IndexCashCarryArbi::dispatch_pair(IStrategyContext& ctx, State target_state, Qty spot_qty,
+                                       TimestampNs now_ns) noexcept {
     state_ = target_state;
     fut_leg_.reset();
     spot_leg_.reset();
 
     const PositionState* fpos = ctx.position(fut_id_);
-    const Qty fqty = (target_state == State::ClosingPos || target_state == State::ClosingRev)
-                         ? holding_fut_lots_
-                         : fut_lots_;
+    const Qty fqty =
+        (target_state == State::ClosingPos || target_state == State::ClosingRev) ? holding_fut_lots_ : fut_lots_;
     fut_leg_.target_qty = fqty;
     spot_leg_.target_qty = spot_qty;
 
@@ -159,9 +170,8 @@ void IndexCashCarryArbi::dispatch_pair(IStrategyContext& ctx, State target_state
         spot_leg_.offset = Offset::None;
     } else if (target_state == State::ClosingPos) {
         fut_leg_.side = Side::Buy;
-        fut_leg_.offset = (fut_distinguish_close_today_ && fpos && fpos->short_avail_pre() < fqty)
-                              ? Offset::CloseToday
-                              : Offset::Close;
+        fut_leg_.offset = (fut_distinguish_close_today_ && fpos && fpos->short_avail_pre() < fqty) ? Offset::CloseToday
+                                                                                                   : Offset::Close;
         spot_leg_.side = Side::Sell;
         spot_leg_.offset = Offset::None;
     } else if (target_state == State::OpeningRev) {
@@ -171,9 +181,8 @@ void IndexCashCarryArbi::dispatch_pair(IStrategyContext& ctx, State target_state
         spot_leg_.offset = Offset::None;
     } else {
         fut_leg_.side = Side::Sell;
-        fut_leg_.offset = (fut_distinguish_close_today_ && fpos && fpos->long_avail_pre() < fqty)
-                              ? Offset::CloseToday
-                              : Offset::Close;
+        fut_leg_.offset = (fut_distinguish_close_today_ && fpos && fpos->long_avail_pre() < fqty) ? Offset::CloseToday
+                                                                                                  : Offset::Close;
         spot_leg_.side = Side::Buy;
         spot_leg_.offset = Offset::None;
     }
@@ -197,10 +206,7 @@ void IndexCashCarryArbi::dispatch_pair(IStrategyContext& ctx, State target_state
     }
 }
 
-void IndexCashCarryArbi::submit_leg(IStrategyContext& ctx,
-                                    bool is_fut,
-                                    LegState& leg,
-                                    int64_t offset_ticks,
+void IndexCashCarryArbi::submit_leg(IStrategyContext& ctx, bool is_fut, LegState& leg, int64_t offset_ticks,
                                     TimestampNs now_ns) noexcept {
     Qty rem = leg.remain();
     if (!is_fut) {
@@ -261,9 +267,8 @@ void IndexCashCarryArbi::handle_leg_terminal(IStrategyContext& ctx, bool is_fut,
     leg.active = false;
     leg.canceling = false;
 
-    const bool need_chase = leg.remain() > 0 &&
-                            (leg.chase_after_cancel || other.filled_qty > 0) &&
-                            leg.chase_count < max_chase_retries_;
+    const bool need_chase =
+        leg.remain() > 0 && (leg.chase_after_cancel || other.filled_qty > 0) && leg.chase_count < max_chase_retries_;
     if (need_chase) {
         ++leg.chase_count;
         submit_leg(ctx, is_fut, leg, chase_offset_ticks_, ctx.now_ns());
