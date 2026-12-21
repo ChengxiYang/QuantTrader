@@ -14,40 +14,40 @@ namespace qt {
 // Read-only instrument metadata populated at startup and indexed O(1) by InstrumentId.
 struct InstrumentMeta {
     InstrumentId id{kInvalidInstrumentId};
-    Exchange     exch{Exchange::Unknown};
-    AssetClass   asset_class{AssetClass::Unknown};
-    GatewayId    default_gateway_id{kInvalidGatewayId};
+    Exchange exch{Exchange::Unknown};
+    AssetClass asset_class{AssetClass::Unknown};
+    GatewayId default_gateway_id{kInvalidGatewayId};
 
     FixedString<16> code;     // Raw exchange code, e.g. "510300", "IF2612"
     FixedString<16> product;  // Product class, e.g. "ETF", "STK", "IF", "T"
     FixedString<32> symbol;   // Canonical symbol: "<EXCHG>.<CODE>", e.g. "SSE.510300", "CFFEX.IF2612"
     FixedString<48> name;
 
-    Price   price_tick{100};         // 0.01 CNY default
-    Price   pre_close{0};
-    Price   pre_settle{0};
-    Price   upper_limit{0};          // 0 = disabled
-    Price   lower_limit{0};          // 0 = disabled
+    Price price_tick{100};  // 0.01 CNY default
+    Price pre_close{0};
+    Price pre_settle{0};
+    Price upper_limit{0};  // 0 = disabled
+    Price lower_limit{0};  // 0 = disabled
 
-    Qty     lot_size{100};           // Order lot increment (100 for A-share/ETF, 1 for futures)
-    Qty     min_order_qty{100};
-    Qty     max_limit_qty{1000000};
-    Qty     max_market_qty{100000};
+    Qty lot_size{100};  // Order lot increment (100 for A-share/ETF, 1 for futures)
+    Qty min_order_qty{100};
+    Qty max_limit_qty{1000000};
+    Qty max_market_qty{100000};
 
-    int32_t vol_scale{1};            // Contract multiplier (1 for stock/ETF, 300 for IF/IH, 200 for IC/IM, 10000 for T/TF)
-    bool    is_t0{false};            // true for futures & T+0 ETFs; false for T+1 A-shares/ETFs
-    bool    distinguish_close_today{false};  // true for SHFE/INE/CFFEX
-    bool    allow_short{false};      // true for futures
+    int32_t vol_scale{1};  // Contract multiplier (1 for stock/ETF, 300 for IF/IH, 200 for IC/IM, 10000 for T/TF)
+    bool is_t0{false};     // true for futures & T+0 ETFs; false for T+1 A-shares/ETFs
+    bool distinguish_close_today{false};  // true for SHFE/INE/CFFEX
+    bool allow_short{false};              // true for futures
 
     // Rates scaled by kRateScale (1,000,000)
-    Rate    open_fee_rate{0};        // e.g. 23 -> 0.000023
-    Rate    close_fee_rate{0};
-    Rate    close_today_fee_rate{0}; // e.g. 230 -> 0.00023 (CFFEX 10x close-today)
-    Rate    stamp_duty_rate{0};      // A-share sell-only stamp duty (e.g. 500 -> 0.0005, 0 for ETF/futures)
-    Rate    margin_rate{kRateScale}; // 1,000,000 = 100% cash; 120,000 = 12% futures margin
+    Rate open_fee_rate{0};  // e.g. 23 -> 0.000023
+    Rate close_fee_rate{0};
+    Rate close_today_fee_rate{0};  // e.g. 230 -> 0.00023 (CFFEX 10x close-today)
+    Rate stamp_duty_rate{0};       // A-share sell-only stamp duty (e.g. 500 -> 0.0005, 0 for ETF/futures)
+    Rate margin_rate{kRateScale};  // 1,000,000 = 100% cash; 120,000 = 12% futures margin
 
-    inline bool is_stock() const noexcept  { return asset_class == AssetClass::Stock; }
-    inline bool is_etf() const noexcept    { return asset_class == AssetClass::ETF; }
+    inline bool is_stock() const noexcept { return asset_class == AssetClass::Stock; }
+    inline bool is_etf() const noexcept { return asset_class == AssetClass::ETF; }
     inline bool is_future() const noexcept { return asset_class == AssetClass::Future; }
 };
 

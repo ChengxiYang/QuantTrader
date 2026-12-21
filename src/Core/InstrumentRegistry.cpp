@@ -1,12 +1,12 @@
-#include "Core/Instrument.h"
-
 #include <fstream>
 #include <sstream>
 
-#include <rapidjson/document.h>
 #include <yaml-cpp/yaml.h>
 
 #include "Common/AsyncLogger.h"
+#include "Core/Instrument.h"
+
+#include <rapidjson/document.h>
 
 namespace qt {
 
@@ -42,13 +42,14 @@ InstrumentId InstrumentRegistry::register_instrument(InstrumentMeta meta) {
         meta.symbol.assign(sym);
     }
     const std::string key = meta.symbol.str();
+    // 已注册标的
     auto it = symbol_index_.find(key);
     if (it != symbol_index_.end()) {
         meta.id = it->second;
         instruments_[it->second] = meta;
         return it->second;
     }
-
+    // 首次注册标的
     const InstrumentId id = static_cast<InstrumentId>(instruments_.size());
     meta.id = id;
     instruments_.push_back(meta);
@@ -117,8 +118,7 @@ bool InstrumentRegistry::load_from_yaml(const std::string& path) {
     }
 }
 
-bool InstrumentRegistry::load_from_json_pair(const std::string& commodities_path,
-                                             const std::string& contracts_path) {
+bool InstrumentRegistry::load_from_json_pair(const std::string& commodities_path, const std::string& contracts_path) {
     auto load_json = [](const std::string& p, rapidjson::Document& doc) -> bool {
         std::ifstream ifs(p);
         if (!ifs.is_open()) return false;
@@ -171,18 +171,21 @@ bool InstrumentRegistry::load_from_json_pair(const std::string& commodities_path
                 obj.HasMember("distinguish_close_today")
                     ? obj["distinguish_close_today"].GetBool()
                     : (exch == Exchange::SHFE || exch == Exchange::INE || exch == Exchange::CFFEX);
-            tmpl.open_fee_rate = rate_from_double(
-                obj.HasMember("open_fee_rate") ? obj["open_fee_rate"].GetDouble() : (tmpl.is_future() ? 0.000023 : 0.0001));
-            tmpl.close_fee_rate = rate_from_double(
-                obj.HasMember("close_fee_rate") ? obj["close_fee_rate"].GetDouble() : tmpl.open_fee_rate / static_cast<double>(kRateScale));
+            tmpl.open_fee_rate =
+                rate_from_double(obj.HasMember("open_fee_rate") ? obj["open_fee_rate"].GetDouble()
+                                                                : (tmpl.is_future() ? 0.000023 : 0.0001));
+            tmpl.close_fee_rate = rate_from_double(obj.HasMember("close_fee_rate")
+                                                       ? obj["close_fee_rate"].GetDouble()
+                                                       : tmpl.open_fee_rate / static_cast<double>(kRateScale));
             tmpl.close_today_fee_rate = rate_from_double(
                 obj.HasMember("close_today_fee_rate")
                     ? obj["close_today_fee_rate"].GetDouble()
                     : (exch == Exchange::CFFEX && tmpl.product != "T" && tmpl.product != "TF" ? 0.00023 : 0.0));
-            tmpl.stamp_duty_rate = rate_from_double(
-                obj.HasMember("stamp_duty_rate") ? obj["stamp_duty_rate"].GetDouble() : (tmpl.is_stock() ? 0.0005 : 0.0));
-            tmpl.margin_rate = rate_from_double(
-                obj.HasMember("margin_rate") ? obj["margin_rate"].GetDouble() : (tmpl.is_future() ? 0.12 : 1.0));
+            tmpl.stamp_duty_rate =
+                rate_from_double(obj.HasMember("stamp_duty_rate") ? obj["stamp_duty_rate"].GetDouble()
+                                                                  : (tmpl.is_stock() ? 0.0005 : 0.0));
+            tmpl.margin_rate = rate_from_double(obj.HasMember("margin_rate") ? obj["margin_rate"].GetDouble()
+                                                                             : (tmpl.is_future() ? 0.12 : 1.0));
 
             prod_templates[std::string(to_string(exch)) + "." + tmpl.product.str()] = tmpl;
         }
