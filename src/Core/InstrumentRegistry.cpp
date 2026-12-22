@@ -10,28 +10,6 @@
 
 namespace qt {
 
-namespace {
-
-std::string normalize_symbol(std::string_view raw) {
-    // Accepts "SSE.510300", "CFFEX.IF2612", or legacy 3-part "SSE.ETF.510300" / "CFFEX.IF.IF2612"
-    const std::size_t first = raw.find('.');
-    if (first == std::string_view::npos) {
-        return std::string(raw);
-    }
-    const std::size_t second = raw.find('.', first + 1);
-    if (second == std::string_view::npos) {
-        return std::string(raw);
-    }
-    std::string out;
-    out.reserve(first + 1 + (raw.size() - second - 1));
-    out.append(raw.substr(0, first));
-    out.push_back('.');
-    out.append(raw.substr(second + 1));
-    return out;
-}
-
-}  // namespace
-
 InstrumentId InstrumentRegistry::register_instrument(InstrumentMeta meta) {
     if (instruments_.size() >= kMaxInstruments) {
         QT_LOG_ERROR("CORE", "InstrumentRegistry capacity {} exceeded", kMaxInstruments);
@@ -59,8 +37,8 @@ InstrumentId InstrumentRegistry::register_instrument(InstrumentMeta meta) {
 
 InstrumentId InstrumentRegistry::find_by_symbol(std::string_view symbol) const noexcept {
     if (symbol.empty()) return kInvalidInstrumentId;
-    const std::string norm = normalize_symbol(symbol);
-    auto it = symbol_index_.find(norm);
+    // C++17 的 std::unordered_map::find 还不支持 std::string_view 透明查找，需保留 std::string(symbol)
+    auto it = symbol_index_.find(std::string(symbol));
     return it != symbol_index_.end() ? it->second : kInvalidInstrumentId;
 }
 

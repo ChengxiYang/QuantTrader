@@ -15,9 +15,39 @@ namespace qt {
  * Dense integer identifiers for O(1) flat-array hot-path indexing.
  */
 using InstrumentId = uint32_t;
+
+/**
+ * 交易柜台通道编号（从 0 起连续递增，如 0 = 现货 XTP、1 = 期货 CTP/REM）
+ * 1. 多柜台自动路由
+ *   TradingEngine::inst_to_gw_[inst_id] 直接映射到对应 GatewayId, 跨市场策略下单时自动发往现货/期货各自柜台
+ * 2. 回报归属与状态管理
+ *   trade_slots_[gw_id] O(1) 索引每个柜台的独立 SPSC 回报队列与就绪状态（Ready/Disconnected）
+ */
 using GatewayId = uint16_t;
+
+/**
+ * 策略实例编号（从 0 起连续递增，每个启用的策略实例一个）
+ * 1. 行情精准分发
+ *   TradingEngine::subscribers_[inst_id] 只存订阅该标的的 StrategyId 列表，热路径 O(1) 遍历回调
+ * 2. 委托/成交精准路由
+ *   每笔 OrderRecord 和 TradeRecord 记录 strategy_id，回报到达后直接通过 strategies_[strategy_id] 回调给对应策略实例
+ * 3. 按策略撤单隔离
+ *   cancel_all(inst_id) 只撤销本 StrategyId 发出的挂单，不误撤同标的其它策略的订单
+ */
 using StrategyId = uint16_t;
+
+/**
+ * 系统内部本地委托号（64 位单调递增：高 24 位 session_id + 低 40 位递增序号，见 OrderManager.h）
+ * 跨柜台统一订单主键，屏蔽不同柜台订单号格式差异，策略层始终只认 OrderId
+ * OMS O(1) 池寻址：OrderManager 用 local_id & kPoolMask 直接定位 65536 预分配槽位
+ */
 using OrderId = uint64_t;
+
+/**
+ * 成交回报编号（对应交易所/柜台返回的每笔成交唯一流水号）
+ * 1. 唯一标识每一笔逐笔成交（一笔 OrderId 部分成交时可能对应多条不同 TradeId 的 TradeRecord）
+ * 2. 成交去重、审计落盘与盘后对账：用于区分重连/查询补推的重复成交，以及后续持久化成交流水与盈亏核对
+ */
 using TradeId = uint64_t;
 
 inline constexpr InstrumentId kInvalidInstrumentId = std::numeric_limits<InstrumentId>::max();

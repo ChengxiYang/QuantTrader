@@ -41,7 +41,7 @@ trade_gateways:
     plugin: "MockTradeGateway"
     active: true
     exchanges: ["SSE", "SZSE"]
-    init_cash: 5000000.0
+    init_cash: 100000000.0
     fill_mode: "instant"
     init_positions:
       - exchg: "SSE"
@@ -53,7 +53,7 @@ trade_gateways:
     plugin: "MockTradeGateway"
     active: true
     exchanges: ["CFFEX", "SHFE", "INE", "DCE", "CZCE"]
-    init_cash: 5000000.0
+    init_cash: 100000000.0
     fill_mode: "instant"
 
 strategies:
