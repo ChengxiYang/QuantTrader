@@ -111,23 +111,37 @@ enum class GatewayState : uint8_t {
 };
 
 enum class ExecEventType : uint8_t {
+    // 委托确认
     OrderAck = 0,
+    // 委托拒单
     OrderReject = 1,
+    // 委托状态
     OrderStatus = 2,
+    // 成交回报
     Trade = 3,
+    // 撤单拒绝
     CancelReject = 4,
+    // 启动/重连持仓同步
     PositionSync = 5,
+    // 资金账户同步
     AccountSync = 6,
+    // 柜台连接生命周期变化
     GatewayState = 7,
 };
 
-// Gateway -> Engine execution event pushed via per-gateway lock-free SPSCQueue.
+/**
+ * 下游交易柜台（ITradeGateway）向核心引擎（TradingEngine）回传执行回报的统一消息载体
+ * Gateway -> Engine execution event pushed via per-gateway lock-free SPSCQueue
+ */
 struct alignas(kCacheLineSize) ExecEvent {
+    // 事件判别标签，决定应读取 union 的哪个分支
     ExecEventType type{ExecEventType::GatewayState};
     GatewayId gateway_id{kInvalidGatewayId};
     uint8_t pad0_[5]{};
+    // 柜台收到回报时打下的硬件 rdtsc 时间戳
     uint64_t recv_tsc{0};
     union {
+        // 对应 OrderAck、OrderReject、OrderStatus、CancelReject事件
         struct {
             OrderId local_id;
             uint64_t gateway_order_id;
@@ -139,7 +153,9 @@ struct alignas(kCacheLineSize) ExecEvent {
             Price avg_price;
             char msg[48];
         } order;
+        // 对应 Trade 事件
         TradeRecord trade;
+        // 对应 PositionSync 事件
         struct {
             InstrumentId inst_id;
             Qty long_pre;
@@ -149,18 +165,22 @@ struct alignas(kCacheLineSize) ExecEvent {
             Price long_avg_px;
             Price short_avg_px;
         } position;
+        // 对应 AccountSync 事件
         struct {
             Money available_cash;
             Money total_equity;
             Money margin_used;
         } account;
+        // 对应 GatewayState 事件
         struct {
             GatewayState state;
             char msg[48];
         } gw_state;
     };
 
+    // 刻意初始化ExecEvent内部 union 中体积最大的成员 trade，保证构造出的内部联合体清零
     ExecEvent() noexcept : trade{} {}
+
     static ExecEvent make_trade(GatewayId gw_id, const TradeRecord& trd) noexcept {
         ExecEvent ev{};
         ev.type = ExecEventType::Trade;
