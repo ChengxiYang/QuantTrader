@@ -30,12 +30,12 @@ class QuantApp {
     AppConfig config_;
 
     // Strict lifecycle ordering: registry outlives engine, engine outlives plugin instances.
-    InstrumentRegistry               registry_;
-    TradingEngine                    engine_;
-    std::vector<TradeGatewayPlugin>  trade_plugins_;
+    InstrumentRegistry registry_;
+    TradingEngine engine_;
+    std::vector<TradeGatewayPlugin> trade_plugins_;
     std::vector<MarketGatewayPlugin> market_plugins_;
-    //是否启动标志位，启动后
-    bool                             started_{false};
+    // 是否启动标志位
+    bool started_{false};
 };
 
 }  // namespace qt
