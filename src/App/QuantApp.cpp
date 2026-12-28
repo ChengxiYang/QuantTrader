@@ -35,7 +35,9 @@ bool QuantApp::init(const std::string& config_path, const std::string& plugin_di
 
     AsyncLogger::instance().start(config_.log.file_path, config_.log.level, config_.log.to_console,
                                   config_.log.pin_core);
+#if QT_ENABLE_TELEMETRY
     TscClock::instance().calibrate(15);
+#endif
 
     const std::string cfg_dir = std::filesystem::path(config_path).parent_path().string();
 

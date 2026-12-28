@@ -22,6 +22,18 @@ option(QT_NATIVE_ARCH "Enable -march=native in Release/RelWithDebInfo builds" ON
 option(QT_ENABLE_ASAN "Enable AddressSanitizer + UBSan" OFF)
 option(QT_ENABLE_TSAN "Enable ThreadSanitizer" OFF)
 
+# In-process hot-path latency telemetry: default OFF in Release (zero-overhead production), ON in Debug
+set(QT_TELEMETRY_DEFAULT OFF)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(QT_TELEMETRY_DEFAULT ON)
+endif()
+option(QT_ENABLE_TELEMETRY "Enable in-process hot-path latency telemetry and periodic reporting" ${QT_TELEMETRY_DEFAULT})
+if(QT_ENABLE_TELEMETRY)
+    add_compile_definitions(QT_ENABLE_TELEMETRY=1)
+else()
+    add_compile_definitions(QT_ENABLE_TELEMETRY=0)
+endif()
+
 # Global compiler flags
 add_compile_options(-Wall -Wextra -Wpedantic -Wno-unused-parameter)
 if(QT_WARNINGS_AS_ERRORS)

@@ -7,7 +7,12 @@
 #include <vector>
 
 #include "Common/Clock.h"
+#ifndef QT_ENABLE_TELEMETRY
+#define QT_ENABLE_TELEMETRY 0
+#endif
+#if QT_ENABLE_TELEMETRY
 #include "Common/LatencyHistogram.h"
+#endif
 #include "Common/SPSCQueue.h"
 #include "Core/Config.h"
 #include "Core/Instrument.h"
@@ -82,9 +87,11 @@ class TradingEngine {
         return (id < has_tick_.size() && has_tick_[id]) ? &latest_ticks_[id] : nullptr;
     }
 
+#if QT_ENABLE_TELEMETRY
     const LatencyHistogram& hist_queue_ns() const noexcept { return hist_queue_ns_; }
     const LatencyHistogram& hist_strategy_ns() const noexcept { return hist_strategy_ns_; }
     const LatencyHistogram& hist_tick_to_trade_ns() const noexcept { return hist_tick_to_trade_ns_; }
+#endif
     uint64_t total_market_drops() const noexcept;
     uint64_t total_exec_drops() const noexcept;
 
@@ -98,25 +105,41 @@ class TradingEngine {
         alignas(kCacheLineSize) std::atomic<uint64_t> drops{0};
 
         void on_tick(const MarketTick& tick) noexcept override {
+#if QT_ENABLE_TELEMETRY
             const uint64_t enq = read_tsc();
+#else
+            constexpr uint64_t enq = 0;
+#endif
             if (QT_UNLIKELY(!queue.try_emplace(MarketEvent::make_tick(tick, enq)))) {
                 drops.fetch_add(1, std::memory_order_relaxed);
             }
         }
         void on_l2_order(const L2Order& ord) noexcept override {
+#if QT_ENABLE_TELEMETRY
             const uint64_t enq = read_tsc();
+#else
+            constexpr uint64_t enq = 0;
+#endif
             if (QT_UNLIKELY(!queue.try_emplace(MarketEvent::make_l2_order(ord, enq)))) {
                 drops.fetch_add(1, std::memory_order_relaxed);
             }
         }
         void on_l2_trade(const L2Trade& trd) noexcept override {
+#if QT_ENABLE_TELEMETRY
             const uint64_t enq = read_tsc();
+#else
+            constexpr uint64_t enq = 0;
+#endif
             if (QT_UNLIKELY(!queue.try_emplace(MarketEvent::make_l2_trade(trd, enq)))) {
                 drops.fetch_add(1, std::memory_order_relaxed);
             }
         }
         void on_phase_change(Exchange exch, TradingPhase phase) noexcept override {
+#if QT_ENABLE_TELEMETRY
             const uint64_t enq = read_tsc();
+#else
+            constexpr uint64_t enq = 0;
+#endif
             if (QT_UNLIKELY(!queue.try_emplace(MarketEvent::make_phase_change(exch, phase, enq)))) {
                 drops.fetch_add(1, std::memory_order_relaxed);
             }
@@ -177,16 +200,18 @@ class TradingEngine {
     std::vector<L2OrderBook>             l2_books_;
     std::vector<std::vector<StrategyId>> subscribers_;
 
-    // Latency & runtime state (owned exclusively by event_loop thread)
+#if QT_ENABLE_TELEMETRY
+    // Latency & telemetry state (compiled out completely when QT_ENABLE_TELEMETRY=0)
     uint64_t current_tick_recv_tsc_{0};
     LatencyHistogram hist_queue_ns_;
     LatencyHistogram hist_strategy_ns_;
     LatencyHistogram hist_tick_to_trade_ns_;
+    TimestampNs last_telemetry_ns_{0};
+#endif
 
     bool sim_clock_enabled_{false};
     TimestampNs sim_time_ns_{0};
     TimestampNs last_timer_ns_{0};
-    TimestampNs last_telemetry_ns_{0};
 
     std::atomic<bool> running_{false};
     std::thread       loop_thread_;

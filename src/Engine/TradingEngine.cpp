@@ -74,9 +74,11 @@ bool TradingEngine::init(const EngineConfig& eng_cfg, const RiskConfig& risk_cfg
         l2_books_.clear();
     }
 
+#if QT_ENABLE_TELEMETRY
     hist_queue_ns_.reset();
     hist_strategy_ns_.reset();
     hist_tick_to_trade_ns_.reset();
+#endif
     return true;
 }
 
@@ -156,6 +158,7 @@ bool TradingEngine::start() {
     for (auto& entry : strategies_) {
         entry.strategy->on_start(*entry.ctx);
     }
+    // 创建后台线程执行核心交易事件循环
     loop_thread_ = std::thread([this]() { event_loop(); });
     return true;
 }
@@ -171,23 +174,34 @@ void TradingEngine::stop() {
     for (auto& entry : strategies_) {
         entry.strategy->on_stop(*entry.ctx);
     }
+#if QT_ENABLE_TELEMETRY
     if (hist_tick_to_trade_ns_.count() > 0 || hist_queue_ns_.count() > 0) {
         QT_LOG_INFO("TELEM", "{}", hist_queue_ns_.summary("SPSC_Queue"));
         QT_LOG_INFO("TELEM", "{}", hist_strategy_ns_.summary("Strategy_OnTick"));
         QT_LOG_INFO("TELEM", "{}", hist_tick_to_trade_ns_.summary("Tick_To_Trade"));
     }
+#endif
 }
 
+/**
+ * 整个系统唯一的单线程无锁 Actor 核心循环
+ * 所有回报、行情、策略、风控、定时回调都在这一条线程内串行执行，热路径零锁
+ *
+ */
 void TradingEngine::event_loop() {
+    // 线程命名
     set_current_thread_name("qt_engine");
+    // 内存锁定: 把进程内存页锁在物理内存中，防止被系统换出引发毫秒级缺页中断抖动
     if (eng_cfg_.lock_memory) {
         lock_process_memory();
     }
+    // 线程绑核
     if (eng_cfg_.core_id >= 0) {
         if (!pin_current_thread(eng_cfg_.core_id)) {
             QT_LOG_WARN("ENG", "Failed to pin engine thread to core {}", eng_cfg_.core_id);
         }
     }
+    // 设置实时优先级: 启用 SCHED_FIFO，避免被普通系统进程抢占
     if (eng_cfg_.realtime_prio) {
         if (!set_realtime_priority(60)) {
             QT_LOG_WARN("ENG", "Failed to set SCHED_FIFO priority (insufficient privileges)");
@@ -195,8 +209,11 @@ void TradingEngine::event_loop() {
     }
 
     last_timer_ns_ = monotonic_now_ns();
+#if QT_ENABLE_TELEMETRY
     last_telemetry_ns_ = last_timer_ns_;
+#endif
 
+    // 核心事件循环
     while (running_.load(std::memory_order_acquire)) {
         const std::size_t processed = poll_once();
 
@@ -207,6 +224,7 @@ void TradingEngine::event_loop() {
             step_timer(now);
         }
 
+#if QT_ENABLE_TELEMETRY
         if (eng_cfg_.telemetry_interval_sec > 0 &&
             (now - last_telemetry_ns_) >= static_cast<TimestampNs>(eng_cfg_.telemetry_interval_sec) * 1'000'000'000LL) {
             last_telemetry_ns_ = now;
@@ -215,6 +233,7 @@ void TradingEngine::event_loop() {
                             hist_tick_to_trade_ns_.summary("T2T"), total_market_drops(), total_exec_drops());
             }
         }
+#endif
 
         if (processed == 0) {
             if (eng_cfg_.busy_spin) {
@@ -271,10 +290,12 @@ void TradingEngine::step_timer(TimestampNs now_ns) noexcept {
 }
 
 void TradingEngine::handle_market_event(const MarketEvent& ev) noexcept {
+#if QT_ENABLE_TELEMETRY
     const uint64_t deq_tsc = read_tsc();
     if (ev.enqueue_tsc > 0 && deq_tsc >= ev.enqueue_tsc) {
         hist_queue_ns_.record_ns(TscClock::instance().tsc_delta_to_ns(deq_tsc - ev.enqueue_tsc));
     }
+#endif
 
     switch (ev.type) {
         case MarketEventType::Tick: {
@@ -282,19 +303,25 @@ void TradingEngine::handle_market_event(const MarketEvent& ev) noexcept {
             if (QT_UNLIKELY(id >= latest_ticks_.size())) return;
             latest_ticks_[id] = ev.tick;
             has_tick_[id] = 1;
+#if QT_ENABLE_TELEMETRY
             current_tick_recv_tsc_ = ev.tick.recv_tsc;
+#endif
 
             const auto& subs = subscribers_[id];
+#if QT_ENABLE_TELEMETRY
             const uint64_t t_start = read_tsc();
+#endif
             for (StrategyId sid : subs) {
                 auto& entry = strategies_[sid];
                 entry.strategy->on_tick(*entry.ctx, latest_ticks_[id]);
             }
+#if QT_ENABLE_TELEMETRY
             const uint64_t t_end = read_tsc();
             if (!subs.empty() && t_end >= t_start) {
                 hist_strategy_ns_.record_ns(TscClock::instance().tsc_delta_to_ns(t_end - t_start));
             }
             current_tick_recv_tsc_ = 0;
+#endif
             break;
         }
         case MarketEventType::L2Order: {
@@ -522,8 +549,10 @@ OrderId TradingEngine::submit_order(StrategyId sid, const OrderRequest& req_in, 
 
     req.strategy_id = sid;
     req.gateway_id = gw_id;
+#if QT_ENABLE_TELEMETRY
     req.signal_tsc = current_tick_recv_tsc_;
     req.strategy_done_tsc = read_tsc();
+#endif
     if (!meta->is_future()) {
         req.offset = Offset::None;
         if (req.biz_type == BusinessType::Future) req.biz_type = BusinessType::Cash;
@@ -552,7 +581,9 @@ OrderId TradingEngine::submit_order(StrategyId sid, const OrderRequest& req_in, 
 
     uint64_t gw_order_id = 0;
     const int rc = gw_slot.gateway->send_order(req, &gw_order_id);
+#if QT_ENABLE_TELEMETRY
     const uint64_t sent_tsc = read_tsc();
+#endif
 
     if (rc != 0) {
         const Qty rel =
@@ -566,9 +597,11 @@ OrderId TradingEngine::submit_order(StrategyId sid, const OrderRequest& req_in, 
     }
     risk_.record_order_sent(req.inst_id, now);
 
+#if QT_ENABLE_TELEMETRY
     if (req.signal_tsc > 0 && sent_tsc >= req.signal_tsc) {
         hist_tick_to_trade_ns_.record_ns(TscClock::instance().tsc_delta_to_ns(sent_tsc - req.signal_tsc));
     }
+#endif
 
     if (out_reason) *out_reason = RejectReason::None;
     return req.local_id;
@@ -604,7 +637,9 @@ bool TradingEngine::submit_cancel(StrategyId /*sid*/, OrderId local_id, RejectRe
     creq.inst_id = ord->inst_id;
     creq.strategy_id = ord->strategy_id;
     creq.gateway_id = ord->gateway_id;
+#if QT_ENABLE_TELEMETRY
     creq.submit_tsc = read_tsc();
+#endif
 
     if (gw_slot.gateway->cancel_order(creq) != 0) {
         return fail(RejectReason::GatewaySendFailed);

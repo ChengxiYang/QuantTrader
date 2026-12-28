@@ -12,6 +12,7 @@
 
 #include "Common/AsyncLogger.h"
 #include "Common/Clock.h"
+#include "Common/LatencyHistogram.h"
 #include "Core/Instrument.h"
 #include "Engine/TradingEngine.h"
 #include "Strategy/ObiMarketMaker.h"
@@ -50,7 +51,19 @@ class BenchNullTradeGateway final : public ITradeGateway {
     void stop() override {}
     bool is_ready() const noexcept override { return true; }
 
+    void set_external_t2t_probe(const uint64_t* tick_start_tsc, LatencyHistogram* hist) noexcept {
+        ext_tick_start_tsc_ = tick_start_tsc;
+        ext_t2t_hist_ = hist;
+    }
+
     int send_order(const OrderRequest& req, uint64_t* out_gw_order_id) noexcept override {
+        if (ext_tick_start_tsc_ && ext_t2t_hist_) {
+            const uint64_t now_tsc = read_tsc();
+            const uint64_t t0 = *ext_tick_start_tsc_;
+            if (t0 > 0 && now_tsc >= t0) {
+                ext_t2t_hist_->record_ns(TscClock::instance().tsc_delta_to_ns(now_tsc - t0));
+            }
+        }
         const uint64_t gw_oid = ++seq_;
         if (out_gw_order_id) *out_gw_order_id = gw_oid;
         ++orders_received_;
@@ -87,6 +100,8 @@ class BenchNullTradeGateway final : public ITradeGateway {
     ITradeSink* sink_{nullptr};
     uint64_t seq_{0};
     uint64_t orders_received_{0};
+    const uint64_t* ext_tick_start_tsc_{nullptr};
+    LatencyHistogram* ext_t2t_hist_{nullptr};
 };
 
 }  // namespace qt
@@ -156,10 +171,15 @@ int main() {
     tk.depth = 5;
     tk.volume = 10;
 
+    uint64_t cur_tick_start_tsc = 0;
+    LatencyHistogram ext_t2t_hist;
+    gw.set_external_t2t_probe(&cur_tick_start_tsc, &ext_t2t_hist);
+
     auto feed_one = [&](uint32_t i) {
         const Price base = price_from_double(106.500) + static_cast<Price>((i % 7) - 3) * m.price_tick;
         tk.seq = i;
-        tk.recv_tsc = read_tsc();
+        cur_tick_start_tsc = read_tsc();
+        tk.recv_tsc = cur_tick_start_tsc;
         tk.last_price = base;
         tk.bid_price0 = base - m.price_tick;
         tk.ask_price0 = base + m.price_tick;
@@ -177,6 +197,7 @@ int main() {
 
     // Warmup 5,000 ticks
     for (uint32_t i = 0; i < 5000; ++i) feed_one(i);
+    ext_t2t_hist.reset();
 
     // Measured run: 100,000 ticks with heap allocation tracking enabled!
     g_alloc_count.store(0, std::memory_order_relaxed);
@@ -190,12 +211,17 @@ int main() {
     g_track_allocs.store(false, std::memory_order_release);
     const uint64_t hot_allocs = g_alloc_count.load(std::memory_order_relaxed);
 
-    std::printf("=== QuantTrader Hot-Path Latency & Allocation Benchmark (%u ticks) ===\n", kTicks);
+    std::printf("=== QuantTrader Hot-Path Latency & Allocation Benchmark (%u ticks, QT_ENABLE_TELEMETRY=%d) ===\n",
+                kTicks, QT_ENABLE_TELEMETRY);
     std::printf("  Orders dispatched : %lu\n", gw.orders_received());
     std::printf("  Hot-path mallocs  : %lu (target: 0)\n", hot_allocs);
+#if QT_ENABLE_TELEMETRY
     std::printf("  %s\n", engine.hist_queue_ns().summary("SPSC_Queue  ").c_str());
     std::printf("  %s\n", engine.hist_strategy_ns().summary("OnTick      ").c_str());
     std::printf("  %s\n", engine.hist_tick_to_trade_ns().summary("TickToTrade ").c_str());
+#else
+    std::printf("  %s\n", ext_t2t_hist.summary("TickToTrade(ext)").c_str());
+#endif
 
     AsyncLogger::instance().stop();
     return (hot_allocs == 0 && gw.orders_received() > 0) ? 0 : 1;

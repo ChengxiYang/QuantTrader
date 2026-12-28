@@ -18,7 +18,7 @@ engine:
   busy_spin: false          # 实盘隔离核建议设为 true
   realtime_prio: false      # 具备 CAP_SYS_NICE 时可设为 true（SCHED_FIFO）
   lock_memory: false        # 具备 CAP_IPC_LOCK 时可设为 true（mlockall）
-  telemetry_interval_sec: 10
+  telemetry_interval_sec: 10 # 仅在编译开启 QT_ENABLE_TELEMETRY=ON（Debug 默认开 / Release 默认关）时生效
 
 risk:
   enabled: true

@@ -69,8 +69,12 @@ B. 编译构建
        (5) Linux 系统基础库（glibc / libstdc++ 自带，无需额外安装）：
            - libstdc++.so.6、libc.so.6（含 pthread 线程、dlopen/dlsym 插件加载、backtrace 崩溃回溯）、libm.so.6、libgcc_s.so.1。
 
-    2. 标准 Release 构建（默认启用 -O3 -march=native -Wall -Wextra -Wpedantic -Werror）：
+    2. 标准 Release 构建（默认启用 -O3 -march=native -Wall -Wextra -Wpedantic -Werror，且默认关闭进程内延时打点 QT_ENABLE_TELEMETRY=OFF）：
        cmake -B build -DCMAKE_BUILD_TYPE=Release
+       cmake --build build -j$(nproc)
+
+       # 如需在 Release 压测/剖析时启用引擎内分段延时统计（Queue / Strategy_OnTick / Tick_To_Trade）：
+       cmake -B build -DCMAKE_BUILD_TYPE=Release -DQT_ENABLE_TELEMETRY=ON
        cmake --build build -j$(nproc)
 
     3. Debug 与内存/线程安全检查构建（可选）：
@@ -114,7 +118,7 @@ C. 项目配置
     3. 主 YAML 配置核心字段说明：
        - basefiles       : 指定 commodity / contract（或 instruments）路径
        - log             : 异步日志文件路径、级别（debug/info/warn/error/off）、控制台输出开关及独立绑核 pin_core
-       - engine          : 核心交易线程配置（core_id 隔离核编号、busy_spin 忙等轮询、realtime_prio SCHED_FIFO、lock_memory mlockall、telemetry_interval_sec 延时统计输出周期）
+       - engine          : 核心交易线程配置（core_id 隔离核编号、busy_spin 忙等轮询、realtime_prio SCHED_FIFO、lock_memory mlockall、telemetry_interval_sec 延时统计输出周期，仅在 QT_ENABLE_TELEMETRY=ON 时生效，Release 默认编译期裁剪）
        - risk            : 事前风控参数（enable_stp 事前自成交防范、enable_price_collar 与 price_collar_bps A 股 2% 价格笼子、enforce_lot_size 整手校验、max_order_qty/max_order_notional 胖手指上限、max_orders_per_sec/max_cancels_per_sec/max_cancels_per_day/max_cancel_ratio_pct 流控与报撤比、max_daily_loss 全局熔断）
        - market_gateways : 上游行情 .so 插件列表（id、plugin 名称或路径、active、插件专属参数）
        - trade_gateways  : 下游柜台 .so 插件列表（id、plugin、active、exchanges 路由交易所白名单、账户参数）
