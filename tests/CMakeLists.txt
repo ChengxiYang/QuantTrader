@@ -47,6 +47,7 @@ add_executable(qt_unit_tests
     unit/TestCoreAndCommon.cpp
     unit/TestEngineAndRisk.cpp
     unit/TestStrategiesAndBacktest.cpp
+    unit/TestRootNetGateway.cpp
 )
 target_link_libraries(qt_unit_tests PRIVATE
     qt_backtest
@@ -57,6 +58,7 @@ target_link_libraries(qt_unit_tests PRIVATE
     qt_common
     GTest::gtest
     GTest::gtest_main
+    ${CMAKE_DL_LIBS}
 )
 target_compile_definitions(qt_unit_tests PRIVATE
     QT_TEST_PLUGIN_DIR="${QT_PLUG_DIR}"
@@ -64,6 +66,10 @@ target_compile_definitions(qt_unit_tests PRIVATE
 if(TARGET XtpTradeGateway)
     target_compile_definitions(qt_unit_tests PRIVATE QT_TEST_HAS_XTP=1)
     add_dependencies(qt_unit_tests XtpTradeGateway)
+endif()
+if(TARGET RootNetTradeGateway)
+    target_compile_definitions(qt_unit_tests PRIVATE QT_TEST_HAS_ROOTNET=1)
+    add_dependencies(qt_unit_tests RootNetTradeGateway)
 endif()
 add_dependencies(qt_unit_tests MockMarketGateway MockTradeGateway FuturesGatewayStub)
 set_target_properties(qt_unit_tests PROPERTIES

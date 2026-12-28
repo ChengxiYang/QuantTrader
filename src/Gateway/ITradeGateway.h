@@ -61,6 +61,8 @@ class ITradeGateway {
     virtual int cancel_all(InstrumentId /*inst_id*/) noexcept { return -1; }
     virtual int query_positions() noexcept { return 0; }
     virtual int query_account() noexcept { return 0; }
+    virtual int query_orders() noexcept { return 0; }
+    virtual int query_trades() noexcept { return 0; }
 };
 
 }  // namespace qt

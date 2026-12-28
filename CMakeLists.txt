@@ -69,7 +69,11 @@ endif()
 option(QT_BUILD_XTP "Build the XTP trade gateway plugin skeleton" ${QT_XTP_DEFAULT})
 
 set(ROOTNET_SDK_DIR "${CMAKE_SOURCE_DIR}/deps/rootnet" CACHE PATH "RootNet (根网) trade gateway SDK root directory (contains include/ and lib/)")
-option(QT_BUILD_ROOTNET "Build the RootNet trade gateway plugin when SDK is installed" OFF)
+set(QT_ROOTNET_DEFAULT OFF)
+if(EXISTS "${ROOTNET_SDK_DIR}/include/UAPIClientApi.h" AND EXISTS "${ROOTNET_SDK_DIR}/lib/libRNUAPI.so")
+    set(QT_ROOTNET_DEFAULT ON)
+endif()
+option(QT_BUILD_ROOTNET "Build the RootNet trade gateway plugin" ${QT_ROOTNET_DEFAULT})
 
 # Core libraries & app (strictly acyclic DAG)
 add_subdirectory(src/Common)

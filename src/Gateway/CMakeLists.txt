@@ -39,3 +39,44 @@ if(QT_BUILD_XTP)
         VISIBILITY_INLINES_HIDDEN ON
     )
 endif()
+
+# RootNet (根网) UAPI Spot Equities / ETF Trade Gateway (.so plugin)
+if(QT_BUILD_ROOTNET)
+    add_library(RootNetTradeGateway SHARED
+        Adapters/RootNetTradeGateway.cpp
+        Adapters/RootNetProtocol.h
+    )
+    target_include_directories(RootNetTradeGateway SYSTEM PRIVATE "${ROOTNET_SDK_DIR}/include")
+    target_link_libraries(RootNetTradeGateway PRIVATE
+        qt_core
+        qt_common
+        ${QT_YAML_TARGET}
+        "${ROOTNET_SDK_DIR}/lib/libRNUAPI.so"
+    )
+    # Allow linking on OpenSSL 3 dev hosts where libRNUAPI.so's libssl.so.1.1 is provided at runtime (e.g. compat-openssl11)
+    # Use DT_RPATH (--disable-new-dtags) so transitive deps (libTerminalInfoAPI.so, libkcc.so, etc.) resolve from $ORIGIN/rootnet
+    target_link_options(RootNetTradeGateway PRIVATE
+        -Wl,--allow-shlib-undefined
+        -Wl,--disable-new-dtags
+    )
+    set_target_properties(RootNetTradeGateway PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${QT_PLUG_DIR}"
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON
+        BUILD_RPATH "$ORIGIN:$ORIGIN/rootnet"
+        INSTALL_RPATH "$ORIGIN:$ORIGIN/rootnet"
+    )
+    set(QT_ROOTNET_RUNTIME_DIR "${QT_PLUG_DIR}/rootnet")
+    add_custom_command(TARGET RootNetTradeGateway POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${QT_ROOTNET_RUNTIME_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ROOTNET_SDK_DIR}/lib/libRNUAPI.so"
+            "${ROOTNET_SDK_DIR}/lib/libTerminalInfoAPI.so"
+            "${ROOTNET_SDK_DIR}/lib/libkcc.so"
+            "${ROOTNET_SDK_DIR}/lib/libHsFutuSystemInfo.so"
+            "${ROOTNET_SDK_DIR}/lib/libLinuxDataCollect.so"
+            "${ROOTNET_SDK_DIR}/lib/libcrypto.so.6"
+            "${QT_ROOTNET_RUNTIME_DIR}/"
+        COMMENT "Copying RootNet UAPI runtime shared libraries into ${QT_ROOTNET_RUNTIME_DIR}"
+    )
+endif()

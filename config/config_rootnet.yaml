@@ -1,0 +1,108 @@
+# QuantTrader 根网（RootNet UAPI）A 股现货 / ETF 交易柜台配置示例
+# 说明：
+#   1. 启动前请替换 host / opt_id / opt_pwd / acct_id / trade_pwd / terminal_info 等实盘或 UAT 环境参数
+#   2. 若在 RHEL 9 / AlmaLinux 9 部署，需确保已安装 compat-openssl11（或将 libssl.so.1.1 / libcrypto.so.1.1 放入 ./plugins/rootnet/）
+#   3. UAPI 单进程仅允许一个实例；若做跨市场期现套利，可在本文件 trade_gateways 中追加期货柜台插件路由至 ["CFFEX"]
+basefiles:
+  commodity: "./commodities.json"
+  contract: "./contracts.json"
+
+log:
+  file: "./logs/quanttrader_rootnet.log"
+  level: "info"
+  console: true
+  pin_core: -1
+
+engine:
+  core_id: -1               # 实盘建议绑定 isolcpus 隔离核（例如 2）
+  busy_spin: false          # 实盘隔离核建议设为 true
+  realtime_prio: false      # 具备 CAP_SYS_NICE 时可设为 true（SCHED_FIFO）
+  lock_memory: false        # 具备 CAP_IPC_LOCK 时可设为 true（mlockall）
+  telemetry_interval_sec: 10
+
+risk:
+  enabled: true
+  enable_stp: true          # 事前自成交防范
+  enable_price_collar: true # A 股 2% 价格笼子
+  price_collar_bps: 200
+  enforce_lot_size: true
+  max_order_qty: 100000
+  max_order_notional: 5000000.0
+  max_orders_per_sec: 100
+  max_cancels_per_sec: 100
+  max_cancels_per_day: 2000
+  max_daily_loss: 50000.0
+
+market_gateways:
+  # 当前行情阶段可先用 MockMarketGateway 验证通道；实盘时替换为真实 Level-2 行情 .so 插件
+  - id: "md_mock"
+    plugin: "MockMarketGateway"
+    active: true
+    mode: "synthetic"
+    interval_ms: 50
+    volatility: 0.0010
+    seed: 42
+    prices:
+      "SSE.510300": 4.150
+
+trade_gateways:
+  - id: "td_rootnet_spot"
+    plugin: "RootNetTradeGateway"
+    active: true
+    exchanges: ["SSE", "SZSE"]
+
+    # --- 根网 UGW 连接与双层登录参数 ---
+    host: "172.20.1.74:9900|172.20.1.73:9900"   # 主备 UGW 地址，竖线分隔
+    opt_id: "YOUR_OPT_ID"                      # 柜员代码（00000000）
+    opt_pwd: "YOUR_OPT_PWD"                    # 柜员密码（明文，UAPI 自动加密）
+    opt_mode: "A0"                             # 委托方式（按券商分配，如 W5 / A0）
+    branch_id: ""                              # 营业部代码（按需填写）
+    acct_id: "YOUR_ACCT_ID"                    # 资金账号（00100214）
+    trade_pwd: "YOUR_TRADE_PWD"                # 交易密码（明文，UAPI 自动加密）
+    sh_reg_id: ""                              # 沪A股东代码（留空则登录后通过 00100211 自动获取）
+    sz_reg_id: ""                              # 深A股东代码（留空则登录后通过 00100211 自动获取）
+    currency_id: "00"                          # 00 = 人民币
+
+    # --- 合规终端留痕与标识 ---
+    terminal_info: ""                          # 符合证保发[2020]9号规范的留痕信息
+    permit_mac: ""                             # 登录 MAC 地址（按需填写）
+    client_id_prefix: "QT"                     # ClientId 前缀（格式 <prefix>_<local_id>）
+    sender_sub_id: "QT_UAPI_01"                # 成交回报订阅唯一标识（Q0800030）
+    router_id: "UAPI"
+    client_number: ""                          # UGW 管控号（选填）
+
+    # --- 交易行为与低延时运行参数 ---
+    async_order: true                          # true: ExchangeMessage(pkg,false) 异步报撤单；false: 网关工作线程同步
+    async_cancel_action: true                  # 撤单带 actionType=asynchronous
+    sz_market_price_strategy: "ZT"             # 深圳市价买冻结价策略：S1..S5 / ZT
+    ignore_stk_pool: false                     # 是否送 ignorestkpool="Y"
+    auto_reconnect: true                       # OnError 断线自动重连并重新登录/订阅/对账
+    reconnect_interval_ms: 3000
+    query_timeout_ms: 5000
+    worker_core: -1                            # 网关独立收发线程绑核（实盘建议指定独立核）
+
+    # --- UAPI 日志与终端采集库路径（必须为纯英文路径） ---
+    dll_path: "./plugins/rootnet/"             # libTerminalInfoAPI.so 所在目录
+    log_path: "./logs/rootnet/"
+    log_level: 3                               # 1-Debug, 2-Info, 3-Warn, 4-Error
+    log_language: 1                            # 1-中文, 2-英文, 3-中英文
+    perf_log: false                            # UAPI 性能日志开关
+
+strategies:
+  - id: "mm_510300"
+    type: "ObiMarketMaker"
+    active: true
+    params:
+      code: "SSE.510300"
+      depth_levels: 5
+      order_lots: 100
+      max_inventory: 500
+      base_half_spread_ticks: 1.0
+      obi_alpha_ticks: 0.5
+      inv_skew_ticks: 0.2
+      toxic_obi_threshold: 0.75
+      min_bbo_qty: 100
+      requote_ticks: 1
+      min_quote_life_ms: 200
+      max_cancels_per_day: 2000
+      max_daily_loss: 50000.0
