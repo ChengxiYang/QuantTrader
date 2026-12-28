@@ -26,12 +26,12 @@ set_target_properties(FuturesGatewayStub PROPERTIES
     VISIBILITY_INLINES_HIDDEN ON
 )
 
-# Optional XTP Cash/ETF Trade Gateway skeleton (auto-enabled when deps/xtp_trader_api.h exists)
+# Optional XTP Cash/ETF Trade Gateway skeleton (auto-enabled when deps/xtp/include/xtp_trader_api.h exists)
 if(QT_BUILD_XTP)
     add_library(XtpTradeGateway SHARED
         Adapters/XtpTradeGateway.cpp
     )
-    target_include_directories(XtpTradeGateway SYSTEM PRIVATE "${XTP_SDK_DIR}")
+    target_include_directories(XtpTradeGateway SYSTEM PRIVATE "${XTP_SDK_DIR}/include")
     target_link_libraries(XtpTradeGateway PRIVATE qt_core qt_common)
     set_target_properties(XtpTradeGateway PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${QT_PLUG_DIR}"

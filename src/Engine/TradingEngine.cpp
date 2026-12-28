@@ -53,9 +53,7 @@ class TradingEngine::StrategyContextImpl final : public IStrategyContext {
 TradingEngine::TradingEngine() = default;
 TradingEngine::~TradingEngine() { stop(); }
 
-bool TradingEngine::init(const EngineConfig& eng_cfg,
-                         const RiskConfig& risk_cfg,
-                         InstrumentRegistry* registry,
+bool TradingEngine::init(const EngineConfig& eng_cfg, const RiskConfig& risk_cfg, InstrumentRegistry* registry,
                          Money initial_cash) {
     if (!registry) return false;
     eng_cfg_ = eng_cfg;
@@ -91,10 +89,8 @@ IMarketSink* TradingEngine::add_market_gateway(const std::string& id, IMarketGat
     return sink;
 }
 
-ITradeSink* TradingEngine::add_trade_gateway(const std::string& id,
-                                             ITradeGateway* gw,
-                                             const std::vector<Exchange>& route_exchanges,
-                                             GatewayId* out_gw_id) {
+ITradeSink* TradingEngine::add_trade_gateway(const std::string& id, ITradeGateway* gw,
+                                             const std::vector<Exchange>& route_exchanges, GatewayId* out_gw_id) {
     const GatewayId gw_id = static_cast<GatewayId>(trade_slots_.size());
     auto slot = std::make_unique<TradeExecSlot>();
     slot->gateway_id = gw_id;
@@ -147,6 +143,12 @@ bool TradingEngine::init_strategies() {
 }
 
 bool TradingEngine::start() {
+    /**
+     * - 只有一次 if 判断不重试，所以必须用不会伪失败的 compare_exchange_strong
+     * - 在状态切换处建立内存屏障
+     *   确保 start() 之前完成的配置/策略初始化对新线程可见（release），并能看到其他线程之前的状态修改（acquire）
+     *
+     */
     bool expected = false;
     if (!running_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
         return false;
@@ -209,10 +211,8 @@ void TradingEngine::event_loop() {
             (now - last_telemetry_ns_) >= static_cast<TimestampNs>(eng_cfg_.telemetry_interval_sec) * 1'000'000'000LL) {
             last_telemetry_ns_ = now;
             if (hist_queue_ns_.count() > 0) {
-                QT_LOG_INFO("TELEM", "{} | {} | drops(md={},exec={})",
-                            hist_queue_ns_.summary("Queue"),
-                            hist_tick_to_trade_ns_.summary("T2T"),
-                            total_market_drops(), total_exec_drops());
+                QT_LOG_INFO("TELEM", "{} | {} | drops(md={},exec={})", hist_queue_ns_.summary("Queue"),
+                            hist_tick_to_trade_ns_.summary("T2T"), total_market_drops(), total_exec_drops());
             }
         }
 
@@ -348,12 +348,11 @@ void TradingEngine::handle_exec_event(const ExecEvent& ev) noexcept {
             }
             if (!ord) return;
 
-            const OrderStatus target_status = (ev.type == ExecEventType::OrderAck) ? OrderStatus::New
+            const OrderStatus target_status = (ev.type == ExecEventType::OrderAck)      ? OrderStatus::New
                                               : (ev.type == ExecEventType::OrderReject) ? OrderStatus::Rejected
-                                              : ev.order.status;
-            const Qty released = oms_.apply_status(
-                *ord, target_status, ev.order.gateway_order_id,
-                ev.order.filled_qty, ev.order.canceled_qty, ev.order.reason, now);
+                                                                                        : ev.order.status;
+            const Qty released = oms_.apply_status(*ord, target_status, ev.order.gateway_order_id, ev.order.filled_qty,
+                                                   ev.order.canceled_qty, ev.order.reason, now);
 
             if (released > 0) {
                 const InstrumentMeta* meta = registry_->get(ord->inst_id);
@@ -391,15 +390,18 @@ void TradingEngine::handle_exec_event(const ExecEvent& ev) noexcept {
                     const Money notional = calc_notional(trd.price, trd.qty, meta->vol_scale);
                     Rate r = meta->open_fee_rate;
                     if (meta->is_future()) {
-                        if (trd.offset == Offset::CloseToday) r = meta->close_today_fee_rate;
-                        else if (trd.offset == Offset::Close || trd.offset == Offset::CloseYesterday) r = meta->close_fee_rate;
+                        if (trd.offset == Offset::CloseToday)
+                            r = meta->close_today_fee_rate;
+                        else if (trd.offset == Offset::Close || trd.offset == Offset::CloseYesterday)
+                            r = meta->close_fee_rate;
                     } else if (trd.side == Side::Sell) {
                         r = meta->close_fee_rate > 0 ? meta->close_fee_rate : meta->open_fee_rate;
                     }
                     trd.fee = calc_fee_by_rate(notional, r);
                 }
                 if (trd.stamp_duty == 0 && !meta->is_future() && trd.side == Side::Sell && meta->stamp_duty_rate > 0) {
-                    trd.stamp_duty = calc_fee_by_rate(calc_notional(trd.price, trd.qty, meta->vol_scale), meta->stamp_duty_rate);
+                    trd.stamp_duty =
+                        calc_fee_by_rate(calc_notional(trd.price, trd.qty, meta->vol_scale), meta->stamp_duty_rate);
                 }
                 positions_.on_trade(*ord, trd, *meta);
             }
@@ -448,11 +450,9 @@ void TradingEngine::handle_exec_event(const ExecEvent& ev) noexcept {
         case ExecEventType::PositionSync: {
             const InstrumentMeta* meta = registry_->get(ev.position.inst_id);
             if (meta) {
-                positions_.sync_position(ev.position.inst_id,
-                                         ev.position.long_pre, ev.position.long_today,
-                                         ev.position.short_pre, ev.position.short_today,
-                                         ev.position.long_avg_px, ev.position.short_avg_px,
-                                         meta->vol_scale);
+                positions_.sync_position(ev.position.inst_id, ev.position.long_pre, ev.position.long_today,
+                                         ev.position.short_pre, ev.position.short_today, ev.position.long_avg_px,
+                                         ev.position.short_avg_px, meta->vol_scale);
             }
             break;
         }
@@ -555,7 +555,8 @@ OrderId TradingEngine::submit_order(StrategyId sid, const OrderRequest& req_in, 
     const uint64_t sent_tsc = read_tsc();
 
     if (rc != 0) {
-        const Qty rel = oms_.apply_status(*ord, OrderStatus::Rejected, 0, 0, req.qty, RejectReason::GatewaySendFailed, now);
+        const Qty rel =
+            oms_.apply_status(*ord, OrderStatus::Rejected, 0, 0, req.qty, RejectReason::GatewaySendFailed, now);
         positions_.on_order_release(*ord, rel, *meta);
         return fail(RejectReason::GatewaySendFailed);
     }

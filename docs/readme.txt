@@ -30,25 +30,40 @@ B. 编译构建
        - 编译器与构建工具：GCC（支持 C++17，已验证 GCC 15.2）、CMake >= 3.16
        - Ubuntu / Debian 一键安装命令：
          sudo apt install -y g++ cmake libyaml-cpp-dev libfmt-dev rapidjson-dev libgtest-dev
+       - RedHat / RHEL 9（含 Rocky / AlmaLinux / CentOS Stream 9）安装命令：
+         # 1) 启用 CRB 与 EPEL 仓库（RHEL 官方订阅）：
+         sudo subscription-manager repos --enable codeready-builder-for-rhel-9-$(arch)-rpms
+         sudo dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm
+         #    若为 Rocky / AlmaLinux / CentOS Stream 9，则改用：
+         #    sudo dnf config-manager --set-enabled crb && sudo dnf install -y epel-release
+         # 2) 安装全部依赖包：
+         sudo dnf install -y yaml-cpp-devel fmt-devel rapidjson-devel gtest-devel
+       - RHEL 8 与离线机房说明：
+         # RHEL 8 需启用 codeready-builder-for-rhel-8 / powertools 及 epel-release-latest-8；
+         # 建议安装 gcc-toolset-13（scl enable gcc-toolset-13 bash），且需保证 fmt >= 8.0（源码编译或升级）。
+         # 若在无外网机房采用自编译依赖目录（如 /opt/qt_deps），构建时加 -DCMAKE_PREFIX_PATH=/opt/qt_deps；
+         # 跳过单元测试可不装 gtest 并加 -DBUILD_TESTING=OFF。
 
        (1) 必需第三方运行时动态库（.so，ldd 实际链接）：
-           - yaml-cpp (libyaml-cpp.so.0.8，包：libyaml-cpp-dev)
+           - yaml-cpp (libyaml-cpp.so.0.8，Ubuntu: libyaml-cpp-dev / RHEL: yaml-cpp-devel)
              用途：解析主配置文件 config/*.yaml、instruments.yaml 及 Mock 插件 YAML 参数（src/Core/ConfigLoader.cpp、InstrumentRegistry.cpp、Mock*Gateway）。
-           - fmt (libfmt.so.10，包：libfmt-dev)
+           - fmt (libfmt.so.10，要求 >= 8.0，Ubuntu: libfmt-dev / RHEL: fmt-devel)
              用途：异步日志 AsyncLogger 热路径定长零分配格式化（fmt::format_to_n）与 LatencyHistogram 统计摘要（src/Common/）。
 
        (2) 编译期 / 静态链接第三方库（无运行时 .so 依赖）：
-           - RapidJSON (纯头文件 Header-only，包：rapidjson-dev)
+           - RapidJSON (纯头文件 Header-only，Ubuntu: rapidjson-dev / RHEL: rapidjson-devel)
              用途：解析 config/commodities.json 与 config/contracts.json 合约元数据（src/Core/InstrumentRegistry.cpp）。
-           - GoogleTest / GTest (静态库 libgtest.a / libgtest_main.a，包：libgtest-dev)
+           - GoogleTest / GTest (静态库 libgtest.a / libgtest_main.a，Ubuntu: libgtest-dev / RHEL: gtest-devel)
              用途：仅用于构建 tests/ 下的单元测试可执行程序 qt_unit_tests，不影响主程序 QuantTrader / QuantBacktest。
 
        (3) 日志库说明（无第三方日志动态库依赖）：
            - 项目已移除旧版 spdlog 与 zstd 依赖，改用自研每线程无锁 SPSC 异步日志（src/Common/AsyncLogger.{h,cpp}），仅依赖 libfmt.so 做定长格式化与标准 C I/O 落盘。
 
-       (4) 可选第三方柜台 SDK 动态库：
-           - XTP SDK (deps/libxtptraderapi.so + deps/xtp_*.h)
-             说明：检测到 deps/ 下存在 XTP SDK 时自动启用 libXtpTradeGateway.so 扩展骨架编译（QT_BUILD_XTP=ON）；Step 2 完成真实柜台调用后将直接链接/加载 libxtptraderapi.so。未来接入 CTP/REM/FEMAS 等柜台 SDK 亦隔离在各自插件 .so 中。
+       (4) 可选第三方柜台 / 行情源 SDK 动态库（统一按厂商分目录存放于 deps/<vendor>/{include,lib}）：
+           - 根网交易柜台 SDK (deps/rootnet/include/ + deps/rootnet/lib/，CMake 变量：ROOTNET_SDK_DIR)
+             说明：已预留独立目录与构建选项（QT_BUILD_ROOTNET），作为 Step 2 首选接入的实盘交易柜台。
+           - XTP SDK (deps/xtp/include/xtp_*.h + deps/xtp/lib/libxtptraderapi.so，CMake 变量：XTP_SDK_DIR)
+             说明：检测到 deps/xtp/ 下存在 XTP SDK 时自动启用 libXtpTradeGateway.so 扩展骨架编译（QT_BUILD_XTP=ON）；Step 2 完成真实柜台调用后将直接链接/加载 libxtptraderapi.so。未来接入 CTP/REM/FEMAS 等柜台或行情 SDK 亦按 deps/<vendor>/{include,lib} 隔离存放并在各自插件 .so 中封装。
 
        (5) Linux 系统基础库（glibc / libstdc++ 自带，无需额外安装）：
            - libstdc++.so.6、libc.so.6（含 pthread 线程、dlopen/dlsym 插件加载、backtrace 崩溃回溯）、libm.so.6、libgcc_s.so.1。
