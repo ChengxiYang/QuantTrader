@@ -26,11 +26,32 @@ A. 项目目标与架构设计
 
 B. 编译构建
 
-    1. 环境依赖（Linux + GCC）：
-       - 编译器：GCC (支持 C++17，已验证 GCC 15.2)
-       - 构建工具：CMake >= 3.16
-       - 系统库：yaml-cpp、fmt、rapidjson（header-only）、GTest（用于单元测试）
-       - 可选依赖：deps/ 目录下放置 XTP SDK（xtp_trader_api.h 与 libxtptraderapi.so）时自动启用 XtpTradeGateway 插件编译
+    1. 环境与第三方库依赖（Linux + GCC）：
+       - 编译器与构建工具：GCC（支持 C++17，已验证 GCC 15.2）、CMake >= 3.16
+       - Ubuntu / Debian 一键安装命令：
+         sudo apt install -y g++ cmake libyaml-cpp-dev libfmt-dev rapidjson-dev libgtest-dev
+
+       (1) 必需第三方运行时动态库（.so，ldd 实际链接）：
+           - yaml-cpp (libyaml-cpp.so.0.8，包：libyaml-cpp-dev)
+             用途：解析主配置文件 config/*.yaml、instruments.yaml 及 Mock 插件 YAML 参数（src/Core/ConfigLoader.cpp、InstrumentRegistry.cpp、Mock*Gateway）。
+           - fmt (libfmt.so.10，包：libfmt-dev)
+             用途：异步日志 AsyncLogger 热路径定长零分配格式化（fmt::format_to_n）与 LatencyHistogram 统计摘要（src/Common/）。
+
+       (2) 编译期 / 静态链接第三方库（无运行时 .so 依赖）：
+           - RapidJSON (纯头文件 Header-only，包：rapidjson-dev)
+             用途：解析 config/commodities.json 与 config/contracts.json 合约元数据（src/Core/InstrumentRegistry.cpp）。
+           - GoogleTest / GTest (静态库 libgtest.a / libgtest_main.a，包：libgtest-dev)
+             用途：仅用于构建 tests/ 下的单元测试可执行程序 qt_unit_tests，不影响主程序 QuantTrader / QuantBacktest。
+
+       (3) 日志库说明（无第三方日志动态库依赖）：
+           - 项目已移除旧版 spdlog 与 zstd 依赖，改用自研每线程无锁 SPSC 异步日志（src/Common/AsyncLogger.{h,cpp}），仅依赖 libfmt.so 做定长格式化与标准 C I/O 落盘。
+
+       (4) 可选第三方柜台 SDK 动态库：
+           - XTP SDK (deps/libxtptraderapi.so + deps/xtp_*.h)
+             说明：检测到 deps/ 下存在 XTP SDK 时自动启用 libXtpTradeGateway.so 扩展骨架编译（QT_BUILD_XTP=ON）；Step 2 完成真实柜台调用后将直接链接/加载 libxtptraderapi.so。未来接入 CTP/REM/FEMAS 等柜台 SDK 亦隔离在各自插件 .so 中。
+
+       (5) Linux 系统基础库（glibc / libstdc++ 自带，无需额外安装）：
+           - libstdc++.so.6、libc.so.6（含 pthread 线程、dlopen/dlsym 插件加载、backtrace 崩溃回溯）、libm.so.6、libgcc_s.so.1。
 
     2. 标准 Release 构建（默认启用 -O3 -march=native -Wall -Wextra -Wpedantic -Werror）：
        cmake -B build -DCMAKE_BUILD_TYPE=Release
