@@ -257,7 +257,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     // --- UAPITradeSpi Callbacks (invoked on UAPI internal network thread) ---
 
     void OnError(std::string errCode, std::string failInfo, std::string englishFailInfo) override {
-        if (!running_.load(std::memory_order_acquire)) {
+        if (!running_.load(std::memory_order_acquire) ||
+            suppressing_disconnect_.load(std::memory_order_acquire)) {
             return;
         }
         ready_.store(false, std::memory_order_release);
@@ -364,7 +365,9 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     void destroy_api() noexcept {
         if (api_) {
             if (connected_once_ || api_->IsConnected()) {
+                suppressing_disconnect_.store(true, std::memory_order_release);
                 api_->DisConnect();
+                suppressing_disconnect_.store(false, std::memory_order_release);
                 connected_once_ = false;
             }
             api_.reset();
@@ -397,74 +400,97 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
                 api_->SetDLLPaths(cfg_.dll_path);
             }
             api_->host = cfg_.host;
-        } else if (connected_once_) {
-            api_->DisConnect();
-            connected_once_ = false;
         }
 
-        // 1. Connect to UGW first (allocates internal trade/md/sub Service objects in libRNUAPI.so)
-        const std::string conn_err = api_->Connect_Ex();
-        if (!conn_err.empty() || !api_->IsConnected()) {
-            QT_LOG_ERROR("RN", "Connect_Ex({}) failed: {}", cfg_.host,
-                         conn_err.empty() ? api_->GetConnectFailInfo() : conn_err);
-            return false;
-        }
-        connected_once_ = true;
-        // IMPORTANT: RootNetApiImp::RegisterTradeSpi dereferences internal trade & sub Service pointers
-        // without null checks, so RegisterTradeSpi MUST be called AFTER Connect_Ex() succeeds.
-        api_->RegisterTradeSpi(this);
-        emit_gateway_state(GatewayState::Connected, "UGW connected");
-        QT_LOG_INFO("RN", "Connected to RootNet UGW: {}", cfg_.host);
+        // 1. Connect to UGW only if not already connected (or after a real OnError disconnect).
+        const bool need_connect = !connected_once_ || !api_->IsConnected() ||
+                                  reconnect_needed_.load(std::memory_order_acquire);
+        if (need_connect) {
+            if (connected_once_) {
+                suppressing_disconnect_.store(true, std::memory_order_release);
+                api_->DisConnect();
+                suppressing_disconnect_.store(false, std::memory_order_release);
+                connected_once_ = false;
+            }
+            const std::string conn_err = api_->Connect_Ex();
+            if (!conn_err.empty() || !api_->IsConnected()) {
+                QT_LOG_ERROR("RN", "Connect_Ex({}) failed: {}", cfg_.host,
+                             conn_err.empty() ? api_->GetConnectFailInfo() : conn_err);
+                return false;
+            }
+            connected_once_ = true;
+            reconnect_needed_.store(false, std::memory_order_release);
+            // IMPORTANT: RootNetApiImp::RegisterTradeSpi dereferences internal trade & sub Service pointers
+            // without null checks, so RegisterTradeSpi MUST be called AFTER Connect_Ex() succeeds.
+            api_->RegisterTradeSpi(this);
+            emit_gateway_state(GatewayState::Connected, "UGW connected");
+            QT_LOG_INFO("RN", "Connected to RootNet UGW: {}", cfg_.host);
 
-        // 2. Operator login (00000000)
+            // Standard UAPI ReqOptLogin/ReqAcctLogin/ReqSubscriptTrade/DataPackage do NOT auto-encrypt;
+            // encrypt passwords using the passkey/algorithm negotiated during Connect_Ex() (per demo/DemoPerf.cpp).
+            wire_cfg_ = cfg_;
+            if (!cfg_.opt_pwd.empty()) {
+                const std::string enc = api_->GetEncryptPwd(cfg_.opt_pwd);
+                wire_cfg_.opt_pwd = enc.empty() ? cfg_.opt_pwd : enc;
+            }
+            if (!cfg_.trade_pwd.empty()) {
+                const std::string enc = api_->GetEncryptPwd(cfg_.trade_pwd);
+                wire_cfg_.trade_pwd = enc.empty() ? cfg_.trade_pwd : enc;
+            }
+        }
+
+        // 2. Operator login (00000190 via UAPI OptLogin)
         ReqOptLogin req_opt;
-        req_opt.SetOptId(cfg_.opt_id);
-        req_opt.SetOptPwd(cfg_.opt_pwd);
-        req_opt.SetOptMode(cfg_.opt_mode);
+        req_opt.SetOptId(wire_cfg_.opt_id);
+        req_opt.SetOptPwd(wire_cfg_.opt_pwd);
+        req_opt.SetOptMode(wire_cfg_.opt_mode);
         RspOptLogin rsp_opt = api_->OptLogin(req_opt);
         if (rsp_opt.getSuccessFlag() != 0) {
-            QT_LOG_ERROR("RN", "OptLogin failed code={} msg={}", rsp_opt.getErrorCode(), rsp_opt.getFailInfo());
+            QT_LOG_ERROR("RN", "OptLogin failed code={} msg={} en={}", rsp_opt.getErrorCode(),
+                         rsp_opt.getFailInfo(), rsp_opt.getEnglishFailInfo());
             return false;
         }
-        QT_LOG_INFO("RN", "OptLogin succeeded (opt_id={})", cfg_.opt_id);
+        QT_LOG_INFO("RN", "OptLogin succeeded (opt_id={})", wire_cfg_.opt_id);
 
-        // 3. Fund account login (00100214 / AcctLogin)
+        // 3. Fund account login (00100211 via UAPI AcctLogin)
         ReqAcctLogin req_acct;
-        req_acct.SetAcctId(cfg_.acct_id);
-        req_acct.SetTradePwd(cfg_.trade_pwd);
-        if (!cfg_.terminal_info.empty()) {
-            req_acct.SetTerminalInfo(cfg_.terminal_info);
+        req_acct.SetAcctId(wire_cfg_.acct_id);
+        req_acct.SetTradePwd(wire_cfg_.trade_pwd);
+        if (!wire_cfg_.terminal_info.empty()) {
+            req_acct.SetTerminalInfo(wire_cfg_.terminal_info);
         }
         RspAcctLogin rsp_acct = api_->AcctLogin(req_acct);
         if (rsp_acct.getSuccessFlag() != 0) {
-            QT_LOG_ERROR("RN", "AcctLogin failed code={} msg={}", rsp_acct.getErrorCode(), rsp_acct.getFailInfo());
+            QT_LOG_ERROR("RN", "AcctLogin failed code={} msg={} en={}", rsp_acct.getErrorCode(),
+                         rsp_acct.getFailInfo(), rsp_acct.getEnglishFailInfo());
             return false;
         }
-        QT_LOG_INFO("RN", "AcctLogin succeeded (acct_id={})", cfg_.acct_id);
+        QT_LOG_INFO("RN", "AcctLogin succeeded (acct_id={})", wire_cfg_.acct_id);
 
         // 4. Auto-discover SSE/SZSE shareholder regId via 00100211 if omitted in YAML
         if (sh_reg_id_.empty() || sz_reg_id_.empty()) {
             fetch_shareholder_ids();
         }
 
-        // 5. Subscribe real-time trade & order status pushes (Q0800030)
+        // 5. Subscribe real-time trade & order status pushes (Q0001001 / Q0800030)
         ReqSubscriptTrade req_sub;
         req_sub.SetSubType("101");  // 101 = subscribe
         req_sub.SetSubFlag("0");
-        req_sub.SetAcctId(cfg_.acct_id);
-        req_sub.SetTradePwd(cfg_.trade_pwd);
+        req_sub.SetAcctId(wire_cfg_.acct_id);
+        req_sub.SetTradePwd(wire_cfg_.trade_pwd);
         req_sub.SetClientId("ALL");
-        req_sub.SetSenderSubId(cfg_.sender_sub_id);
-        req_sub.SetRouterId(cfg_.router_id);
-        req_sub.SetOptId(cfg_.opt_id);
-        req_sub.SetOptPwd(cfg_.opt_pwd);
-        req_sub.SetOptMode(cfg_.opt_mode);
+        req_sub.SetSenderSubId(wire_cfg_.sender_sub_id);
+        req_sub.SetRouterId(wire_cfg_.router_id);
+        req_sub.SetOptId(wire_cfg_.opt_id);
+        req_sub.SetOptPwd(wire_cfg_.opt_pwd);
+        req_sub.SetOptMode(wire_cfg_.opt_mode);
         RspSubscriptTrade rsp_sub = api_->SubscriptTrade(req_sub);
         if (rsp_sub.getSuccessFlag() != 0) {
-            QT_LOG_ERROR("RN", "SubscriptTrade failed code={} msg={}", rsp_sub.getErrorCode(), rsp_sub.getFailInfo());
+            QT_LOG_ERROR("RN", "SubscriptTrade failed code={} msg={} en={}", rsp_sub.getErrorCode(),
+                         rsp_sub.getFailInfo(), rsp_sub.getEnglishFailInfo());
             return false;
         }
-        QT_LOG_INFO("RN", "SubscriptTrade succeeded (sender_sub_id={})", cfg_.sender_sub_id);
+        QT_LOG_INFO("RN", "SubscriptTrade succeeded (sender_sub_id={})", wire_cfg_.sender_sub_id);
 
         // 6. Initial state reconciliation BEFORE opening trading gate
         do_query_account();
@@ -482,13 +508,13 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     void fetch_shareholder_ids() {
         DataPackage pkg;
         std::map<std::string, std::string> f;
-        f["optId"] = cfg_.opt_id;
-        f["optPwd"] = cfg_.opt_pwd;
-        f["optMode"] = cfg_.opt_mode;
-        f["acctId"] = cfg_.acct_id;
-        f["tradePwd"] = cfg_.trade_pwd;
-        if (!cfg_.terminal_info.empty()) f["terminalInfo"] = cfg_.terminal_info;
-        if (!cfg_.permit_mac.empty()) f["permitMac"] = cfg_.permit_mac;
+        f["optId"] = wire_cfg_.opt_id;
+        f["optPwd"] = wire_cfg_.opt_pwd;
+        f["optMode"] = wire_cfg_.opt_mode;
+        f["acctId"] = wire_cfg_.acct_id;
+        f["tradePwd"] = wire_cfg_.trade_pwd;
+        if (!wire_cfg_.terminal_info.empty()) f["terminalInfo"] = wire_cfg_.terminal_info;
+        if (!wire_cfg_.permit_mac.empty()) f["permitMac"] = wire_cfg_.permit_mac;
         fill_data_package(pkg, rootnet::kFuncCustLoginRegs, f);
 
         api_->ExchangeMessage(pkg, true);
@@ -620,7 +646,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
 
         const std::string& reg_id = (meta->exch == Exchange::SSE) ? sh_reg_id_ : sz_reg_id_;
-        const auto fields = rootnet::build_new_order_fields(cfg_, req, *meta, reg_id);
+        const auto fields = rootnet::build_new_order_fields(wire_cfg_, req, *meta, reg_id);
         DataPackage pkg;
         fill_data_package(pkg, rootnet::kFuncNormalOrder, fields);
 
@@ -727,7 +753,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
                                    InstrumentId inst_id,
                                    Exchange exch,
                                    const std::string& contract_num) {
-        const auto fields = rootnet::build_cancel_order_fields(cfg_, exch, contract_num);
+        const auto fields = rootnet::build_cancel_order_fields(wire_cfg_, exch, contract_num);
         DataPackage pkg;
         fill_data_package(pkg, rootnet::kFuncCancelOrder, fields);
 
@@ -767,7 +793,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
     void do_cancel_all(InstrumentId inst_id) {
         const InstrumentMeta* meta = (inst_id != kInvalidInstrumentId) ? registry_->get(inst_id) : nullptr;
-        const auto fields = rootnet::build_cancel_all_fields(cfg_, meta);
+        const auto fields = rootnet::build_cancel_all_fields(wire_cfg_, meta);
         DataPackage pkg;
         fill_data_package(pkg, rootnet::kFuncCancelOrder, fields);
 
@@ -794,12 +820,12 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     void do_query_account() {
         DataPackage pkg;
         std::map<std::string, std::string> f;
-        f["optId"] = cfg_.opt_id;
-        f["optPwd"] = cfg_.opt_pwd;
-        f["optMode"] = cfg_.opt_mode;
-        f["currencyId"] = cfg_.currency_id;
-        f["acctId"] = cfg_.acct_id;
-        f["tradePwd"] = cfg_.trade_pwd;
+        f["optId"] = wire_cfg_.opt_id;
+        f["optPwd"] = wire_cfg_.opt_pwd;
+        f["optMode"] = wire_cfg_.opt_mode;
+        f["currencyId"] = wire_cfg_.currency_id;
+        f["acctId"] = wire_cfg_.acct_id;
+        f["tradePwd"] = wire_cfg_.trade_pwd;
         f["maxRowNum"] = "100";
         f["packNum"] = "1";
         fill_data_package(pkg, rootnet::kFuncQueryAccount, f);
@@ -826,11 +852,11 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     void do_query_positions() {
         DataPackage pkg;
         std::map<std::string, std::string> f;
-        f["optId"] = cfg_.opt_id;
-        f["optPwd"] = cfg_.opt_pwd;
-        f["optMode"] = cfg_.opt_mode;
-        f["acctId"] = cfg_.acct_id;
-        f["tradePwd"] = cfg_.trade_pwd;
+        f["optId"] = wire_cfg_.opt_id;
+        f["optPwd"] = wire_cfg_.opt_pwd;
+        f["optMode"] = wire_cfg_.opt_mode;
+        f["acctId"] = wire_cfg_.acct_id;
+        f["tradePwd"] = wire_cfg_.trade_pwd;
         fill_data_package(pkg, rootnet::kFuncQueryPosition, f);
 
         api_->ExchangeMessage(pkg, true);
@@ -858,11 +884,11 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         while (running_.load(std::memory_order_acquire)) {
             DataPackage pkg;
             std::map<std::string, std::string> f;
-            f["optId"] = cfg_.opt_id;
-            f["optPwd"] = cfg_.opt_pwd;
-            f["optMode"] = cfg_.opt_mode;
-            f["acctId"] = cfg_.acct_id;
-            f["tradePwd"] = cfg_.trade_pwd;
+            f["optId"] = wire_cfg_.opt_id;
+            f["optPwd"] = wire_cfg_.opt_pwd;
+            f["optMode"] = wire_cfg_.opt_mode;
+            f["acctId"] = wire_cfg_.acct_id;
+            f["tradePwd"] = wire_cfg_.trade_pwd;
             f["withdrawFlag"] = "F";  // Original orders only
             f["maxRowNum"] = std::to_string(kPageSize);
             f["packNum"] = std::to_string(pack_num);
@@ -909,11 +935,11 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         while (running_.load(std::memory_order_acquire)) {
             DataPackage pkg;
             std::map<std::string, std::string> f;
-            f["optId"] = cfg_.opt_id;
-            f["optPwd"] = cfg_.opt_pwd;
-            f["optMode"] = cfg_.opt_mode;
-            f["acctId"] = cfg_.acct_id;
-            f["tradePwd"] = cfg_.trade_pwd;
+            f["optId"] = wire_cfg_.opt_id;
+            f["optPwd"] = wire_cfg_.opt_pwd;
+            f["optMode"] = wire_cfg_.opt_mode;
+            f["acctId"] = wire_cfg_.acct_id;
+            f["tradePwd"] = wire_cfg_.trade_pwd;
             f["withdrawFlag"] = "N";  // Non-cancel fills only
             f["maxRowNum"] = std::to_string(kPageSize);
             f["packNum"] = std::to_string(pack_num);
@@ -1027,6 +1053,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     const InstrumentRegistry* registry_{nullptr};
     ITradeSink* sink_{nullptr};
     rootnet::RootNetConfig cfg_{};
+    rootnet::RootNetConfig wire_cfg_{};
     std::string sh_reg_id_;
     std::string sz_reg_id_;
 
@@ -1038,6 +1065,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     std::atomic<bool> running_{false};
     std::atomic<bool> ready_{false};
     std::atomic<bool> reconnect_needed_{false};
+    std::atomic<bool> suppressing_disconnect_{false};
     std::atomic<bool> has_deferred_cancels_{false};
 
     std::mutex wake_mtx_;
