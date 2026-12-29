@@ -424,6 +424,14 @@ TEST(RootNetPluginTest, StagedPluginArtifactsAndConditionalLoad) {
     ASSERT_TRUE(std::filesystem::exists(plug_dir / "rootnet" / "libRNUAPI.so"));
     ASSERT_TRUE(std::filesystem::exists(plug_dir / "rootnet" / "libTerminalInfoAPI.so"));
 
+    // libRNUAPI.so uses AVX-512 (EVEX vmovdqa64) in its .init_array static constructors.
+#if defined(__x86_64__)
+    if (!__builtin_cpu_supports("avx512f") || !__builtin_cpu_supports("avx512vl")) {
+        GTEST_SKIP() << "Current CPU lacks AVX-512F/VL required by vendor libRNUAPI.so; "
+                        "staged libRootNetTradeGateway.so verified on disk.";
+    }
+#endif
+
     // libRNUAPI.so requires libssl.so.1.1 at dlopen time (provided by compat-openssl11 on RHEL/AlmaLinux 9).
     void* ssl11 = dlopen("libssl.so.1.1", RTLD_LAZY);
     if (!ssl11) {

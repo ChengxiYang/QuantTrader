@@ -268,8 +268,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     }
 
     void OnSubscriptTrade(RspSubscriptTrade& subTradeReturn) override {
+        if (!running_.load(std::memory_order_acquire) || !sink_) return;
         const uint64_t recv_tsc = read_tsc();
-        if (!sink_) return;
 
         for (const auto& row : subTradeReturn.RspMessage) {
             const std::string contract_num = rootnet::find_field_ci(row, "contractNum");
@@ -300,6 +300,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     }
 
     void OnExchangeMessage(DataPackage& rsp) override {
+        if (!running_.load(std::memory_order_acquire)) return;
         const int64_t req_id = rsp.getRequestId();
         PendingReq pending{};
         bool found = false;
@@ -362,7 +363,6 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
     void destroy_api() noexcept {
         if (api_) {
-            api_->RegisterTradeSpi(nullptr);
             if (api_->IsConnected()) {
                 api_->DisConnect();
             }
@@ -379,7 +379,6 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
 
         api_ = std::make_unique<UAPIClientApi>();
-        api_->RegisterTradeSpi(this);
         api_->IsRecordPerformaceLog = cfg_.perf_log;
         api_->QUERYTIMEOUT = cfg_.query_timeout_ms;
         api_->LogLanguage = cfg_.log_language;
@@ -395,13 +394,16 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
         api_->host = cfg_.host;
 
-        // 1. Connect to UGW
+        // 1. Connect to UGW first (allocates internal trade/md/sub Service objects in libRNUAPI.so)
         const std::string conn_err = api_->Connect_Ex();
         if (!conn_err.empty() || !api_->IsConnected()) {
             QT_LOG_ERROR("RN", "Connect_Ex({}) failed: {}", cfg_.host,
                          conn_err.empty() ? api_->GetConnectFailInfo() : conn_err);
             return false;
         }
+        // IMPORTANT: RootNetApiImp::RegisterTradeSpi dereferences internal trade & sub Service pointers
+        // without null checks, so RegisterTradeSpi MUST be called AFTER Connect_Ex() succeeds.
+        api_->RegisterTradeSpi(this);
         emit_gateway_state(GatewayState::Connected, "UGW connected");
         QT_LOG_INFO("RN", "Connected to RootNet UGW: {}", cfg_.host);
 

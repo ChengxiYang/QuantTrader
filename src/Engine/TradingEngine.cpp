@@ -189,7 +189,7 @@ void TradingEngine::stop() {
  *
  */
 void TradingEngine::event_loop() {
-    // 线程命名
+    // 重新命名线程
     set_current_thread_name("qt_engine");
     // 内存锁定: 把进程内存页锁在物理内存中，防止被系统换出引发毫秒级缺页中断抖动
     if (eng_cfg_.lock_memory) {
