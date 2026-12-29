@@ -1,10 +1,24 @@
 #include "Common/AsyncLogger.h"
 
+#include <dlfcn.h>
+
+#include <algorithm>
 #include <chrono>
 #include <ctime>
 #include <filesystem>
 
 #include "Common/CpuAffinity.h"
+
+extern "C" __attribute__((visibility("default"))) qt::AsyncLogger* qt_global_async_logger() noexcept {
+    return &qt::AsyncLogger::local_instance();
+}
+
+extern "C" __attribute__((visibility("default"))) void qt_global_async_logger_push(
+    const qt::LogEntry* entry) noexcept {
+    if (entry) {
+        qt_global_async_logger()->push_local(*entry);
+    }
+}
 
 namespace qt {
 
@@ -29,6 +43,38 @@ const char* level_str(LogLevel lv) noexcept {
 }
 
 }  // namespace
+
+AsyncLogger& AsyncLogger::local_instance() noexcept {
+    static AsyncLogger inst;
+    return inst;
+}
+
+AsyncLogger& AsyncLogger::instance() noexcept {
+    // Resolve host executable's exported singleton once so .so plugins share the same AsyncLogger.
+    static AsyncLogger* const host_inst = []() noexcept -> AsyncLogger* {
+        using FnGetLogger = AsyncLogger* (*)() noexcept;
+        auto fn = reinterpret_cast<FnGetLogger>(::dlsym(RTLD_DEFAULT, "qt_global_async_logger"));
+        return fn ? fn() : qt_global_async_logger();
+    }();
+    return *host_inst;
+}
+
+void AsyncLogger::push_entry(const LogEntry& entry) noexcept {
+    // Execute thread-local channel registration inside the host binary so dlclose() of plugins is always safe.
+    using FnPush = void (*)(const LogEntry*) noexcept;
+    static const FnPush host_push = []() noexcept -> FnPush {
+        auto fn = reinterpret_cast<FnPush>(::dlsym(RTLD_DEFAULT, "qt_global_async_logger_push"));
+        return fn ? fn : &qt_global_async_logger_push;
+    }();
+    host_push(&entry);
+}
+
+void AsyncLogger::push_local(const LogEntry& entry) noexcept {
+    auto* ch = get_thread_channel();
+    if (QT_UNLIKELY(!ch->queue.try_push(entry))) {
+        dropped_.fetch_add(1, std::memory_order_relaxed);
+    }
+}
 
 AsyncLogger::ThreadChannel* AsyncLogger::get_thread_channel() {
     thread_local std::shared_ptr<ThreadChannel> tls_ch = [this]() {

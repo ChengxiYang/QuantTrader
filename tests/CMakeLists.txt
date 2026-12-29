@@ -31,6 +31,7 @@ add_executable(QuantBacktest backtest/main.cpp)
 target_link_libraries(QuantBacktest PRIVATE qt_backtest)
 set_target_properties(QuantBacktest PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${QT_BIN_DIR}"
+    ENABLE_EXPORTS ON
 )
 
 # --- Microsecond Latency & Zero-Allocation Benchmark ---
@@ -74,5 +75,6 @@ endif()
 add_dependencies(qt_unit_tests MockMarketGateway MockTradeGateway FuturesGatewayStub)
 set_target_properties(qt_unit_tests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${QT_BIN_DIR}"
+    ENABLE_EXPORTS ON
 )
 add_test(NAME QuantTraderUnitTests COMMAND qt_unit_tests)

@@ -46,10 +46,8 @@ class AsyncLogger {
         std::atomic<bool> alive{true};
     };
 
-    static AsyncLogger& instance() noexcept {
-        static AsyncLogger inst;
-        return inst;
-    }
+    static AsyncLogger& instance() noexcept;
+    static AsyncLogger& local_instance() noexcept;
 
     void start(const std::string& file_path = "",
                LogLevel level = LogLevel::Info,
@@ -76,11 +74,11 @@ class AsyncLogger {
         entry.msg[len] = '\0';
         entry.msg_len = static_cast<uint8_t>(len);
 
-        auto* ch = get_thread_channel();
-        if (QT_UNLIKELY(!ch->queue.try_push(entry))) {
-            dropped_.fetch_add(1, std::memory_order_relaxed);
-        }
+        push_entry(entry);
     }
+
+    // Push directly into this logger instance's per-thread SPSC channel (internal host hook).
+    void push_local(const LogEntry& entry) noexcept;
 
     // Drain any buffered messages synchronously (mainly for tests).
     void flush_sync();
@@ -89,6 +87,7 @@ class AsyncLogger {
     AsyncLogger() = default;
     ~AsyncLogger() { stop(); }
 
+    static void push_entry(const LogEntry& entry) noexcept;
     ThreadChannel* get_thread_channel();
     void register_channel(const std::shared_ptr<ThreadChannel>& ch);
     void drain_loop();

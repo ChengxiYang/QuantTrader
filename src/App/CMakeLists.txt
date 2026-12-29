@@ -15,6 +15,7 @@ target_link_libraries(QuantTrader PRIVATE
 
 set_target_properties(QuantTrader PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${QT_BIN_DIR}"
+    ENABLE_EXPORTS ON
 )
 
 add_custom_command(TARGET QuantTrader POST_BUILD

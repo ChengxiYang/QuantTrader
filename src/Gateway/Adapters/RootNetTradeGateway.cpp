@@ -363,36 +363,44 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
     void destroy_api() noexcept {
         if (api_) {
-            if (api_->IsConnected()) {
+            if (connected_once_ || api_->IsConnected()) {
                 api_->DisConnect();
+                connected_once_ = false;
             }
             api_.reset();
         }
     }
 
     bool connect_and_initialize() {
-        destroy_api();
+        // UAPI_C++ strictly requires ONE UAPIClientApi instance per process lifetime:
+        // each newly constructed instance calls RootNetApiImp::CreateLogFile() on first Connect_Ex(),
+        // incrementing libRNUAPI.so's process-global 32-slot UCommLog table (recreating >32 times overflows
+        // the array and crashes logPoller() inside fwrite). Construct & configure api_ ONCE and reuse it.
+        if (!api_) {
+            if (!cfg_.log_path.empty()) {
+                std::error_code ec;
+                std::filesystem::create_directories(cfg_.log_path, ec);
+            }
 
-        if (!cfg_.log_path.empty()) {
-            std::error_code ec;
-            std::filesystem::create_directories(cfg_.log_path, ec);
+            api_ = std::make_unique<UAPIClientApi>();
+            api_->IsRecordPerformaceLog = cfg_.perf_log;
+            api_->QUERYTIMEOUT = cfg_.query_timeout_ms;
+            api_->LogLanguage = cfg_.log_language;
+            if (!cfg_.client_number.empty()) {
+                api_->clientNumber = cfg_.client_number;
+            }
+            if (!cfg_.log_path.empty()) {
+                api_->SetLogPaths(cfg_.log_path);
+            }
+            api_->SetLogLevel(cfg_.log_level);
+            if (!cfg_.dll_path.empty()) {
+                api_->SetDLLPaths(cfg_.dll_path);
+            }
+            api_->host = cfg_.host;
+        } else if (connected_once_) {
+            api_->DisConnect();
+            connected_once_ = false;
         }
-
-        api_ = std::make_unique<UAPIClientApi>();
-        api_->IsRecordPerformaceLog = cfg_.perf_log;
-        api_->QUERYTIMEOUT = cfg_.query_timeout_ms;
-        api_->LogLanguage = cfg_.log_language;
-        if (!cfg_.client_number.empty()) {
-            api_->clientNumber = cfg_.client_number;
-        }
-        if (!cfg_.log_path.empty()) {
-            api_->SetLogPaths(cfg_.log_path);
-        }
-        api_->SetLogLevel(cfg_.log_level);
-        if (!cfg_.dll_path.empty()) {
-            api_->SetDLLPaths(cfg_.dll_path);
-        }
-        api_->host = cfg_.host;
 
         // 1. Connect to UGW first (allocates internal trade/md/sub Service objects in libRNUAPI.so)
         const std::string conn_err = api_->Connect_Ex();
@@ -401,6 +409,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
                          conn_err.empty() ? api_->GetConnectFailInfo() : conn_err);
             return false;
         }
+        connected_once_ = true;
         // IMPORTANT: RootNetApiImp::RegisterTradeSpi dereferences internal trade & sub Service pointers
         // without null checks, so RegisterTradeSpi MUST be called AFTER Connect_Ex() succeeds.
         api_->RegisterTradeSpi(this);
@@ -1023,6 +1032,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
     std::unique_ptr<UAPIClientApi> api_;
     bool owns_singleton_{false};
+    bool connected_once_{false};
 
     SPSCQueue<OutboundTask, 4096> outbound_queue_;
     std::atomic<bool> running_{false};
