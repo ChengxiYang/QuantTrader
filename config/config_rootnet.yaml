@@ -52,13 +52,13 @@ trade_gateways:
     exchanges: ["SSE", "SZSE"]
 
     # --- 根网 UGW 连接与双层登录参数 ---
-    host: "172.20.1.74:9900|172.20.1.73:9900"   # 主备 UGW 地址，竖线分隔
-    opt_id: "YOUR_OPT_ID"                      # 柜员代码（00000000）
-    opt_pwd: "YOUR_OPT_PWD"                    # 柜员密码（明文，UAPI 自动加密）
+    host: "10.101.220.46:9900"                 # 主备 UGW 地址，竖线分隔
+    opt_id: "99990"                            # 柜员代码（00000000）
+    opt_pwd: "666666"                          # 柜员密码（明文，UAPI 自动加密）
     opt_mode: "A0"                             # 委托方式（按券商分配，如 W5 / A0）
     branch_id: ""                              # 营业部代码（按需填写）
-    acct_id: "YOUR_ACCT_ID"                    # 资金账号（00100214）
-    trade_pwd: "YOUR_TRADE_PWD"                # 交易密码（明文，UAPI 自动加密）
+    acct_id: "002852004501"                    # 资金账号（00100214）
+    trade_pwd: "666666"                        # 交易密码（明文，UAPI 自动加密）
     sh_reg_id: ""                              # 沪A股东代码（留空则登录后通过 00100211 自动获取）
     sz_reg_id: ""                              # 深A股东代码（留空则登录后通过 00100211 自动获取）
     currency_id: "00"                          # 00 = 人民币
