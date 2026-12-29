@@ -86,9 +86,7 @@ struct ContractBinding {
     std::string contract_num;
 };
 
-void fill_data_package(DataPackage& pkg,
-                       const char* func_code,
-                       const std::map<std::string, std::string>& fields) {
+void fill_data_package(DataPackage& pkg, const char* func_code, const std::map<std::string, std::string>& fields) {
     pkg.CleartReqMessage();
     pkg.setFunctionCode(func_code);
     for (const auto& kv : fields) {
@@ -115,9 +113,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         return cap;
     }
 
-    bool init(GatewayId gateway_id,
-              const char* yaml_cfg,
-              const InstrumentRegistry* registry,
+    bool init(GatewayId gateway_id, const char* yaml_cfg, const InstrumentRegistry* registry,
               ITradeSink* sink) override {
         gateway_id_ = gateway_id;
         registry_ = registry;
@@ -258,8 +254,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     // --- UAPITradeSpi Callbacks (invoked on UAPI internal network thread) ---
 
     void OnError(std::string errCode, std::string failInfo, std::string englishFailInfo) override {
-        if (!running_.load(std::memory_order_acquire) ||
-            suppressing_disconnect_.load(std::memory_order_acquire)) {
+        if (!running_.load(std::memory_order_acquire) || suppressing_disconnect_.load(std::memory_order_acquire)) {
             return;
         }
         ready_.store(false, std::memory_order_release);
@@ -447,8 +442,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         req_opt.SetOptMode(wire_cfg_.opt_mode);
         RspOptLogin rsp_opt = api_->OptLogin(req_opt);
         if (rsp_opt.getSuccessFlag() != 0) {
-            QT_LOG_ERROR("RN", "OptLogin failed code={} msg={} en={}", rsp_opt.getErrorCode(),
-                         rsp_opt.getFailInfo(), rsp_opt.getEnglishFailInfo());
+            QT_LOG_ERROR("RN", "OptLogin failed code={} msg={} en={}", rsp_opt.getErrorCode(), rsp_opt.getFailInfo(),
+                         rsp_opt.getEnglishFailInfo());
             return false;
         }
         QT_LOG_INFO("RN", "OptLogin succeeded (opt_id={})", wire_cfg_.opt_id);
@@ -462,8 +457,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
         RspAcctLogin rsp_acct = api_->AcctLogin(req_acct);
         if (rsp_acct.getSuccessFlag() != 0) {
-            QT_LOG_ERROR("RN", "AcctLogin failed code={} msg={} en={}", rsp_acct.getErrorCode(),
-                         rsp_acct.getFailInfo(), rsp_acct.getEnglishFailInfo());
+            QT_LOG_ERROR("RN", "AcctLogin failed code={} msg={} en={}", rsp_acct.getErrorCode(), rsp_acct.getFailInfo(),
+                         rsp_acct.getEnglishFailInfo());
             return false;
         }
         QT_LOG_INFO("RN", "AcctLogin succeeded (acct_id={})", wire_cfg_.acct_id);
@@ -494,14 +489,13 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         QT_LOG_INFO("RN", "SubscriptTrade succeeded (sender_sub_id={})", wire_cfg_.sender_sub_id);
 
         // 6. Initial state reconciliation BEFORE opening trading gate
-        do_query_account();
-        do_query_positions();
         do_query_orders();
         do_query_trades();
+        do_query_positions();
+        do_query_account();
 
         // Guard against stop() or OnError() firing mid-initialization
-        if (!running_.load(std::memory_order_acquire) ||
-            transport_disconnected_.load(std::memory_order_acquire) ||
+        if (!running_.load(std::memory_order_acquire) || transport_disconnected_.load(std::memory_order_acquire) ||
             !api_->IsConnected()) {
             return false;
         }
@@ -552,8 +546,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         bool first_attempt = true;
         while (running_.load(std::memory_order_acquire)) {
             // Unified initial bootstrap & runtime disconnect/login recovery
-            if (!ready_.load(std::memory_order_acquire) ||
-                transport_disconnected_.load(std::memory_order_acquire)) {
+            if (!ready_.load(std::memory_order_acquire) || transport_disconnected_.load(std::memory_order_acquire)) {
                 if (!first_attempt) {
                     if (!cfg_.auto_reconnect) {
                         return;
@@ -598,11 +591,9 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
             if (processed == 0) {
                 std::unique_lock<std::mutex> lk(wake_mtx_);
                 wake_cv_.wait_for(lk, std::chrono::microseconds(200), [this]() {
-                    return !running_.load(std::memory_order_acquire) ||
-                           !ready_.load(std::memory_order_acquire) ||
+                    return !running_.load(std::memory_order_acquire) || !ready_.load(std::memory_order_acquire) ||
                            transport_disconnected_.load(std::memory_order_acquire) ||
-                           has_deferred_cancels_.load(std::memory_order_acquire) ||
-                           !outbound_queue_.empty();
+                           has_deferred_cancels_.load(std::memory_order_acquire) || !outbound_queue_.empty();
                 });
             }
         }
@@ -752,9 +743,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
     }
 
-    void send_cancel_with_contract(OrderId local_id,
-                                   InstrumentId inst_id,
-                                   Exchange exch,
+    void send_cancel_with_contract(OrderId local_id, InstrumentId inst_id, Exchange exch,
                                    const std::string& contract_num) {
         const auto fields = rootnet::build_cancel_order_fields(wire_cfg_, exch, contract_num);
         DataPackage pkg;
@@ -782,9 +771,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
     }
 
-    void handle_cancel_response(DataPackage& rsp,
-                                OrderId local_id,
-                                InstrumentId inst_id,
+    void handle_cancel_response(DataPackage& rsp, OrderId local_id, InstrumentId inst_id,
                                 const std::string& contract_num) {
         if (rsp.getSuccessFlag() != 0) {
             const std::string err = rsp.getErrorCode() + ":" + rsp.getFailInfo();
@@ -844,8 +831,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
             if (rootnet::parse_account_row(row, gateway_id_, tsc, ev)) {
                 push_exec_event(ev);
                 QT_LOG_INFO("RN", "Account synced: avail={:.2f} equity={:.2f} frozen={:.2f}",
-                            money_to_double(ev.account.available_cash),
-                            money_to_double(ev.account.total_equity),
+                            money_to_double(ev.account.available_cash), money_to_double(ev.account.total_equity),
                             money_to_double(ev.account.margin_used));
                 break;
             }
@@ -899,8 +885,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
             api_->ExchangeMessage(pkg, true);
             if (pkg.getSuccessFlag() != 0) {
-                QT_LOG_WARN("RN", "QueryOrders (00800010) page {} failed code={} msg={}", pack_num,
-                            pkg.getErrorCode(), pkg.getFailInfo());
+                QT_LOG_WARN("RN", "QueryOrders (00800010) page {} failed code={} msg={}", pack_num, pkg.getErrorCode(),
+                            pkg.getFailInfo());
                 break;
             }
             const std::size_t n = pkg.RspMessage.size();
@@ -950,8 +936,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
             api_->ExchangeMessage(pkg, true);
             if (pkg.getSuccessFlag() != 0) {
-                QT_LOG_WARN("RN", "QueryTrades (00800030) page {} failed code={} msg={}", pack_num,
-                            pkg.getErrorCode(), pkg.getFailInfo());
+                QT_LOG_WARN("RN", "QueryTrades (00800030) page {} failed code={} msg={}", pack_num, pkg.getErrorCode(),
+                            pkg.getFailInfo());
                 break;
             }
             const std::size_t n = pkg.RspMessage.size();
@@ -996,8 +982,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         QT_LOG_INFO("RN", "Trades queried: {} rows", total);
     }
 
-    OrderId resolve_or_bind_local_id(const std::map<std::string, std::string>& row,
-                                     const std::string& contract_num) {
+    OrderId resolve_or_bind_local_id(const std::map<std::string, std::string>& row, const std::string& contract_num) {
         {
             std::lock_guard<std::mutex> lk(state_mtx_);
             if (!contract_num.empty()) {
@@ -1011,9 +996,9 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         const OrderId parsed = rootnet::parse_local_id_from_tag(cfg_.client_id_prefix, tag);
         if (parsed != kInvalidOrderId && !contract_num.empty()) {
             const Exchange ex = rootnet::rn_exchid_to_exchange(rootnet::find_field_ci(row, "exchId"));
-            const InstrumentId inst_id =
-                registry_ ? registry_->find_by_exch_code(ex, rootnet::find_field_ci(row, "stkId"))
-                          : kInvalidInstrumentId;
+            const InstrumentId inst_id = registry_
+                                             ? registry_->find_by_exch_code(ex, rootnet::find_field_ci(row, "stkId"))
+                                             : kInvalidInstrumentId;
             std::lock_guard<std::mutex> lk(state_mtx_);
             contract_to_local_[contract_num] = parsed;
             local_to_contract_[parsed] = ContractBinding{ex, inst_id, contract_num};
@@ -1035,9 +1020,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         push_exec_event(ev);
     }
 
-    void emit_cancel_reject(OrderId local_id,
-                            InstrumentId inst_id,
-                            const std::string& contract_num,
+    void emit_cancel_reject(OrderId local_id, InstrumentId inst_id, const std::string& contract_num,
                             const std::string& msg) noexcept {
         if (!sink_) return;
         ExecEvent ev{};
