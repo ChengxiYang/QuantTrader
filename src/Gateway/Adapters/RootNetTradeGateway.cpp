@@ -192,6 +192,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
 
     void stop() override {
         ready_.store(false, std::memory_order_release);
+        transport_disconnected_.store(false, std::memory_order_release);
         bool expected = true;
         if (running_.compare_exchange_strong(expected, false, std::memory_order_acq_rel)) {
             wake_cv_.notify_all();
@@ -262,7 +263,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
             return;
         }
         ready_.store(false, std::memory_order_release);
-        reconnect_needed_.store(true, std::memory_order_release);
+        transport_disconnected_.store(true, std::memory_order_release);
         QT_LOG_ERROR("RN", "UAPI OnError code={} msg={} en={}", errCode, failInfo, englishFailInfo);
         emit_gateway_state(GatewayState::Disconnected, failInfo.empty() ? errCode : failInfo);
         wake_cv_.notify_all();
@@ -403,8 +404,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         }
 
         // 1. Connect to UGW only if not already connected (or after a real OnError disconnect).
-        const bool need_connect = !connected_once_ || !api_->IsConnected() ||
-                                  reconnect_needed_.load(std::memory_order_acquire);
+        const bool was_disconnected = transport_disconnected_.exchange(false, std::memory_order_acq_rel);
+        const bool need_connect = !connected_once_ || !api_->IsConnected() || was_disconnected;
         if (need_connect) {
             if (connected_once_) {
                 suppressing_disconnect_.store(true, std::memory_order_release);
@@ -419,7 +420,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
                 return false;
             }
             connected_once_ = true;
-            reconnect_needed_.store(false, std::memory_order_release);
+            transport_disconnected_.store(false, std::memory_order_release);
             // IMPORTANT: RootNetApiImp::RegisterTradeSpi dereferences internal trade & sub Service pointers
             // without null checks, so RegisterTradeSpi MUST be called AFTER Connect_Ex() succeeds.
             api_->RegisterTradeSpi(this);
@@ -498,7 +499,12 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
         do_query_orders();
         do_query_trades();
 
-        reconnect_needed_.store(false, std::memory_order_release);
+        // Guard against stop() or OnError() firing mid-initialization
+        if (!running_.load(std::memory_order_acquire) ||
+            transport_disconnected_.load(std::memory_order_acquire) ||
+            !api_->IsConnected()) {
+            return false;
+        }
         ready_.store(true, std::memory_order_release);
         emit_gateway_state(GatewayState::Ready, "RootNetTradeGateway ready");
         QT_LOG_INFO("RN", "RootNetTradeGateway READY (sh_reg={}, sz_reg={})", sh_reg_id_, sz_reg_id_);
@@ -543,28 +549,24 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
             pin_current_thread(cfg_.worker_core);
         }
 
-        // Initial connect loop (respects stop())
+        bool first_attempt = true;
         while (running_.load(std::memory_order_acquire)) {
-            if (connect_and_initialize()) {
-                break;
-            }
-            if (!cfg_.auto_reconnect) {
-                emit_gateway_state(GatewayState::Disconnected, "Initial connect failed");
-                return;
-            }
-            wait_interruptible_ms(cfg_.reconnect_interval_ms);
-        }
-
-        while (running_.load(std::memory_order_acquire)) {
-            // Handle disconnect & reconnect cleanly
-            if (reconnect_needed_.load(std::memory_order_acquire)) {
-                if (!cfg_.auto_reconnect) {
-                    wait_interruptible_ms(100);
-                    continue;
+            // Unified initial bootstrap & runtime disconnect/login recovery
+            if (!ready_.load(std::memory_order_acquire) ||
+                transport_disconnected_.load(std::memory_order_acquire)) {
+                if (!first_attempt) {
+                    if (!cfg_.auto_reconnect) {
+                        return;
+                    }
+                    wait_interruptible_ms(cfg_.reconnect_interval_ms);
+                    if (!running_.load(std::memory_order_acquire)) break;
                 }
-                wait_interruptible_ms(cfg_.reconnect_interval_ms);
-                if (!running_.load(std::memory_order_acquire)) break;
-                connect_and_initialize();
+                first_attempt = false;
+
+                if (!connect_and_initialize() && !cfg_.auto_reconnect) {
+                    emit_gateway_state(GatewayState::Disconnected, "Initial connect failed");
+                    return;
+                }
                 continue;
             }
 
@@ -597,7 +599,8 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
                 std::unique_lock<std::mutex> lk(wake_mtx_);
                 wake_cv_.wait_for(lk, std::chrono::microseconds(200), [this]() {
                     return !running_.load(std::memory_order_acquire) ||
-                           reconnect_needed_.load(std::memory_order_acquire) ||
+                           !ready_.load(std::memory_order_acquire) ||
+                           transport_disconnected_.load(std::memory_order_acquire) ||
                            has_deferred_cancels_.load(std::memory_order_acquire) ||
                            !outbound_queue_.empty();
                 });
@@ -1064,7 +1067,7 @@ class RootNetTradeGateway final : public ITradeGateway, public UAPITradeSpi {
     SPSCQueue<OutboundTask, 4096> outbound_queue_;
     std::atomic<bool> running_{false};
     std::atomic<bool> ready_{false};
-    std::atomic<bool> reconnect_needed_{false};
+    std::atomic<bool> transport_disconnected_{false};
     std::atomic<bool> suppressing_disconnect_{false};
     std::atomic<bool> has_deferred_cancels_{false};
 
